@@ -133,10 +133,17 @@ def _post_claimed(item: dict, log: Log) -> dict:
 
     # Instagram is a best-effort bonus on top of the Facebook post, not a second
     # critical path - a linked-account hiccup mustn't undo an already-successful
-    # Facebook post. Single images only (no carousel/video - see post_instagram_photo).
+    # Facebook post. A listing with extra photos goes as a carousel (Instagram takes
+    # at most 10 images); everything else as a single image. Never video.
     if item["type"] != "video":
         try:
-            result["ig_post_id"] = facebook_poster.post_instagram_photo(result["poster_path"], result["final_caption"])
+            gallery = _gallery_extras(item) if item["type"] == "listing" else []
+            if gallery:
+                images = [result["poster_path"], *gallery][:facebook_poster.IG_CAROUSEL_MAX]
+                result["ig_post_id"] = facebook_poster.post_instagram_carousel(images, result["final_caption"])
+            else:
+                result["ig_post_id"] = facebook_poster.post_instagram_photo(result["poster_path"],
+                                                                            result["final_caption"])
             store.record_instagram(item["id"], fb_post_id, ig_post_id=result["ig_post_id"])
             log(f"Posted to Instagram: {result['ig_post_id']}")
         except Exception as e:

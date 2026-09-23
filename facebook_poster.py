@@ -1,5 +1,6 @@
 """Publishes to the Swiss Properties LLC Facebook Page (single photo, multi-photo
-carousel, or native video) and cross-posts single images to the linked Instagram account.
+carousel, or native video) and cross-posts to the linked Instagram account (a single
+image, or a carousel for a listing with extra photos).
 
 Requires a Page (not personal profile) and a Page access token with the
 pages_manage_posts scope (plus instagram_basic + instagram_content_publish for
@@ -19,11 +20,12 @@ from __future__ import annotations
 
 import json
 import re
+import tempfile
 import time
 from pathlib import Path
 
 import requests
-from PIL import Image
+from PIL import Image, ImageOps
 
 import config
 
@@ -37,6 +39,8 @@ _BACKOFF_SECONDS = 2.0
 IG_CAPTION_LIMIT = 2200
 IG_CONTAINER_POLLS = 5
 IG_CONTAINER_POLL_SECONDS = 2.0
+IG_CAROUSEL_MAX = 10       # Instagram's limit per carousel
+IG_WIDTH = 1080
 
 
 class GraphError(RuntimeError):
@@ -197,11 +201,17 @@ def get_instagram_account_id() -> str:
     return ig_account["id"]
 
 
-def _to_jpeg(image_path: Path) -> Path:
-    """Instagram's API accepts JPEG only - posters are PNG. Writes a .jpg next to the source."""
-    jpeg_path = image_path.with_suffix(".jpg")
+def _to_jpeg(image_path: Path, folder: Path, shape: tuple[int, int] | None = None) -> Path:
+    """A JPEG copy for Instagram (its API accepts JPEG only; posters are PNG), written into `folder` - never next to
+    the original, which may itself be a .jpg that deleting the copy would then destroy. Phone photos are turned
+    upright. With `shape` (width, height) the copy is centre-cropped to that shape, IG_WIDTH wide."""
     with Image.open(image_path) as img:
-        img.convert("RGB").save(jpeg_path, "JPEG", quality=92, optimize=True)
+        picture = ImageOps.exif_transpose(img).convert("RGB")
+    if shape:
+        width, height = shape
+        picture = ImageOps.fit(picture, (IG_WIDTH, round(IG_WIDTH * height / width)), Image.LANCZOS)
+    jpeg_path = folder / f"{len(list(folder.iterdir())):02d}-{image_path.stem}.jpg"
+    picture.save(jpeg_path, "JPEG", quality=92, optimize=True)
     return jpeg_path
 
 
@@ -244,26 +254,53 @@ def _wait_for_container(container_id: str) -> None:
         time.sleep(IG_CONTAINER_POLL_SECONDS)
 
 
+def _publish_container(ig_id: str, container_id: str) -> str:
+    _wait_for_container(container_id)
+    published = _graph("POST", f"{ig_id}/media_publish", action="publish to Instagram", retry=False,
+                       data={"creation_id": container_id})
+    return str(published["id"])
+
+
 def post_instagram_photo(image_path: Path, caption: str) -> str:
     """Posts a single image to the linked Instagram account. Returns the IG media id.
 
-    Scope note: always a single image (no carousel) and never video/Reels -
-    both are separate, more involved IG API flows not built here yet.
+    Scope note: images only, never video/Reels (a separate, more involved IG API flow not built here).
     """
     ig_id = get_instagram_account_id()
-    jpeg_path = _to_jpeg(image_path)
-    try:
-        image_url = _public_photo_url(jpeg_path)
-    finally:
-        jpeg_path.unlink(missing_ok=True)
+    with tempfile.TemporaryDirectory(prefix="ig-") as folder:
+        image_url = _public_photo_url(_to_jpeg(image_path, Path(folder)))
 
     # Creating the container makes nothing visible yet, so it is safe to retry.
     container = _graph("POST", f"{ig_id}/media", action="create the Instagram post", retry=True,
                        data={"image_url": image_url, "caption": _ig_caption(caption)})
-    _wait_for_container(container["id"])
-    published = _graph("POST", f"{ig_id}/media_publish", action="publish to Instagram", retry=False,
-                       data={"creation_id": container["id"]})
-    return str(published["id"])
+    return _publish_container(ig_id, container["id"])
+
+
+def post_instagram_carousel(image_paths: list[Path], caption: str) -> str:
+    """Posts 2 to 10 images as one Instagram carousel (a single swipeable post). Returns the IG media id.
+
+    Instagram shows every image in the shape of the first one (the poster), so the others are centre-cropped to that
+    shape here: what goes out is exactly what was decided, and a tall phone photo can't be refused for its shape.
+    Everything before media_publish is invisible, so it is retried; the publish itself never is.
+    """
+    if not 2 <= len(image_paths) <= IG_CAROUSEL_MAX:
+        raise ValueError(f"An Instagram carousel takes 2 to {IG_CAROUSEL_MAX} images.")
+    ig_id = get_instagram_account_id()
+    with tempfile.TemporaryDirectory(prefix="ig-") as tmp:
+        folder = Path(tmp)
+        with Image.open(image_paths[0]) as first:
+            shape = ImageOps.exif_transpose(first).size
+        jpegs = [_to_jpeg(image_paths[0], folder)] + [_to_jpeg(p, folder, shape) for p in image_paths[1:]]
+        urls = [_public_photo_url(jpeg) for jpeg in jpegs]
+    children = [
+        _graph("POST", f"{ig_id}/media", action="add a photo to the Instagram carousel", retry=True,
+               data={"image_url": url, "is_carousel_item": "true"})["id"]
+        for url in urls
+    ]
+    container = _graph("POST", f"{ig_id}/media", action="create the Instagram carousel", retry=True,
+                       data={"media_type": "CAROUSEL", "children": ",".join(children),
+                             "caption": _ig_caption(caption)})
+    return _publish_container(ig_id, container["id"])
 
 
 def delete_instagram_post(media_id: str) -> None:

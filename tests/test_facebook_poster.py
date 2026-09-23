@@ -249,3 +249,48 @@ def test_lookups_are_reads_so_they_are_retried_on_a_temporary_failure(api):
                   FakeResponse(200, {"created_time": None, "field_data": []})]
     assert fb.get_lead("444455556666")["fields"] == {}
     assert len(api.calls) == 2
+
+
+# ---------------------------------------------------------------- Instagram carousels
+
+def test_instagram_carousel_posts_the_items_then_one_captioned_carousel(api, poster, isolated_project):
+    photo = isolated_project / "room.jpg"
+    Image.new("RGB", (30, 40), (0, 0, 255)).save(photo)          # a portrait phone photo that is already a .jpg
+    api.script = [
+        FakeResponse(200, {"instagram_business_account": {"id": "IG"}}),
+        FakeResponse(200, {"id": "p1"}), FakeResponse(200, {"images": [{"source": "https://cdn/1.jpg"}]}),
+        FakeResponse(200, {"id": "p2"}), FakeResponse(200, {"images": [{"source": "https://cdn/2.jpg"}]}),
+        FakeResponse(200, {"id": "c1"}), FakeResponse(200, {"id": "c2"}),
+        FakeResponse(200, {"id": "carousel"}), FakeResponse(200, {"status_code": "FINISHED"}),
+        FakeResponse(200, {"id": "IG_CAROUSEL"}),
+    ]
+    assert fb.post_instagram_carousel([poster, photo], "caption") == "IG_CAROUSEL"
+    uploads = [c["file"] for c in api.calls if c["file"]]
+    assert len(uploads) == 2 and all(u.endswith(".jpg") for u in uploads)          # JPEG only
+    items = [c["data"] for c in api.calls if c["url"].endswith("/IG/media") and c["data"].get("is_carousel_item")]
+    assert [d["image_url"] for d in items] == ["https://cdn/1.jpg", "https://cdn/2.jpg"]
+    assert not any("caption" in d for d in items)                                  # the caption is the carousel's
+    carousel = next(c["data"] for c in api.calls if (c["data"] or {}).get("media_type") == "CAROUSEL")
+    assert carousel["children"] == "c1,c2" and carousel["caption"] == "caption"
+    assert api.calls[-1]["url"].endswith("/IG/media_publish") and api.calls[-1]["data"]["creation_id"] == "carousel"
+    assert photo.exists() and Image.open(photo).size == (30, 40)                   # the original is never touched
+
+
+def test_extra_carousel_photos_are_turned_upright_and_cropped_to_the_posters_shape(tmp_path):
+    photo = tmp_path / "phone.jpg"
+    stored = Image.new("RGB", (40, 30))
+    exif = stored.getexif()
+    exif[0x0112] = 6                                    # "rotate 90°": the phone held it upright, 30 wide x 40 tall
+    stored.save(photo, exif=exif)
+    folder = tmp_path / "out"
+    folder.mkdir()
+    assert Image.open(fb._to_jpeg(photo, folder)).size == (30, 40)
+    cropped = fb._to_jpeg(photo, folder, shape=(1080, 1080))
+    assert Image.open(cropped).size == (1080, 1080) and cropped.parent == folder and photo.exists()
+
+
+def test_an_instagram_carousel_takes_two_to_ten_images(api, poster):
+    for count in (1, 11):
+        with pytest.raises(ValueError, match="2 to 10"):
+            fb.post_instagram_carousel([poster] * count, "c")
+    assert api.calls == []

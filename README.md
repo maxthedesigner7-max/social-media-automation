@@ -64,10 +64,16 @@ posts to Instagram, right after the Facebook post succeeds - using the same
   shown on the item in the dashboard, not thrown away silently.
 - Instagram only accepts JPEG, so the poster is converted from PNG on the way
   out, and captions are trimmed to Instagram's 2,200-character limit.
-- **Scope limits:** Instagram always gets a single image (never a carousel,
-  even if Facebook got one) and never video/Reels - both are separate, more
-  involved Instagram API flows not built here. Video-type items post to
-  Facebook only. Instagram allows 100 API-published posts per 24 hours, far
+- **Listings with several photos go as a carousel** on Instagram too (one
+  swipeable post): the poster first, then the extra photos, at most 10 in all
+  (Instagram's limit; Facebook still gets every photo). Instagram shows every
+  image in the poster's square shape, so the extra photos are turned upright
+  and centre-cropped to it before they go, rather than leaving it to Instagram
+  (which would refuse a tall phone photo outright). Your original photos are
+  never changed.
+- **Scope limits:** never video/Reels (a separate, more involved Instagram API
+  flow not built here); video-type items post to Facebook only. Instagram
+  allows 50 API-published posts per 24 hours (a carousel counts as one), far
   above what this uses.
 - Click **Test Instagram connection** on the dashboard's Settings page any time
   to check it without waiting for a real post.

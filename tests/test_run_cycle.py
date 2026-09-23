@@ -19,7 +19,8 @@ COPY = {"headline": "Headline", "body": "Body", "caption": "Caption", "caption_a
 @pytest.fixture
 def pipeline(monkeypatch, isolated_project):
     """Fake Claude, poster renderer and Facebook/Instagram - records what was called."""
-    calls = SimpleNamespace(copy=[], fb_photo=[], fb_carousel=[], fb_video=[], ig=[], fail_fb=None, fail_ig=None)
+    calls = SimpleNamespace(copy=[], fb_photo=[], fb_carousel=[], fb_video=[], ig=[], ig_carousel=[], fail_fb=None,
+                            fail_ig=None)
     for name, value in (("FB_PAGE_ID", "PAGE"), ("FB_PAGE_ACCESS_TOKEN", "TOKEN"), ("ANTHROPIC_API_KEY", "KEY")):
         monkeypatch.setattr(config, name, value)         # a real run needs them (and refuses to start without)
 
@@ -56,6 +57,8 @@ def pipeline(monkeypatch, isolated_project):
     monkeypatch.setattr(facebook_poster, "post_video",
                         lambda path, cap: (calls.fb_video.append((path, cap)), "PAGE_V")[1])
     monkeypatch.setattr(facebook_poster, "post_instagram_photo", ig)
+    monkeypatch.setattr(facebook_poster, "post_instagram_carousel",
+                        lambda paths, cap: (calls.ig_carousel.append((paths, cap)), "IG_C")[1])
     return calls
 
 
@@ -166,6 +169,23 @@ def test_listing_with_gallery_posts_a_carousel(pipeline, queue_file, isolated_pr
     paths, _ = pipeline.fb_carousel[0]
     assert [p.name for p in paths] == ["l1.png", "b.jpg", "c.jpg"]     # poster first, cover photo not repeated
     assert queue_file.read()[0]["fb_post_id"] == "PAGE_C"
+    ig_paths, _ = pipeline.ig_carousel[0]                               # Instagram gets the same set, as a carousel
+    assert [p.name for p in ig_paths] == ["l1.png", "b.jpg", "c.jpg"] and not pipeline.ig
+    assert queue_file.read()[0]["ig_post_id"] == "IG_C"
+
+
+def test_instagram_gets_at_most_ten_images_of_a_big_gallery(pipeline, queue_file, isolated_project):
+    photos = isolated_project / "content" / "photos"
+    photos.mkdir(parents=True)
+    names = [f"p{n:02d}.jpg" for n in range(13)]
+    for name in names:
+        Image.new("RGB", (8, 8)).save(photos / name)
+    queue_file.write([{"id": "l1", "type": "listing", "status": "pending", "title": "T", "price": "AED 1", "location": "L",
+                       "permit_number": "AJ-1234", "permit_expires": "2999-01-01",
+                       "photos": [f"content/photos/{n}" for n in names]}])
+    run_cycle.run(log=lambda m: None)
+    assert len(pipeline.fb_carousel[0][0]) == 13                       # the poster and the 12 extra photos
+    assert len(pipeline.ig_carousel[0][0]) == 10                       # Instagram's limit: the poster and 9 more
 
 
 def test_video_posts_natively_without_instagram(pipeline, queue_file, isolated_project):
