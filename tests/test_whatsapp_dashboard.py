@@ -92,6 +92,7 @@ def page(client, path="/whatsapp"):
 
 # ---------------------------------------------------------------- the link panel
 
+@pytest.mark.usefixtures("studio_design")
 def test_the_automatic_panel_is_hidden_when_the_link_is_switched_off(client, queue_file):
     queue_file.write([])
     html = page(client)

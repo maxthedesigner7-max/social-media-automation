@@ -195,7 +195,8 @@ def _get_item(item_id: str) -> tuple[list[dict], dict | None]:
 
 
 NAV_ENDPOINTS = {"overview": "index", "queue": "queue_page", "history": "history_page", "settings": "settings_page",
-                 "leads": "leads_page", "schedule": "schedule_page", "analytics": "analytics_page"}
+                 "leads": "leads_page", "schedule": "schedule_page", "analytics": "analytics_page",
+                 "channels": "channels_page"}
 _SAFE_QUERY = re.compile(r"^[A-Za-z0-9=&_.%+-]{0,300}$")
 
 

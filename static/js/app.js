@@ -316,4 +316,20 @@
       });
     }
   }
+
+  /* ---- tab rows that don't fit (phones): show the current tab, and fade an edge while more tabs are past it ---- */
+  $$('.ptabs, .psub').forEach(function (nav) {
+    function edge() {
+      nav.classList.toggle('more-left', nav.scrollLeft > 2);
+      nav.classList.toggle('more-right', nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2);
+    }
+    var current = $('[aria-current]', nav);
+    if (current) {
+      var over = current.getBoundingClientRect().right - nav.getBoundingClientRect().right;
+      if (over > 0) { nav.scrollLeft += over + 24; }
+    }
+    edge();
+    nav.addEventListener('scroll', edge, { passive: true });
+    window.addEventListener('resize', edge);
+  });
 })();

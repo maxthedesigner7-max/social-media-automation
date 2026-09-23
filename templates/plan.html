@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon %}
+{% from "_macros.html" import icon, run_action %}
 {% set active = "overview" %}
 {% block title %}Your week{% endblock %}
 
@@ -72,6 +72,18 @@
   </div>
 
   <div class="stack">
+    {% set attention = d.attention|rejectattr("key", "equalto", "setup")|list %}{# setup is the To do list's job #}
+    {% if attention %}
+    <section class="plan-card" aria-labelledby="attn-h">
+      <div class="plan-card-head"><h2 id="attn-h">Needs your attention</h2><p>{{ attention|length }}</p></div>
+      <ul class="attn">
+        {% for a in attention %}
+        <li><a class="attn-{{ a.tone }}" href="{{ url_for(a.endpoint, **a.args) }}"><span class="attn-icon">{{ icon(a.glyph) }}</span><span>{{ a.text }}</span>{{ icon('chevron-right') }}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
     <section class="plan-card" aria-labelledby="todo-h">
       <div class="plan-card-head"><h2 id="todo-h">To do</h2><p>{% if p.todo.total %}{{ p.todo.total }} left{% else %}all done{% endif %}</p></div>
       {% if p.todo.rows %}
@@ -107,6 +119,19 @@
         {% for k in d.kpis %}<div><dt>{{ k.label }}</dt><dd>{{ k.value }}</dd></div>{% endfor %}
       </dl>
       {% if not d.has_posts %}<p class="plan-empty">Nothing has been posted in this period yet.</p>{% endif %}
+    </section>
+
+    <section class="plan-card" aria-labelledby="run-h">
+      <div class="plan-card-head"><h2 id="run-h">Run by hand</h2></div>
+      {% if last_run %}
+      <p class="last-run"><span class="badge {{ 'badge-posted' if last_run.status == 'success' else 'badge-failed' }}">{{ icon('check' if last_run.status == 'success' else 'alert') }}{{ 'OK' if last_run.status == 'success' else 'Failed' }}</span><span>Last live run {{ last_run.relative }}: {{ last_run.message }}</span></p>
+      {% else %}<p class="plan-empty">No live run recorded yet.</p>{% endif %}
+      <div class="actions">
+        {{ run_action('run_dry', 'Dry run', 'check-circle', 'btn-primary', next='overview') }}
+        {{ run_action('run_live', 'Run live now', 'zap', '', 'This posts the next pending item to your live Facebook Page (and Instagram) right now.', 'Post live', 'overview') }}
+        {{ run_action('run_undo', 'Undo last post', 'undo', 'btn-danger', 'Delete the most recent post from Facebook (and its Instagram copy)? This can\'t be undone.', 'Delete post', 'overview') }}
+        {% if status.pms %}{{ run_action('run_sync_listings', 'Sync listings now', 'refresh', '', next='overview') }}{% endif %}
+      </div>
     </section>
   </div>
 </div>

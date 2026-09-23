@@ -80,3 +80,11 @@ def png_bytes():
     buf = io.BytesIO()
     Image.new("RGB", (40, 30), (200, 30, 30)).save(buf, "PNG")
     return buf.getvalue()
+
+
+@pytest.fixture
+def studio_design(monkeypatch):
+    """Pages in the previous (Studio) design, for tests of its own layout: the sidebar, the Overview, the one-page
+    Settings. The Planner is the default; a browser can still switch back to Studio."""
+    import web.core
+    monkeypatch.setattr(web.core, "DEFAULT_DESIGN", "studio")

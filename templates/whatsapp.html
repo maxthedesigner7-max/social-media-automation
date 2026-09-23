@@ -245,6 +245,7 @@
   </section>
 </div>
 
+{% if design != 'planner' %}
 <h2 class="section" id="posters">4. Share a poster yourself</h2>
 <p class="muted" style="margin-bottom:.75rem">Sharing by hand is <strong>assisted</strong>: the dashboard never sends anything, you press Send yourself. It works with or without the automatic link, and needs nothing installed.</p>
 <ol class="steps" style="margin-bottom:1rem">
@@ -286,5 +287,6 @@
   <p>Make a poster first: use Make posters on the Queue page, or open a post and choose Design.</p>
   <a class="btn btn-ink" href="{{ url_for('queue_page') }}">Go to the queue</a>
 </div>
+{% endif %}
 {% endif %}
 {% endblock %}

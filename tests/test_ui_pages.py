@@ -298,6 +298,7 @@ def test_empty_history_invites_the_first_post(client, queue_file):
     assert "No posts yet" in client.get("/history").get_data(as_text=True)
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_settings_page_lists_every_preference_and_never_shows_secrets(client, monkeypatch):
     monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "sk-ant-SECRET-VALUE")
     monkeypatch.setattr(config, "FB_PAGE_ACCESS_TOKEN", "EAAB-SECRET-TOKEN")

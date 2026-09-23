@@ -32,6 +32,6 @@
 
 <div class="view-row">
   <nav class="segs" aria-label="How to show the queue">
-    {% for key, label, glyph in views %}<a href="{{ qurl(view=(key if key != 'grid' else None), page=None) }}"{% if view == key %} aria-current="true"{% endif %}>{{ icon(glyph) }}{{ label }}</a>{% endfor %}
+    {% for key, label, glyph in views if not (design == 'planner' and key == 'calendar') %}<a href="{{ qurl(view=(key if key != 'grid' else None), page=None) }}"{% if view == key %} aria-current="true"{% endif %}>{{ icon(glyph) }}{{ label }}</a>{% endfor %}
   </nav>
 </div>

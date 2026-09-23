@@ -312,6 +312,7 @@ def test_it_says_when_the_numbers_were_last_fetched(client, queue_file):
     assert "The engagement numbers were fetched just now." in text(page(client))
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_history_and_performance_are_two_tabs_of_the_same_place(client, queue_file):
     queue_file.write([])
     posts_tab = page(client, "/history")

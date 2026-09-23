@@ -30,7 +30,7 @@
     {% endfor %}
   </nav>
   <span class="spacer"></span>
-  <a class="btn" href="{{ url_for('schedule_page') }}">{{ icon('calendar') }}Schedule</a>
+  {% if design != "planner" %}<a class="btn" href="{{ url_for('schedule_page') }}">{{ icon('calendar') }}Schedule</a>{% endif %}
   <button type="button" class="btn" data-open-dialog="add-dialog">{{ icon('plus') }}New post</button>
   {{ run_action('run_live', 'Post next', 'send', 'btn-ink', 'This posts the next pending item to your live Facebook Page (and Instagram) right now.', 'Post live', 'queue') }}
 </div>

@@ -518,6 +518,16 @@ dl.kv dt { color: var(--text-2); font-weight: 600; }
 dl.kv dd { margin: 0; overflow-wrap: anywhere; }
 kbd { font: 600 .8125rem var(--mono); background: var(--sunken); border: 1px solid var(--border-strong); border-radius: 6px; padding: .1rem .45rem; }
 
+/* ---------- channels: one card per connection ---------- */
+.channel-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 1rem; }
+.channel { display: grid; align-content: start; gap: .5rem; }
+.channel-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.channel-head h2 { margin: 0; }
+.channel-what { color: var(--text-2); }
+.channel-detail, .channel-fix { font-size: .875rem; }
+.channel-fix { color: var(--text-2); }
+.channel-actions { margin-top: .35rem; }
+
 /* ---------- WhatsApp ---------- */
 .steps { margin: .6rem 0 0; padding-left: 1.25rem; display: grid; gap: .6rem; }
 .steps li { padding-left: .25rem; }

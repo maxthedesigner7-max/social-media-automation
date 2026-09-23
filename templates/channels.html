@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, run_action %}
+{% set active = "settings" %}
+{% block title %}Channels{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Channels</h1>
+  <p class="lead">Where posts go, what writes them, and where enquiries come from. Keys live in the <span class="mono">.env</span> file and are never shown here.</p>
+</div>
+
+<ul class="channel-grid">
+  {% for c in cards %}{% set r = c.row %}
+  <li class="panel channel" id="channel-{{ c.key }}">
+    <div class="channel-head">
+      <h2>{{ c.title }}</h2>
+      {% if r %}<span class="state {{ r.state }}">{{ r.label }}</span>{% endif %}
+    </div>
+    <p class="channel-what">{{ c.what }}</p>
+    {% if r and r.detail %}<p class="channel-detail">{{ r.detail }}</p>{% endif %}
+    {% if r and r.fix and r.state != "done" %}<p class="channel-fix">{{ r.fix }}</p>{% endif %}
+    <div class="row channel-actions">
+      {% if c.key == "facebook_page" or c.key == "anthropic_key" %}
+      <a class="btn btn-sm" href="{{ url_for('setup_page') }}">{{ icon('check-circle') }}Setup check</a>
+      {% if c.key == "anthropic_key" %}<span class="muted">Model: <span class="mono">{{ cfg.CAPTION_MODEL }}</span></span>{% endif %}
+      {% elif c.key == "instagram_connection" %}
+      {{ run_action('run_test_instagram', 'Test Instagram connection', 'instagram', next='channels') }}
+      {% elif c.key == "whatsapp" %}
+      <a class="btn btn-sm" href="{{ url_for('whatsapp_page') }}">{{ icon('message') }}WhatsApp settings</a>
+      {% elif c.key == "alerts" %}
+      <a class="btn btn-sm" href="{{ url_for('whatsapp_page') }}#alerts">{{ icon('alert') }}Choose the alert group</a>
+      {% elif c.key == "lead_capture" %}
+      <a class="btn btn-sm" href="{{ url_for('leads_inbox') }}">{{ icon('users') }}Facebook inbox</a>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

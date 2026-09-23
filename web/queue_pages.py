@@ -3,19 +3,21 @@ and the poster editor."""
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from flask import abort, flash, redirect, render_template, request, url_for
 
 import approvals
 import content_generator
+import forecast
 import generate_posters
 import permits
 import poster_generator
 import schedule
+import setup_check
 import store
 
-from web.core import app
+from web.core import app, current_design
 from web.common import (
     _SAFE_QUERY,
     COUNT_FIELDS,
@@ -239,8 +241,13 @@ def schedule_page():
         after_last = (max(booked) + timedelta(days=1)).replace(hour=SCHEDULE_HOUR, minute=0, second=0, microsecond=0)
         if after_last > first:
             first, follows = after_last, schedule.label(max(booked))
+    calendar = None
+    if current_design() == "planner":     # the Calendar tab: the four-week forecast above the scheduling tools
+        names = {item_id: path.name for item_id, path in poster_generator.latest_renders().items()}
+        calendar = forecast.project(items, moment, forecast.slots_from_cron(setup_check.cron_lines()), names,
+                                    tz=datetime.now().astimezone().tzinfo)
     return render_template(
-        "schedule.html", days=schedule.days(items), stale=schedule.stale(items),
+        "schedule.html", calendar=calendar, days=schedule.days(items), stale=schedule.stale(items),
         unscheduled=schedule.unscheduled(items), summary=schedule.summary(items), gaps=SCHEDULE_GAPS,
         start=first.strftime(schedule.INPUT_FORMAT), earliest=moment.strftime(schedule.INPUT_FORMAT),
         follows=follows, now_label=f"{moment:%A} {moment.day} {moment:%B}, {moment:%H:%M}",

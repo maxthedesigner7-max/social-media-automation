@@ -71,13 +71,6 @@
 .d-planner .app { grid-template-columns: minmax(0, 1fr); }
 .d-planner .page { width: 100%; max-width: 90rem; margin: 0 auto; }
 
-.design-preview {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem 1rem;
-  padding: .45rem 1rem; background: var(--ink); color: var(--on-ink); font-size: .8125rem;
-}
-.design-preview .btn { min-height: 1.9rem; padding: .2rem .7rem; background: transparent; color: var(--on-ink); border-color: currentColor; }
-.design-preview .btn:hover { background: var(--on-ink); color: var(--ink); }
-
 .ptop {
   position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: .75rem 1.25rem;
   min-height: var(--header-h); padding: .5rem 1.5rem; background: var(--surface); border-bottom: 1px solid var(--border);
@@ -92,13 +85,40 @@
   border-radius: var(--radius-sm); color: var(--text-2); font-weight: 600; font-size: .9375rem; text-decoration: none; white-space: nowrap;
 }
 .ptabs a:hover { background: var(--sunken); color: var(--text); }
-.ptabs a[aria-current="page"] { background: var(--ink); color: var(--on-ink); }
+.ptabs a[aria-current] { background: var(--ink); color: var(--on-ink); }
 .ptabs .count {
   min-width: 1.35rem; padding: .05rem .4rem; border-radius: 6px; text-align: center; font-size: .75rem; font-weight: 700;
   background: var(--sunken); color: var(--text-2); font-variant-numeric: tabular-nums;
 }
-.ptabs a[aria-current="page"] .count { background: var(--surface); color: var(--text); }
+.ptabs a[aria-current] .count { background: var(--surface); color: var(--text); }
 .ptop .topsearch { flex: 0 1 15rem; margin-left: auto; }
+.ptop { flex-wrap: wrap; }
+
+/* the section's own pages: a second row of underlined tabs, so the two levels never look alike */
+.psub {
+  flex-basis: calc(100% + 3rem); order: 10; margin: .15rem -1.5rem -.5rem; padding: 0 1.5rem; border-top: 1px solid var(--border);
+  overflow-x: auto; scrollbar-width: none;
+}
+.psub::-webkit-scrollbar { display: none; }
+/* set by app.js while more tabs are out of sight on either side */
+.ptabs.more-right, .psub.more-right { --fade-r: 2.5rem; }
+.ptabs.more-left, .psub.more-left { --fade-l: 2.5rem; }
+.ptabs.more-right, .psub.more-right, .ptabs.more-left, .psub.more-left {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l, 0px), #000 calc(100% - var(--fade-r, 0px)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-l, 0px), #000 calc(100% - var(--fade-r, 0px)), transparent);
+}
+.psub ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1.5rem; }
+.psub a {
+  display: inline-flex; align-items: center; gap: .4rem; min-height: 2.6rem; padding: .55rem 0 .45rem;
+  border-bottom: 2px solid transparent; color: var(--text-2); font-weight: 600; font-size: .875rem;
+  text-decoration: none; white-space: nowrap;
+}
+.psub a:hover { color: var(--text); }
+.psub a[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); }
+.psub .count {
+  min-width: 1.25rem; padding: 0 .35rem; border-radius: 6px; text-align: center; font-size: .72rem; font-weight: 700;
+  background: var(--accent-soft); color: var(--accent-soft-text);
+}
 
 /* ---------- shared pieces, Planner flavour: every page uses these, so the whole app follows ---------- */
 /* headings: a big, tight page title; calm, slightly heavier section titles */
@@ -173,6 +193,8 @@
 .plan-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; margin-bottom: 1rem; }
 .plan-card-head h2 { font-size: 1.0625rem; font-weight: 750; letter-spacing: -.01em; }
 .plan-card-head p { margin-left: auto; color: var(--text-2); font-size: .875rem; }
+.plan-card .last-run { align-items: flex-start; }
+.plan-card .last-run .badge { flex: none; }
 
 .plan-week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .6rem; }
 .plan-day { display: grid; align-content: start; gap: .55rem; min-width: 0; }
@@ -241,15 +263,19 @@
   .ptop { flex-wrap: wrap; padding: .5rem 1rem; }
   .ptop .topsearch { display: none; }
   .ptabs { order: 5; flex-basis: 100%; }
+  .psub { flex-basis: calc(100% + 2rem); margin: .15rem -1rem -.5rem; padding: 0 1rem; }
 }
 @media (max-width: 820px) {
   :root { --dock: 0px; --page-pad: 1.25rem 1rem 3rem; }
 }
 @media (max-width: 520px) {
   .ptop .brand-text { display: none; }
+  .ptabs { flex-basis: calc(100% + 2rem); margin: 0 -1rem; padding: 0 .25rem; }
+  .ptabs ul { gap: 0; }
+  .ptabs a { padding: .35rem .45rem; gap: .3rem; font-size: .875rem; }
   .plan-hello h1 { font-size: 1.7rem; }
 }
 @media (forced-colors: active) {
-  .ptabs a[aria-current="page"] { outline: 2px solid; }
+  .ptabs a[aria-current] { outline: 2px solid; }
   .plan-post.is-next { outline: 3px solid; }
 }

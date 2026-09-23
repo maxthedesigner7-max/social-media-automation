@@ -62,6 +62,7 @@ def pending(item_id, **extra):
 
 # ---------------------------------------------------------------- your real data
 
+@pytest.mark.usefixtures("studio_design")
 def test_with_nothing_posted_yet_every_part_explains_itself(client, queue_file):
     queue_file.write([pending("a"), pending("b")])
     html = page(client)
@@ -77,6 +78,7 @@ def test_with_nothing_posted_yet_every_part_explains_itself(client, queue_file):
     assert "Not ready to post: The Facebook Page is connected" in body
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_the_next_post_can_be_posted_previewed_or_designed_from_the_overview(client, queue_file):
     queue_file.write([pending("a")])
     html = page(client)
@@ -85,6 +87,7 @@ def test_the_next_post_can_be_posted_previewed_or_designed_from_the_overview(cli
     assert html.count('name="csrf_token"') >= 3                    # every button on it is a protected form
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_real_posts_leads_and_facebook_items_show_up_in_the_numbers(client, queue_file):
     queue_file.write([pending("next")])
     for n in range(4):
@@ -101,6 +104,7 @@ def test_real_posts_leads_and_facebook_items_show_up_in_the_numbers(client, queu
     assert "Comment from Omar" in body and "New lead: Fatima via Phone call" in body
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_the_period_choice_changes_the_window_and_junk_falls_back_to_thirty_days(client, queue_file):
     queue_file.write([])
     logged("recent", {"days": 3})
@@ -128,6 +132,7 @@ def test_titles_from_the_data_are_escaped(client, queue_file):
 
 # ---------------------------------------------------------------- sample data
 
+@pytest.mark.usefixtures("studio_design")
 def test_sample_data_fills_the_page_and_says_clearly_that_it_is_invented(client, queue_file):
     queue_file.write([pending(f"real{n}") for n in range(6)])
     html = page(client, "/?demo=1")
@@ -156,6 +161,7 @@ def test_sample_data_offers_no_whatsapp_button_and_no_link_to_a_page_that_does_n
     assert "wa.me" not in html and "demo-post" not in html and "lsample" not in html
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_the_real_pending_posts_are_still_what_is_shown_up_next_in_the_sample(client, queue_file):
     queue_file.write([pending(f"real{n}", copy_override={**SAVED, "headline": f"Real headline {n}"}) for n in range(4)])
     body = text(page(client, "/?demo=1"))
@@ -187,6 +193,7 @@ def test_no_link_on_the_page_is_dead(client, queue_file, path):
         assert client.post(htmllib.unescape(action)).status_code in (400, 403), action
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_the_sidebar_shows_overview_as_the_current_page(client, queue_file):
     queue_file.write([])
     current = re.findall(r'<a class="nav"[^>]*aria-current="page"[^>]*>.*?<span>(.*?)</span>', page(client), re.S)
@@ -195,6 +202,7 @@ def test_the_sidebar_shows_overview_as_the_current_page(client, queue_file):
 
 # ---------------------------------------------------------------- charts and their text alternatives
 
+@pytest.mark.usefixtures("studio_design")
 def test_each_chart_is_an_image_with_a_text_summary_and_the_numbers_behind_it_are_available(client, queue_file):
     queue_file.write([])
     html = page(client, "/?demo=1")
@@ -206,6 +214,7 @@ def test_each_chart_is_an_image_with_a_text_summary_and_the_numbers_behind_it_ar
     assert "recent day with posts is left out of the line" in text(html)
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_the_delta_pills_say_what_they_are_compared_with_for_a_screen_reader(client, queue_file):
     queue_file.write([])
     html = page(client, "/?demo=1&period=7")

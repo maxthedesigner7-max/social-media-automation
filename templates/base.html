@@ -15,20 +15,17 @@
 <a class="skip" href="#main">Skip to main content</a>
 {% include "_sprite.html" %}
 {% if design == "planner" %}
-<div class="design-preview" role="region" aria-label="Design preview">
-  <span>You are trying the new <strong>Planner</strong> design. Only this browser sees it; nothing else changes.</span>
-  <form method="post" action="{{ url_for('switch_design') }}" class="inline">{{ csrf_input() }}<input type="hidden" name="design" value="studio"><input type="hidden" name="next" value="{{ request.full_path }}"><button type="submit" class="btn btn-sm">Back to the current design</button></form>
-</div>
 <header class="ptop">
   <a class="brand" href="{{ url_for('index') }}" aria-label="{{ brand }} - dashboard home">
     <img src="{{ url_for('static_logo') }}" alt="" height="30">
     <span class="brand-text"><strong>{{ brand.replace(' LLC', '') }}</strong></span>
   </a>
-  {% set tab = "inbox" if request.endpoint in ("leads_inbox",) else active %}
+  {% set nav_counts = {"posts": (pending_count, "waiting to post"), "leads": (lead_stats.attention + inbox_new, "to handle"),
+                        "leads_page": (lead_stats.attention, "need attention"), "leads_inbox": (inbox_new, "new")} %}
   <nav class="ptabs" aria-label="Main">
     <ul>
-      {% for key, label, endpoint, count, what in [("overview", "Plan", "index", 0, ""), ("queue", "Queue", "queue_page", pending_count, "waiting to post"), ("leads", "Leads", "leads_page", 0, ""), ("inbox", "Inbox", "leads_inbox", inbox_new, "new from Facebook"), ("history", "Performance", "analytics_page", 0, ""), ("styles", "Styles", "styles_page", 0, ""), ("whatsapp", "WhatsApp", "whatsapp_page", 0, ""), ("settings", "Settings", "settings_page", 0, "")] %}
-      <li><a href="{{ url_for(endpoint) }}"{% if tab == key %} aria-current="page"{% endif %}>{{ label }}{% if count %}<span class="count">{{ count }}<span class="sr-only"> {{ what }}</span></span>{% endif %}</a></li>
+      {% for s in nav.sections %}{% set c = nav_counts.get(s.key) %}
+      <li><a href="{{ url_for(s.endpoint) }}"{% if s.current %} aria-current="{{ s.current }}"{% endif %}>{{ s.label }}{% if c and c[0] %}<span class="count">{{ c[0] }}<span class="sr-only"> {{ c[1] }}</span></span>{% endif %}</a></li>
       {% endfor %}
     </ul>
   </nav>
@@ -40,6 +37,15 @@
   <a class="btn btn-sm btn-primary" href="{{ url_for('queue_page', new=1) }}">{{ icon('plus') }}New post</a>
   <button type="button" class="icon-btn" data-toggle-theme aria-label="Switch to dark theme"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg></button>
   {% if signed_in %}<form method="post" action="{{ url_for('logout') }}" class="inline">{{ csrf_input() }}<button type="submit" class="icon-btn" aria-label="Sign out">{{ icon('log-out') }}</button></form>{% endif %}
+  {% if nav.tabs %}
+  <nav class="psub" aria-label="{{ nav.section }}: pages">
+    <ul>
+      {% for tab in nav.tabs %}{% set c = nav_counts.get(tab.endpoint) %}
+      <li><a href="{{ url_for(tab.endpoint) }}"{% if tab.current %} aria-current="page"{% endif %}>{{ tab.label }}{% if c and c[0] %}<span class="count">{{ c[0] }}<span class="sr-only"> {{ c[1] }}</span></span>{% endif %}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
 </header>
 {% else %}
 <header class="topbar">
@@ -57,7 +63,7 @@
     <li><span class="chip {{ 'chip-ok' if status_shell.facebook else 'chip-warn' }}">{{ icon('check' if status_shell.facebook else 'alert') }}Facebook<span class="sr-only">: {{ 'connected' if status_shell.facebook else 'not set up' }}</span></span></li>
   </ul>
   {% if attention_count %}<a class="chip chip-danger" href="{{ url_for('queue_page', status='failed') }}">{{ icon('alert') }}{{ attention_count }} need{{ 's' if attention_count == 1 else '' }} attention</a>{% endif %}
-  <form method="post" action="{{ url_for('switch_design') }}" class="inline">{{ csrf_input() }}<input type="hidden" name="design" value="planner"><input type="hidden" name="next" value="{{ request.full_path }}"><button type="submit" class="btn btn-sm">{{ icon('zap') }}Try the new design</button></form>
+  <form method="post" action="{{ url_for('switch_design') }}" class="inline">{{ csrf_input() }}<input type="hidden" name="design" value="planner"><input type="hidden" name="next" value="{{ request.full_path }}"><button type="submit" class="btn btn-sm">{{ icon('zap') }}Use the new design</button></form>
   <a class="btn btn-sm btn-ink" href="{{ url_for('queue_page', new=1) }}">{{ icon('plus') }}New post</a>
   <button type="button" class="icon-btn" data-toggle-theme aria-label="Switch to dark theme"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg></button>
   {% if signed_in %}<form method="post" action="{{ url_for('logout') }}" class="inline">{{ csrf_input() }}<button type="submit" class="icon-btn" aria-label="Sign out">{{ icon('log-out') }}</button></form>{% endif %}

@@ -52,6 +52,7 @@ def posts(queue_file, *items):
 
 # ---------------------------------------------------------------- the shell
 
+@pytest.mark.usefixtures("studio_design")
 def test_the_sidebar_and_overview_count_what_needs_handling(client, queue_file):
     queue_file.write([])
     html = page(client, "/")
@@ -556,6 +557,7 @@ def test_export_defuses_spreadsheet_formulas_and_keeps_phones_readable(client, q
 
 # ---------------------------------------------------------------- the pages, in a real browser's eyes
 
+@pytest.mark.usefixtures("studio_design")
 def test_lead_pages_have_one_h1_and_named_regions(client, queue_file):
     queue_file.write([])
     saved = add("Ahmed", phone="0551872442")

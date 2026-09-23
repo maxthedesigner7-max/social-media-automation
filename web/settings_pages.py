@@ -13,13 +13,15 @@ import poster_generator
 import setup_check
 import store
 
-from web.core import DESIGNS, _safe_next, app
+from web.core import DESIGNS, _safe_next, app, current_design
 from web.common import _all_items, _fail, _get_item, _waiting_for_approval, compute_status
 
 
-@app.route("/settings")
-def settings_page():
-    return render_template("settings.html", status=compute_status(), cfg=config,
+def _settings(part: str) -> str:
+    """The Settings page. The previous (Studio) design shows every part on one page ("all"); the Planner splits it into
+    "posting" (how posts are made and when they may go out) and "display" (look, brand details, your data), and moves
+    the connections to Channels."""
+    return render_template("settings.html", part=part, status=compute_status(), cfg=config,
                            language_mode=poster_generator.language_mode(),
                            language_modes=poster_generator.LANGUAGE_MODES, arabic_ready=arabic.available(),
                            permit_rule=permits.rule(), permit_rules=permits.RULES, permit_print=permits.print_on_ads(),
@@ -28,6 +30,37 @@ def settings_page():
                            counts={"themes": len(poster_generator.THEMES), "fonts": len(poster_generator.FONT_PAIRS),
                                    "layouts": len(poster_generator.TEXT_CARD_TEMPLATES)
                                    + len(poster_generator.LISTING_TEMPLATES)})
+
+
+@app.route("/settings")
+def settings_page():
+    return _settings("posting" if current_design() == "planner" else "all")
+
+
+@app.route("/settings/display")
+def settings_display():
+    return _settings("display" if current_design() == "planner" else "all")
+
+
+# Channels, in the order they matter: where posts go, what writes them, then the optional extras. Each card reads its
+# state from the setup check, so this page and Setup never disagree.
+CHANNELS = (
+    ("facebook_page", "Facebook Page", "Where every post is published."),
+    ("instagram_connection", "Instagram", "Photo posts go here too, through the same Facebook token."),
+    ("anthropic_key", "Claude", "Writes captions and poster text for new posts."),
+    ("whatsapp", "WhatsApp", "Posts to your groups and sends failure alerts, through the linked number."),
+    ("alerts", "Failure alerts", "A message in a WhatsApp group when a scheduled run fails."),
+    ("lead_capture", "Facebook lead capture", "Comments, messages and lead forms arriving in the inbox."),
+    ("pms", "Property management system", "Vacant units becoming listings."),
+    ("dashboard_login", "Dashboard login", "A password in front of this dashboard."),
+)
+
+
+@app.route("/channels")
+def channels_page():
+    rows = {r["key"]: r for r in setup_check.run_all()}
+    cards = [{"key": key, "title": title, "what": what, "row": rows.get(key)} for key, title, what in CHANNELS]
+    return render_template("channels.html", cards=cards, status=compute_status(), cfg=config)
 
 
 # --- poster styles ------------------------------------------------------------
@@ -173,7 +206,8 @@ def settings_poster_language():
 
 @app.route("/design", methods=["POST"])
 def switch_design():
-    """Try the new Planner design, or go back to Studio. Only this browser changes: it is kept in the session."""
+    """Switch between the Planner (the default) and the previous Studio design. Only this browser changes: it is kept
+    in the session."""
     design = request.form.get("design", "")
     if design not in DESIGNS:
         abort(400)

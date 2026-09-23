@@ -410,6 +410,7 @@ def test_editing_a_post_after_approval_asks_for_approval_again(client, queue_fil
     assert "Approve again<" in html and "1 pending post is waiting for your approval" in html
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_next_up_and_the_overview_skip_unapproved_posts(client, queue_file):
     mode("all")
     queue_file.write([tip("first"), approved_copy_of(tip("second"))])

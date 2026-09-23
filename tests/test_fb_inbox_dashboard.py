@@ -201,6 +201,7 @@ def test_only_the_newest_hundred_are_listed(client):
     assert len(cards(html)) == dashboard_app.inbox_pages.INBOX_LIMIT and "Showing the newest 100 of 130." in html
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_the_page_belongs_to_leads_in_the_sidebar(client):
     current = re.findall(r'<a class="nav"[^>]*aria-current="page"[^>]*>.*?<span>(.*?)</span>', page(client), re.S)
     assert current == ["Leads"]
@@ -301,6 +302,7 @@ def test_every_button_needs_the_csrf_token_and_a_same_origin_request(client):
 
 # ---------------------------------------------------------------- around the app
 
+@pytest.mark.usefixtures("studio_design")
 def test_the_leads_page_and_overview_point_at_what_is_waiting(client):
     assert "Facebook inbox</a>" in page(client, "/leads") and "new from Facebook" not in page(client, "/leads")
     arrive(comment(), leadgen())
@@ -315,6 +317,7 @@ def test_a_single_waiting_item_reads_in_the_singular(client):
     assert "1 new from Facebook</strong> (comments, messages or lead forms) is waiting" in page(client, "/leads")
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_the_leads_count_in_the_sidebar_includes_what_is_waiting_in_the_inbox(client):
     def leads_count(html):
         found = re.search(r'<span>Leads</span><span class="count">(\d+)', html)

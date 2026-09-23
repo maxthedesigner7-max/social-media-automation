@@ -6,7 +6,7 @@
 <div class="page-head">
   <h1>Import leads</h1>
   <span class="spacer"></span>
-  <a class="btn" href="{{ url_for('leads_page') }}">{{ icon('chevron-left') }}All leads</a>
+  {% if design != 'planner' %}<a class="btn" href="{{ url_for('leads_page') }}">{{ icon('chevron-left') }}All leads</a>{% endif %}
   <p class="lead">Bring in enquiries from a spreadsheet: a property portal export, a contact list, or your own sheet.</p>
 </div>
 

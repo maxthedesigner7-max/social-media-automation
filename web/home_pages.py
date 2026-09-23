@@ -66,7 +66,8 @@ def index():
     if current_design() == "planner":
         slots = forecast.slots_from_cron(setup_check.cron_lines())
         week = plan.build(queue, now, slots, renders, setup_rows, tz=datetime.now().astimezone().tzinfo)
-        return render_template("plan.html", p=week, d=d, demo=demo, type_labels=TYPE_LABELS)
+        return render_template("plan.html", p=week, d=d, demo=demo, type_labels=TYPE_LABELS, last_run=load_last_run(),
+                               status=compute_status())
     return render_template("overview.html", d=d, period=period, periods=overview.PERIODS,
                            demo=demo, last_run=load_last_run(), status=compute_status(), type_labels=TYPE_LABELS)
 

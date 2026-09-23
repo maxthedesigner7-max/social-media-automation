@@ -8,7 +8,7 @@
   <h1>Setup check</h1>
   <p class="lead">What is ready, and what still stands between you and the first real post. Keys are never shown here, only whether they are set.</p>
   <span class="spacer"></span>
-  <a class="btn" href="{{ url_for('settings_page') }}">{{ icon('settings') }}Settings</a>
+  {% if design != 'planner' %}<a class="btn" href="{{ url_for('settings_page') }}">{{ icon('settings') }}Settings</a>{% endif %}
   <form method="post" action="{{ url_for('setup_test') }}" class="inline">
     {{ csrf_input() }}
     <button type="submit" class="btn btn-ink"{% if not can_test %} disabled aria-describedby="test-hint"{% else %} aria-describedby="test-hint"{% endif %}>{{ icon('refresh') }}Test connections</button>

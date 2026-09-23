@@ -229,16 +229,16 @@ def seeded(queue_file):
 
 PAGES = ["/", "/queue", "/queue?item=aw-1", "/queue?item=l-1", "/queue?item=v-1", "/queue?item=pr-1", "/queue?status=failed",
          "/queue?q=nothing-at-all", "/queue?new=1", "/history", "/settings", "/styles", "/styles?post=tip-1", "/styles?kind=listing",
-         "/queue/pr-1/design", "/whatsapp", "/whatsapp/send/tip-1", "/whatsapp/send/aw-1", "/no-such-page"]
+         "/queue/pr-1/design", "/whatsapp", "/whatsapp/send/tip-1", "/whatsapp/send/aw-1", "/no-such-page",
+         "/schedule", "/settings/display", "/channels"]
 
 
 @pytest.fixture(params=["studio", "planner"])
 def pages(seeded, monkeypatch, request):
-    """Every page, in the current design and in the Planner design being previewed."""
+    """Every page, in the Planner design (the default) and in the previous Studio design."""
     client = dashboard_app.app.test_client()
-    if request.param == "planner":
-        with client.session_transaction() as s:
-            s["design"] = "planner"
+    with client.session_transaction() as s:
+        s["design"] = request.param
     found = {path: client.get(path).get_data(as_text=True) for path in PAGES}
     assert ('class="d-planner"' in found["/"]) is (request.param == "planner"), "the design didn't switch"
 
@@ -510,7 +510,8 @@ def test_headings_never_skip_a_level(pages):
 
 def test_current_page_is_marked_in_the_navigation(pages):
     planner = 'class="d-planner"' in pages["/"]
-    expected = ({"/": "Plan", "/queue": "Queue", "/styles": "Styles", "/history": "Performance", "/settings": "Settings"}
+    expected = ({"/": "Home", "/queue": "Queue", "/styles": "Looks", "/history": "Posted posts",
+                 "/settings": "Posting rules", "/channels": "Channels", "/whatsapp": "Channels", "/schedule": "Calendar"}
                 if planner else
                 {"/": "Overview", "/queue": "Queue", "/styles": "Styles", "/history": "History", "/settings": "Settings"})
     pattern = (r'aria-current="page">([^<]+)' if planner

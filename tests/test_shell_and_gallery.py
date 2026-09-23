@@ -40,6 +40,7 @@ APPROVED = {"headline": "My headline", "body": "b", "caption": "My caption", "ca
 # ---------------------------------------------------------------- header and footer
 
 @pytest.mark.parametrize("path", ["/", "/queue", "/history", "/settings", "/styles", "/no-such-page"])
+@pytest.mark.usefixtures("studio_design")
 def test_every_page_has_one_banner_header_and_one_footer_landmark(client, queue_file, path):
     queue_file.write([tip()])
     html = client.get(path).get_data(as_text=True)
@@ -59,6 +60,7 @@ def test_header_has_brand_search_new_post_and_theme_switch(client, queue_file):
     assert "data-toggle-theme" in header and 'aria-label="Switch to dark theme"' in header
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_header_connection_chips_say_what_is_missing_in_words(client, monkeypatch):
     def header_text():
         html = client.get("/").get_data(as_text=True).split("<header", 1)[1].split("</header>", 1)[0]
@@ -121,6 +123,7 @@ def test_footer_stays_fixed_to_the_window_and_everything_makes_room_for_it():
     assert "--footer-h: 0px" in phone and ".footer { position: static" in phone, "on phones it is a normal block"
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_navigation_includes_the_styles_page_and_marks_it_current(client, queue_file):
     queue_file.write([])
     html = client.get("/styles").get_data(as_text=True)
@@ -129,6 +132,7 @@ def test_navigation_includes_the_styles_page_and_marks_it_current(client, queue_
 
 # ---------------------------------------------------------------- sidebar and scrolling
 
+@pytest.mark.usefixtures("studio_design")
 def test_sidebar_has_two_labelled_groups_and_a_pending_count(client, queue_file):
     queue_file.write([tip("a"), tip("b"), tip("c", status="posted"), tip("d", status="draft")])
     html = client.get("/queue").get_data(as_text=True)

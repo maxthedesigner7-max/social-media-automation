@@ -6,7 +6,8 @@
 <div class="page-head">
   <h1>Share on WhatsApp</h1>
   <span class="spacer"></span>
-  <a class="btn" href="{{ url_for('whatsapp_page') }}#posters">{{ icon('chevron-left') }}All posters</a>
+  {% if design == 'planner' %}<a class="btn" href="{{ url_for('queue_page', item=item.id) }}">{{ icon('chevron-left') }}Back to the queue</a>
+  {% else %}<a class="btn" href="{{ url_for('whatsapp_page') }}#posters">{{ icon('chevron-left') }}All posters</a>{% endif %}
   <p class="lead">{{ item._title }}</p>
 </div>
 

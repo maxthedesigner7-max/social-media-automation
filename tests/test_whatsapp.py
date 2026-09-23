@@ -215,6 +215,7 @@ def test_malformed_entries_are_ignored():
 
 # ---------------------------------------------------------------- the WhatsApp page
 
+@pytest.mark.usefixtures("studio_design")
 def test_page_explains_the_connection_and_starts_empty(client, queue_file):
     queue_file.write([])
     html = client.get("/whatsapp").get_data(as_text=True)
@@ -296,6 +297,7 @@ def test_removing_a_group(client, queue_file):
     assert "no longer in the list" in notices(client.get("/whatsapp"))[0]
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_only_posters_that_are_ready_are_offered_pending_first(client, queue_file):
     copy = {"copy_override": COPY}
     queue_file.write([
@@ -360,6 +362,7 @@ def test_marking_a_group_sent_and_undoing_it(client, queue_file):
     assert "Mark as sent" in client.get("/whatsapp/send/tip-1").get_data(as_text=True)
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_sent_marks_show_on_the_group_list_and_the_poster_list(client, queue_file):
     ready_post(queue_file)
     group = whatsapp.add_group("Owners")

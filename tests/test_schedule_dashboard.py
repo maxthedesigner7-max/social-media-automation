@@ -122,6 +122,7 @@ def test_the_queue_warns_about_missed_posts_and_links_to_the_schedule(client, qu
     assert "missed" not in page(client).split('class="page-head"', 1)[1].split("queue-layout", 1)[0]
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_the_overview_counts_scheduled_and_missed_posts(client, queue_file):
     queue_file.write([tip("a", at(days=1)), tip("b", at(days=3)), tip("c", at(minutes=-1)), tip("d", at(hours=-30))])
     html = page(client, "/")
@@ -134,6 +135,7 @@ def test_the_overview_counts_scheduled_and_missed_posts(client, queue_file):
     assert "missed its time" not in html
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_the_overview_hero_never_offers_a_post_that_is_waiting_for_its_time(client, queue_file):
     queue_file.write([tip("later", at(days=1))])
     html = page(client, "/")
@@ -308,6 +310,7 @@ def test_the_page_explains_that_a_post_goes_out_at_the_next_run_after_its_time(c
     assert "it is Tuesday 22 September, 12:00 now" in html
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_the_schedule_page_belongs_to_the_queue_in_the_sidebar(client, queue_file):
     queue_file.write([])
     html = page(client, "/schedule")

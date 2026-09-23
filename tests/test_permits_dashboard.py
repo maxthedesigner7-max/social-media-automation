@@ -160,6 +160,7 @@ def test_the_queue_says_how_many_ads_are_waiting_and_can_show_only_them(client, 
     assert "waiting for a valid ad permit" not in page(client)
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_next_up_and_the_overview_skip_a_held_back_ad(client, queue_file):
     queue_file.write([listing("blocked"), tip("t1")])
     queue = page(client)
@@ -171,6 +172,7 @@ def test_next_up_and_the_overview_skip_a_held_back_ad(client, queue_file):
     assert "waiting for a valid permit" not in page(client, "/")
 
 
+@pytest.mark.usefixtures("studio_design")
 def test_with_only_held_back_ads_the_overview_offers_the_way_forward(client, queue_file):
     queue_file.write([listing("blocked")])
     home = page(client, "/")
