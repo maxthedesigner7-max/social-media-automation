@@ -53,10 +53,10 @@
 
 {% block content %}
 <div class="page-head">
-  <h1>History</h1>
+  <h1>{{ 'Performance' if design == 'planner' else 'History' }}</h1>
   <nav class="segs" aria-label="History views">
-    <a href="{{ url_for('history_page') }}">Posts</a>
-    <a href="{{ url_for('analytics_page') }}" aria-current="true">Performance</a>
+    <a href="{{ url_for('history_page') }}">{{ 'Posted posts' if design == 'planner' else 'Posts' }}</a>
+    <a href="{{ url_for('analytics_page') }}" aria-current="true">{{ 'Numbers' if design == 'planner' else 'Performance' }}</a>
   </nav>
   <p class="lead">What your posts have earned in likes, comments, shares and leads. {% if fetched %}The engagement numbers were fetched {{ fetched }}.{% else %}The engagement numbers haven't been fetched yet.{% endif %}</p>
   <span class="spacer"></span>

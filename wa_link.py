@@ -184,7 +184,10 @@ def start() -> str:
     })
     log_path = config.BASE_DIR / "logs" / "wa_bridge.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(log_path, "ab") as log:
+    # Private to you: it holds the linked number, group ids and connection details (keys are filtered in the helper).
+    fd = os.open(log_path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    os.chmod(log_path, 0o600)                              # a log made before this may still be readable by others
+    with os.fdopen(fd, "ab") as log:
         subprocess.Popen(
             [shutil.which("node"), "bridge.mjs"], cwd=_bridge_dir(), env=env,
             stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True,

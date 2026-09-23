@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% set active = "overview" %}
+{% block title %}Your week{% endblock %}
+
+{% macro post_card(c) -%}
+<a class="plan-post{% if c.id == p.next_id %} is-next{% endif %}{% if c.kind == 'posted' %} is-posted{% endif %}" href="{{ url_for('queue_page', item=c.id) }}">
+  {% if c.poster %}<img src="{{ url_for('thumb_file', filename=c.poster) }}" alt="" width="240" height="240" loading="lazy">{% else %}<span class="plan-noposter">No poster yet</span>{% endif %}
+  <span class="plan-cap">
+    <span class="plan-meta"><span class="plan-time">{{ c.time }}</span><span class="plan-type">{{ type_labels.get(c.type, c.type|capitalize) }}</span>{% if c.id == p.next_id %}<span class="plan-flag">Next</span>{% elif c.kind == 'posted' %}<span class="plan-flag plan-flag-done">Posted</span>{% elif c.kind == 'scheduled' %}<span class="plan-flag plan-flag-set">Set time</span>{% endif %}</span>
+    <span class="plan-title">{{ c.title }}</span>
+  </span>
+</a>
+{%- endmacro %}
+
+{% block content %}
+<div class="plan-hello">
+  <p>{{ p.greeting }} &middot; {{ p.today }}</p>
+  <h1>Your week</h1>
+</div>
+
+<section class="plan-state plan-state-{{ p.state.tone }}" aria-labelledby="state-h">
+  <span class="plan-dot" aria-hidden="true"></span>
+  <div class="plan-state-text">
+    <h2 id="state-h">{{ p.state.title }}</h2>
+    <p>{{ p.state.detail }}</p>
+  </div>
+  {% if p.state.tone != "ok" %}
+  <a class="btn btn-primary" href="{{ url_for('setup_page') }}">See what's missing</a>
+  {% else %}
+  <a class="btn" href="{{ url_for('queue_page', view='calendar') }}">{{ icon('calendar') }}Four-week calendar</a>
+  {% endif %}
+</section>
+
+<div class="plan-grid">
+  <div class="stack">
+    <section class="plan-card" aria-labelledby="week-h">
+      <div class="plan-card-head">
+        <h2 id="week-h">Next 7 days</h2>
+        <p>{{ p.week_first.num }} {{ p.week_first.month }} to {{ p.week_last.num }} {{ p.week_last.month }} &middot; posting at {{ p.slots|join(" and ") }}{% if p.assumed %} (assumed: no schedule found){% endif %}</p>
+      </div>
+      <ol class="plan-week">
+        {% for day in p.week %}
+        <li class="plan-day{% if day.today %} is-today{% endif %}">
+          <h3 class="plan-dayname"><span>{{ day.weekday }}{% if day.today %} &middot; today{% endif %}</span>{{ day.num }} {{ day.month }}</h3>
+          {% for c in day.posts %}{{ post_card(c) }}{% else %}<p class="plan-empty">Nothing planned</p>{% endfor %}
+        </li>
+        {% endfor %}
+      </ol>
+      <div class="plan-runway">
+        <div class="plan-runway-text"><strong>{{ p.runway_days }} day{{ '' if p.runway_days == 1 else 's' }}</strong><span>of posts ready{% if p.runway_until %}, until {{ p.runway_until }}{% endif %}</span></div>
+        <span class="plan-bar" role="img" aria-label="{{ p.runway_days }} of 14 days"><i style="width:{{ p.runway_pct }}%"></i></span>
+        <a class="btn" href="{{ url_for('queue_page', new=1) }}">{{ icon('plus') }}Add posts</a>
+      </div>
+      {% if p.held %}
+      <div class="plan-held">
+        <h3>Held back</h3>
+        <ul>{% for h in p.held %}<li><a href="{{ url_for('queue_page', item=h.id) }}">{{ h.title }}</a>: {{ h.why }}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+    </section>
+
+    {% if p.later %}
+    <section class="plan-card" aria-labelledby="later-h">
+      <div class="plan-card-head"><h2 id="later-h">After that</h2><p>{{ p.later|length + p.later_more }} more</p></div>
+      <ul class="plan-later">
+        {% for c in p.later %}<li>{{ post_card(c) }}</li>{% endfor %}
+      </ul>
+      {% if p.later_more %}<p class="plan-more"><a href="{{ url_for('queue_page', view='calendar') }}">{{ p.later_more }} more in the calendar</a></p>{% endif %}
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    <section class="plan-card" aria-labelledby="todo-h">
+      <div class="plan-card-head"><h2 id="todo-h">To do</h2><p>{% if p.todo.total %}{{ p.todo.total }} left{% else %}all done{% endif %}</p></div>
+      {% if p.todo.rows %}
+      <ul class="plan-todo">
+        {% for t in p.todo.rows %}
+        <li{% if t.blocking %} class="is-blocking"{% endif %}>
+          <span class="plan-box" aria-hidden="true"></span>
+          <div><a href="{{ url_for('setup_page') }}">{{ t.title }}</a><p>{{ t.detail }}</p></div>
+          {% if t.blocking %}<span class="plan-tag">Blocking</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% if p.todo.more %}<p class="plan-more"><a href="{{ url_for('setup_page') }}">{{ p.todo.more }} more on the Setup page</a></p>{% endif %}
+      {% else %}
+      <p class="plan-empty">Nothing left to set up.</p>
+      {% endif %}
+    </section>
+
+    <section class="plan-card" aria-labelledby="leads-h">
+      <div class="plan-card-head"><h2 id="leads-h">Leads</h2><p><a href="{{ url_for('leads_page') }}">{{ d.pipeline.total }} in total</a></p></div>
+      <ul class="plan-pipe">
+        {% for s in d.pipeline.stages %}<li><strong>{{ s.count }}</strong><span>{{ s.label }}</span></li>{% endfor %}
+      </ul>
+      {% if d.pipeline.follow_ups %}
+      <h3 class="plan-sub">Follow up</h3>
+      <ul class="plan-follow">{% for f in d.pipeline.follow_ups %}<li><a href="{{ url_for(f.endpoint, **f.args) }}">{{ f.name }}</a> <span>{{ f.text }}</span></li>{% endfor %}</ul>
+      {% endif %}
+    </section>
+
+    <section class="plan-card" aria-labelledby="perf-h">
+      <div class="plan-card-head"><h2 id="perf-h">Last {{ d.days }} days</h2><p><a href="{{ url_for('analytics_page') }}">Performance</a></p></div>
+      <dl class="plan-kpis">
+        {% for k in d.kpis %}<div><dt>{{ k.label }}</dt><dd>{{ k.value }}</dd></div>{% endfor %}
+      </dl>
+      {% if not d.has_posts %}<p class="plan-empty">Nothing has been posted in this period yet.</p>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

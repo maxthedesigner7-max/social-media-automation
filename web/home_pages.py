@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import io
+from datetime import datetime
 from pathlib import Path
 
 from flask import Response, render_template, request
@@ -10,15 +11,17 @@ from flask import Response, render_template, request
 import analytics
 import config
 import fb_inbox
+import forecast
 import leads
 import overview
 import overview_demo
+import plan
 import poster_generator
 import schedule
 import setup_check
 import store
 
-from web.core import app
+from web.core import app, current_design
 from web.common import (
     HISTORY_PAGE_SIZE,
     TYPE_LABELS,
@@ -59,7 +62,12 @@ def index():
             inbox = []
         inputs = overview.Inputs(now=now, days=int(period), queue=queue, log_rows=store.read_log(), leads=lead_list,
                                  inbox=inbox, setup=setup_rows, renders=renders, poster_exists=poster_exists)
-    return render_template("overview.html", d=overview.build(inputs), period=period, periods=overview.PERIODS,
+    d = overview.build(inputs)
+    if current_design() == "planner":
+        slots = forecast.slots_from_cron(setup_check.cron_lines())
+        week = plan.build(queue, now, slots, renders, setup_rows, tz=datetime.now().astimezone().tzinfo)
+        return render_template("plan.html", p=week, d=d, demo=demo, type_labels=TYPE_LABELS)
+    return render_template("overview.html", d=d, period=period, periods=overview.PERIODS,
                            demo=demo, last_run=load_last_run(), status=compute_status(), type_labels=TYPE_LABELS)
 
 

@@ -86,6 +86,35 @@ def test_focus_ring_and_control_borders_meet_the_3_to_1_non_text_rule(theme):
     assert contrast(tokens["--border-strong"], tokens["--surface"]) >= 3, f"{theme}: input border"
 
 
+PLANNER_CSS = (Path(dashboard_app.__file__).parent / "static" / "css" / "planner.css").read_text()
+PLANNER_LIGHT = {**LIGHT, **_block(":root", PLANNER_CSS)}
+PLANNER_DARK = {**DARK, **_block(':root[data-theme="dark"]', PLANNER_CSS)}
+PLANNER_THEMES = {"planner light": PLANNER_LIGHT, "planner dark": PLANNER_DARK}
+
+
+@pytest.mark.parametrize("theme", PLANNER_THEMES)
+@pytest.mark.parametrize("fg,bg", TEXT_PAIRS)
+def test_planner_text_colours_meet_wcag_aa(theme, fg, bg):
+    tokens = PLANNER_THEMES[theme]
+    ratio = contrast(tokens[fg], tokens[bg])
+    assert ratio >= 4.5, f"{theme}: {fg} on {bg} is {ratio:.2f}:1 (needs 4.5:1)"
+
+
+@pytest.mark.parametrize("theme", PLANNER_THEMES)
+def test_planner_focus_ring_and_control_borders_meet_3_to_1(theme):
+    tokens = PLANNER_THEMES[theme]
+    for against in ("--bg", "--surface"):
+        assert contrast(tokens["--focus"], tokens[against]) >= 3, f"{theme}: focus ring on {against}"
+    assert contrast(tokens["--border-strong"], tokens["--surface"]) >= 3, f"{theme}: input border"
+
+
+def test_planner_system_dark_theme_is_identical_to_its_chosen_dark_theme():
+    chosen = {k: v.strip() for k, v in _block(':root[data-theme="dark"]', PLANNER_CSS).items()}
+    match = re.search(r"@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme=\"light\"\]\) \{([^}]*)\}",
+                      PLANNER_CSS)
+    assert match and chosen == {k: v.strip() for k, v in re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", match.group(1))}
+
+
 def test_the_system_dark_theme_is_identical_to_the_chosen_dark_theme():
     chosen = {k: v.strip() for k, v in _block(':root[data-theme="dark"]').items()}
     system = {k: v.strip() for k, v in _dark_media_block().items()}
@@ -203,10 +232,15 @@ PAGES = ["/", "/queue", "/queue?item=aw-1", "/queue?item=l-1", "/queue?item=v-1"
          "/queue/pr-1/design", "/whatsapp", "/whatsapp/send/tip-1", "/whatsapp/send/aw-1", "/no-such-page"]
 
 
-@pytest.fixture
-def pages(seeded, monkeypatch):
+@pytest.fixture(params=["studio", "planner"])
+def pages(seeded, monkeypatch, request):
+    """Every page, in the current design and in the Planner design being previewed."""
     client = dashboard_app.app.test_client()
+    if request.param == "planner":
+        with client.session_transaction() as s:
+            s["design"] = "planner"
     found = {path: client.get(path).get_data(as_text=True) for path in PAGES}
+    assert ('class="d-planner"' in found["/"]) is (request.param == "planner"), "the design didn't switch"
 
     # The poster editor and Settings with Arabic posters: chosen, asked for without an Arabic headline, and English.
     found["/queue/tip-1/design [english]"] = client.get("/queue/tip-1/design").get_data(as_text=True)
@@ -475,9 +509,14 @@ def test_headings_never_skip_a_level(pages):
 
 
 def test_current_page_is_marked_in_the_navigation(pages):
-    expected = {"/": "Overview", "/queue": "Queue", "/styles": "Styles", "/history": "History", "/settings": "Settings"}
+    planner = 'class="d-planner"' in pages["/"]
+    expected = ({"/": "Plan", "/queue": "Queue", "/styles": "Styles", "/history": "Performance", "/settings": "Settings"}
+                if planner else
+                {"/": "Overview", "/queue": "Queue", "/styles": "Styles", "/history": "History", "/settings": "Settings"})
+    pattern = (r'aria-current="page">([^<]+)' if planner
+               else r'aria-current="page"><svg[^>]*>.*?</svg><span>([^<]+)</span>')
     for path, label in expected.items():
-        current = re.findall(r'aria-current="page"><svg[^>]*>.*?</svg><span>([^<]+)</span>', pages[path], re.S)
+        current = re.findall(pattern, pages[path], re.S)
         assert current == [label], path
 
 

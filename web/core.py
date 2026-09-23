@@ -309,7 +309,19 @@ def template_helpers():
         "year": datetime.now().year,
         "status_shell": compute_status(), "attention_count": attention, "shell_last_run": load_last_run(),
         "pending_count": statuses.count("pending"),
+        "design": current_design(),
     }
+
+
+# --- the look: the Studio design, or the new Planner one being tried out --------------------------
+
+DESIGNS = {"studio": "Studio", "planner": "Planner"}
+
+
+def current_design() -> str:
+    """The design this browser is using. The Planner design is a preview for now, chosen per browser session."""
+    chosen = session.get("design")
+    return chosen if chosen in DESIGNS else "studio"
 
 
 # --- sign in -------------------------------------------------------------------------------------

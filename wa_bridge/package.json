@@ -6,7 +6,7 @@
   "description": "Local-only helper that links one WhatsApp number (QR code) and sends posters into WhatsApp groups for the dashboard.",
   "scripts": {
     "start": "node bridge.mjs",
-    "test": "node --test test/server.test.mjs"
+    "test": "node --test test/*.test.mjs"
   },
   "engines": {
     "node": ">=20"

@@ -8,6 +8,7 @@
 <title>Sign in · {{ brand }}</title>
 <link rel="icon" href="{{ url_for('static_logo') }}">
 <link rel="stylesheet" href="{{ asset('css/studio.css') }}">
+{% if design == "planner" %}<link rel="stylesheet" href="{{ asset('css/planner.css') }}">{% endif %}
 <script src="{{ asset('js/theme.js') }}"></script>
 <script src="{{ asset('js/app.js') }}" defer></script>
 </head>

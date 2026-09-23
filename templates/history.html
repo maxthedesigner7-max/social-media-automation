@@ -4,10 +4,10 @@
 {% block title %}History{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>History</h1>
+  <h1>{{ 'Performance' if design == 'planner' else 'History' }}</h1>
   <nav class="segs" aria-label="History views">
-    <a href="{{ url_for('history_page') }}" aria-current="true">Posts</a>
-    <a href="{{ url_for('analytics_page') }}">Performance</a>
+    <a href="{{ url_for('history_page') }}" aria-current="true">{{ 'Posted posts' if design == 'planner' else 'Posts' }}</a>
+    <a href="{{ url_for('analytics_page') }}">{{ 'Numbers' if design == 'planner' else 'Performance' }}</a>
   </nav>
   <p class="lead">Every post the automation has published, newest first.</p>
   <span class="spacer"></span>

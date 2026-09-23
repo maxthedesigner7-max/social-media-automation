@@ -1,7 +1,7 @@
 """Settings, the poster Styles gallery (and a post's chosen style), and the Setup check page."""
 from __future__ import annotations
 
-from flask import abort, flash, redirect, render_template, request, send_from_directory, url_for
+from flask import abort, flash, redirect, render_template, request, send_from_directory, session, url_for
 
 import approvals
 import arabic
@@ -13,7 +13,7 @@ import poster_generator
 import setup_check
 import store
 
-from web.core import app
+from web.core import DESIGNS, _safe_next, app
 from web.common import _all_items, _fail, _get_item, _waiting_for_approval, compute_status
 
 
@@ -169,6 +169,16 @@ def settings_poster_language():
                 f"keep{'s' if pinned == 1 else ''} the language {'it has' if pinned == 1 else 'they have'} now.")
     flash(f"Saved: new posters are drawn in {poster_generator.LANGUAGE_MODES[mode].lower()}.{note}", "success")
     return redirect(url_for("settings_page") + "#poster-language")
+
+
+@app.route("/design", methods=["POST"])
+def switch_design():
+    """Try the new Planner design, or go back to Studio. Only this browser changes: it is kept in the session."""
+    design = request.form.get("design", "")
+    if design not in DESIGNS:
+        abort(400)
+    session["design"] = design
+    return redirect(_safe_next(request.form.get("next")))
 
 
 @app.route("/settings/poster-style", methods=["POST"])

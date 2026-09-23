@@ -255,6 +255,21 @@ def test_start_launches_the_helper_with_a_minimal_environment(bridge_url, monkey
     assert env["WA_BRIDGE_POSTERS_DIR"] == str(config.OUTPUT_DIR)
     assert env["WA_BRIDGE_AUTH_DIR"] == str(isolated_project / "wa_bridge" / "auth")
     assert config.WA_TOKEN_PATH.exists()
+    log = isolated_project / "logs" / "wa_bridge.log"
+    assert log.stat().st_mode & 0o777 == 0o600                         # private: it names the number and its groups
+
+
+def test_an_old_helper_log_readable_by_others_is_made_private(bridge_url, monkeypatch, isolated_project):
+    (isolated_project / "wa_bridge" / "node_modules").mkdir(parents=True)
+    log = isolated_project / "logs" / "wa_bridge.log"
+    log.parent.mkdir(parents=True)
+    log.write_text("earlier output\n")
+    log.chmod(0o644)
+    monkeypatch.setattr(wa_link, "status", lambda timeout=2: {"running": False, "state": "stopped"})
+    monkeypatch.setattr("shutil.which", lambda name: "/usr/bin/node")
+    monkeypatch.setattr(subprocess, "Popen", lambda cmd, **kw: None)
+    wa_link.start()
+    assert log.stat().st_mode & 0o777 == 0o600 and log.read_text() == "earlier output\n"
 
 
 def test_start_does_nothing_when_it_is_already_running(bridge_url, monkeypatch):
@@ -606,13 +621,15 @@ def test_send_now_starts_a_detached_run(isolated_project, monkeypatch):
 
 
 def test_the_helpers_own_tests_pass():
-    """The Node side (token, group-only sending, poster-folder-only images) has its own suite."""
+    """The Node side (token, group-only sending, poster-folder-only images, no session keys in the log) has its own
+    suite."""
     import shutil
     node = shutil.which("node")
     bridge = Path(__file__).resolve().parent.parent / "wa_bridge"
-    if not node or not (bridge / "test" / "server.test.mjs").is_file():
+    tests = sorted(str(p.relative_to(bridge)) for p in (bridge / "test").glob("*.test.mjs"))
+    if not node or not tests:
         pytest.skip("Node.js or the helper's tests are not available")
-    result = subprocess.run([node, "--test", "test/server.test.mjs"], cwd=bridge, capture_output=True, text=True,
+    result = subprocess.run([node, "--test", *tests], cwd=bridge, capture_output=True, text=True,
                             timeout=120, env={"PATH": os.environ.get("PATH", "")})
     assert result.returncode == 0, result.stdout[-2000:] + result.stderr[-2000:]
 

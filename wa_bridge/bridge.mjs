@@ -11,7 +11,10 @@ import { fileURLToPath } from 'node:url';
 import makeWASocket, { Browsers, DisconnectReason, fetchLatestBaileysVersion, useMultiFileAuthState } from '@whiskeysockets/baileys';
 import pino from 'pino';
 
+import { hideSessionKeys } from './quiet_keys.mjs';
 import { createServer, HttpError } from './server.mjs';
+
+hideSessionKeys(); // before anything connects: the encryption library prints session keys otherwise
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.WA_BRIDGE_PORT || 5057);
