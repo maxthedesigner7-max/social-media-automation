@@ -421,3 +421,47 @@ def test_group_names_from_whatsapp_cannot_inject_markup(client, queue_file, link
 def test_the_qr_code_is_never_cached(client, link):
     link.state, link.qr = "qr", "2@abcdefghijklmnop,qrstuv,wxyz"
     assert client.get("/whatsapp/link/status").headers["Cache-Control"] == "no-store"
+
+
+# ---------------------------------------------------------------- failure alerts
+
+def test_the_alert_panel_offers_only_groups_from_the_linked_number(client, queue_file, link):
+    queue_file.write([])
+    assert "choose groups from the linked number (1. Link your WhatsApp number, Choose groups)" in page(client)
+    whatsapp.add_group("Typed in", invite="https://chat.whatsapp.com/AbCdEfGhIjKlMn")
+    whatsapp.add_group("Office team", jid=JID_A)
+    html = page(client)
+    assert 'id="alerts"' in html and "Failure alerts" in html and "Office team</option>" in html
+    assert "Typed in</option>" not in html and "Send a test alert" not in html  # nothing chosen yet
+
+
+def test_choosing_and_clearing_the_alert_group(client, queue_file, link):
+    queue_file.write([])
+    team = whatsapp.add_group("Office team", jid=JID_A)
+    response = post(client, "/whatsapp/alerts", group_id=team["id"])
+    assert response.status_code == 302 and response.headers["Location"].endswith("/whatsapp#alerts")
+    assert whatsapp.alert_settings()["group"]["id"] == team["id"]
+    html = page(client)
+    assert f'<option value="{team["id"]}" selected>' in html and "Send a test alert" in html
+    post(client, "/whatsapp/alerts", group_id="")
+    assert whatsapp.alert_settings()["group"] is None
+
+
+def test_a_hand_added_group_is_refused_with_a_reason(client, queue_file, link):
+    queue_file.write([])
+    typed = whatsapp.add_group("Typed in", invite="https://chat.whatsapp.com/AbCdEfGhIjKlMn")
+    response = client.post("/whatsapp/alerts", data={"csrf_token": csrf(client), "group_id": typed["id"]},
+                           follow_redirects=True)
+    assert any("added by hand" in n for n in notices(response))
+    assert whatsapp.alert_settings()["group"] is None
+
+
+def test_the_test_button_reports_what_happened(client, queue_file, link, monkeypatch):
+    import alerts
+    queue_file.write([])
+    monkeypatch.setattr(alerts, "send_test", lambda: ("sent", 'Sent to "Office team".'))
+    response = client.post("/whatsapp/alerts/test", data={"csrf_token": csrf(client)}, follow_redirects=True)
+    assert any('Test alert sent. Sent to "Office team".' in n for n in notices(response))
+    monkeypatch.setattr(alerts, "send_test", lambda: ("failed", "WhatsApp is not connected (Not started)."))
+    response = client.post("/whatsapp/alerts/test", data={"csrf_token": csrf(client)}, follow_redirects=True)
+    assert any("Test alert: WhatsApp is not connected" in n for n in notices(response))

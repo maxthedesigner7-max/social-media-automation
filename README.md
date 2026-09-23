@@ -455,6 +455,14 @@ Two things run automatically now, no setup needed:
   chip at the top of the dashboard's Overview tab (a dry run never overwrites it, so a successful test
   can't hide a real failure). On a local run, a failure also fires a macOS notification. On GitHub
   Actions, a failed run shows up as a failed workflow run and GitHub emails you about it by default.
+- **Failure alerts on WhatsApp (optional).** Choose a group under **WhatsApp, Failure alerts** and a failed
+  scheduled run (cron, or `run_cycle.py` from a terminal) posts one message about it in that group, through
+  the linked number, so a problem is noticed when nobody is at this Mac. It only ever posts into a group
+  (the WhatsApp helper never messages a person), so use a small group such as you and your staff; the
+  linked number's own phone doesn't ring for its own messages anyway. The same problem is reported at most
+  once a day, keys and tokens are scrubbed from the text, and an alert that can't be sent is recorded (the
+  setup check shows it) without ever affecting the run. **Send a test alert** checks it any time. Only
+  groups chosen from the linked number (Choose groups) can receive alerts. `alerts.py` has the rules.
 
 ## Notes / limits
 

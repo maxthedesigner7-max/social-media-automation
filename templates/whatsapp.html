@@ -123,6 +123,38 @@
   {% endif %}
   <p class="hint" style="margin-top:.5rem">To run it on a schedule, add <span class="mono">whatsapp_auto.py --run</span> to cron (see the README). Each run sends at most one post per group.</p>
 </section>
+
+<section class="panel" id="alerts" aria-labelledby="wa-alerts-h" style="margin-top:1rem">
+  <h2 id="wa-alerts-h">Failure alerts</h2>
+  <p class="muted" style="margin:.4rem 0 .85rem">When a scheduled posting run fails, the linked number posts one message about it in the group you choose, so a problem gets noticed even when nobody is at this Mac. The same problem is reported at most once a day. Use a small group, such as you and your staff: the linked number never messages a person directly.</p>
+  {% if alert.missing %}
+  <div class="notice notice-error" role="alert" style="margin-bottom:.85rem">{{ icon('alert') }}<div class="notice-body">The group chosen for alerts is no longer in your list, so alerts are off. Choose another one.</div></div>
+  {% endif %}
+  {% if alert_choices %}
+  <form method="post" action="{{ url_for('whatsapp_alert_group') }}" class="row" style="align-items:flex-end">
+    {{ csrf_input() }}
+    <div class="field" style="min-width:16rem">
+      <label for="wa-alert-group">Send failure alerts to</label>
+      <select id="wa-alert-group" name="group_id">
+        <option value=""{% if not alert.group %} selected{% endif %}>No alerts</option>
+        {% for g in alert_choices %}<option value="{{ g.id }}"{% if alert.group and alert.group.id == g.id %} selected{% endif %}>{{ g.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn">{{ icon('check') }}Save</button>
+  </form>
+  {% if alert.group %}
+  <form method="post" action="{{ url_for('whatsapp_alert_test') }}" class="inline" style="margin-top:.85rem">
+    {{ csrf_input() }}
+    <button type="submit" class="btn" data-confirm="Post a test message in &quot;{{ alert.group.name }}&quot; now? Everyone in the group will see it." data-confirm-label="Send test">{{ icon('send') }}Send a test alert</button>
+  </form>
+  {% endif %}
+  {% else %}
+  <p>First link WhatsApp and choose groups from the linked number (1. Link your WhatsApp number, Choose groups): only those groups can receive alerts.</p>
+  {% endif %}
+  {% if alert.last %}
+  <p class="hint" style="margin-top:.85rem">Last alert {{ alert.last.relative }}: {{ {'sent': 'sent', 'unclear': 'may have been sent', 'failed': 'could not be sent'}.get(alert.last.status, alert.last.status) }}. {{ alert.last.detail }}</p>
+  {% endif %}
+</section>
 {% endif %}
 
 <h2 class="section" id="groups">3. Your groups</h2>

@@ -329,6 +329,27 @@ def _whatsapp() -> dict:
                   "To send automatically: Dashboard, WhatsApp, Link WhatsApp.")
 
 
+def _alerts() -> dict:
+    title = "Failure alerts"
+    try:
+        settings = whatsapp.alert_settings()
+    except store.QueueError:
+        return _check("alerts", "extras", title, "unknown", "The WhatsApp settings file can't be read.")
+    if settings["missing"]:
+        return _check("alerts", "extras", title, "attention", "The group chosen for alerts is no longer in the list, "
+                      "so a failed run only shows on this Mac.", "Choose another group: Dashboard, WhatsApp, "
+                      "Failure alerts.")
+    if settings["group"] is None:
+        return _check("alerts", "extras", title, "optional", "Not set up: a failed run only shows on this Mac's "
+                      "screen and in the dashboard.", "To be told on WhatsApp: Dashboard, WhatsApp, Failure alerts.")
+    name, last = settings["group"]["name"], settings["last"]
+    if last and last.get("status") == "failed":
+        return _check("alerts", "extras", title, "attention", f'Alerts go to "{name}", but the last one could not be '
+                      f'sent: {redact(last.get("detail") or "")}', "Check WhatsApp is linked, then use Send a test "
+                      "alert on the WhatsApp page.")
+    return _check("alerts", "extras", title, "done", f'A failed run is reported in the WhatsApp group "{name}".')
+
+
 def _port_open(host: str, port: int) -> bool:
     try:
         with socket.create_connection((host, port), timeout=0.5):
@@ -436,6 +457,7 @@ def run_all() -> list[dict]:
         lambda: _content(queue, queue_problem),
         lambda: _cron(queue),
         lambda: [_whatsapp()],
+        lambda: [_alerts()],
         lambda: [_lead_capture()],
         lambda: [_pms()],
         lambda: [_simple("dashboard_login", "Dashboard login", bool(config.DASHBOARD_USERNAME and

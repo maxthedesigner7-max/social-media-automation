@@ -50,7 +50,7 @@ def _read() -> dict:
         with open(config.WHATSAPP_PATH, encoding="utf-8") as handle:
             data = json.load(handle)
     except FileNotFoundError:
-        return {"groups": [], "sent": [], "auto": {}}
+        return {"groups": [], "sent": [], "auto": {}, "alerts": {}}
     except (json.JSONDecodeError, OSError) as e:
         raise WhatsAppError(f"{config.WHATSAPP_PATH.name} is not valid JSON ({e}). Fix or delete the file.") from e
     if not isinstance(data, dict):
@@ -58,7 +58,8 @@ def _read() -> dict:
     groups = [g for g in data.get("groups", []) if isinstance(g, dict) and store.ID_PATTERN.match(str(g.get("id", "")))]
     sent = [s for s in data.get("sent", []) if isinstance(s, dict) and s.get("item_id") and s.get("group_id")]
     auto = data.get("auto") if isinstance(data.get("auto"), dict) else {}
-    return {"groups": groups, "sent": sent, "auto": auto}
+    alerts = data.get("alerts") if isinstance(data.get("alerts"), dict) else {}
+    return {"groups": groups, "sent": sent, "auto": auto, "alerts": alerts}
 
 
 def _write(data: dict) -> None:
@@ -66,7 +67,8 @@ def _write(data: dict) -> None:
 
 
 def load() -> dict:
-    """{"groups": [...], "sent": [{"item_id", "group_id", "at", "via"}, ...], "auto": {saved settings and last run}}"""
+    """{"groups": [...], "sent": [{"item_id", "group_id", "at", "via"}, ...], "auto": {saved settings and last run},
+    "alerts": {"group_id", "last"} (see alert_settings)}"""
     return _read()
 
 
@@ -309,6 +311,45 @@ def record_run(status: str, message: str, sent: list[dict]) -> None:
         data = _read()
         data["auto"]["last_run"] = {"at": store.now_iso(), "status": status, "message": message[:500],
                                     "sent": sent[:50]}
+        _write(data)
+
+
+# --- failure alerts (sent by alerts.py) ------------------------------------------------------------
+
+def alert_settings(data: dict | None = None) -> dict:
+    """{"group": the chosen group or None, "missing": a group was chosen but is no longer in the list,
+    "last": {"at", "status", "error", "detail"} of the last alert attempt or None}."""
+    data = data if data is not None else _read()
+    saved = data.get("alerts") or {}
+    chosen = saved.get("group_id")
+    group = next((g for g in data["groups"] if g["id"] == chosen and g.get("jid")), None) if chosen else None
+    last = saved.get("last") if isinstance(saved.get("last"), dict) else None
+    return {"group": group, "missing": bool(chosen) and group is None, "last": last}
+
+
+def set_alert_group(group_id: str) -> dict | None:
+    """Choose the group failure alerts go to ("" switches alerts off). Only a group with a WhatsApp id (one chosen
+    from the linked number's groups) can receive them."""
+    with store.file_lock():
+        data = _read()
+        if group_id:
+            group = next((g for g in data["groups"] if g["id"] == group_id), None)
+            if group is None:
+                raise NoSuchGroup(group_id)
+            if not group.get("jid"):
+                raise ValueError(f'"{group["name"]}" was added by hand, so the linked number can\'t post in it. '
+                                 "Choose groups from the linked number first (Choose groups).")
+        data["alerts"] = {**data["alerts"], "group_id": group_id or None}
+        _write(data)
+        return alert_settings(data)["group"]
+
+
+def record_alert(status: str, error: str, detail: str = "") -> None:
+    """Remember the last alert attempt: what it was about, and whether it went out."""
+    with store.file_lock():
+        data = _read()
+        data["alerts"] = {**data["alerts"], "last": {"at": store.now_iso(), "status": status, "error": error[:600],
+                                                     "detail": detail[:300]}}
         _write(data)
 
 

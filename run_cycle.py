@@ -27,6 +27,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+import alerts
 import config
 import content_generator
 import facebook_poster
@@ -313,7 +314,8 @@ def run_and_record(dry_run: bool = False, log: Log = print, notify: bool = False
                    scheduled_only: bool = False) -> int:
     """run() plus bookkeeping for the dashboard's "Last run" chip. Only live
     runs are recorded - a dry run succeeding must not hide that the last real
-    run failed. notify=True also raises a desktop notification on failure.
+    run failed. notify=True (the scheduled command-line runs) also raises a desktop notification on failure and
+    tells the WhatsApp alert group, if one is chosen (alerts.py).
     A --scheduled-only run that found nothing due is not recorded either: it runs every few minutes, and
     "nothing was due" would keep replacing the last run that actually did something."""
     lines: list[str] = []
@@ -329,6 +331,7 @@ def run_and_record(dry_run: bool = False, log: Log = print, notify: bool = False
             _write_last_run("error", str(e))
             if notify:
                 _notify_macos("Swiss Properties automation failed", str(e))
+                alerts.notify_failure(str(e), log=log)
         raise
     if not dry_run and (not scheduled_only or any(line.startswith("Selected") for line in lines)):
         _write_last_run("success", _summary(lines, dry_run))

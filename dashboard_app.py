@@ -44,6 +44,7 @@ from werkzeug.exceptions import NotFound, RequestEntityTooLarge
 from werkzeug.utils import safe_join
 
 import config
+import alerts
 import arabic
 import analytics
 import approvals
@@ -1126,12 +1127,16 @@ def _render_whatsapp(error: str | None = None, values: dict | None = None, code:
     auto = whatsapp.auto_settings(data)
     if auto["last_run"]:
         auto["last_run"] = {**auto["last_run"], "relative": _ago(auto["last_run"].get("at"))}
+    alert = whatsapp.alert_settings(data)
+    if alert["last"]:
+        alert["last"] = {**alert["last"], "relative": _ago(alert["last"].get("at"))}
     sent_auto = sum(1 for s in data["sent"] if s.get("via") == "auto")
     html = render_template(
         "whatsapp.html", link=link, link_label=wa_link.STATE_LABELS.get(link["state"], link["state"]),
         qr_uri=wa_link.qr_data_uri(link.get("qr")),
         install_problem=None if link["running"] else wa_link.install_problem(),
         auto=auto, auto_groups=sum(1 for g in groups if g.get("auto") and g.get("jid")),
+        alert=alert, alert_choices=[g for g in groups if g.get("jid")],
         limits=whatsapp.AUTO_LIMITS,
         poll=link["state"] in ("qr", "connecting", "disconnected") or bool(request.args.get("starting")),
         groups=groups, editing=editing, languages=whatsapp.LANGUAGES, error=error,
@@ -1350,6 +1355,28 @@ def whatsapp_auto_switch():
         flash("Automatic sending is ON: posts go to the chosen groups, within your limits. Pause it any time.",
               "success")
     return redirect(url_for("whatsapp_page") + "#auto")
+
+
+@app.route("/whatsapp/alerts", methods=["POST"])
+def whatsapp_alert_group():
+    try:
+        group = whatsapp.set_alert_group(request.form.get("group_id", "").strip())
+    except whatsapp.NoSuchGroup:
+        flash("That group is no longer in the list.", "error")
+    except ValueError as e:
+        flash(str(e), "error")
+    else:
+        flash(f'Failure alerts go to "{group["name"]}".' if group else
+              "Failure alerts are off: a failed run only shows on this Mac and in the dashboard.", "success")
+    return redirect(url_for("whatsapp_page") + "#alerts")
+
+
+@app.route("/whatsapp/alerts/test", methods=["POST"])
+def whatsapp_alert_test():
+    status, detail = alerts.send_test()
+    flash(f"Test alert sent. {detail}" if status == "sent" else f"Test alert: {detail}",
+          "success" if status == "sent" else "error")
+    return redirect(url_for("whatsapp_page") + "#alerts")
 
 
 @app.route("/whatsapp/auto/run", methods=["POST"])
