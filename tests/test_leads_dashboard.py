@@ -52,11 +52,10 @@ def posts(queue_file, *items):
 
 # ---------------------------------------------------------------- the shell
 
-@pytest.mark.usefixtures("studio_design")
-def test_the_sidebar_and_overview_count_what_needs_handling(client, queue_file):
+def test_the_leads_tab_and_home_count_what_needs_handling(client, queue_file):
     queue_file.write([])
     html = page(client, "/")
-    assert re.search(r'<a class="nav" href="/leads" title="Leads"><svg[^>]*>.*?</svg><span>Leads</span></a>', html, re.S)
+    assert re.search(r'<a href="/leads">Leads</a>', html)                  # nothing to handle: no count
     assert "waiting for a first reply" not in html and "follow-up" not in html    # no leads yet: no attention rows
     add("Fresh")                                                       # new and unanswered
     add("Later", follow_up=days(5))
@@ -64,7 +63,7 @@ def test_the_sidebar_and_overview_count_what_needs_handling(client, queue_file):
     leads.set_stage(contacted["id"], "contacted")
     leads.set_follow_up(contacted["id"], days(0))
     html = page(client, "/")
-    assert re.search(r'<span>Leads</span><span class="count">3<span class="sr-only"> to handle</span></span>', html)
+    assert re.search(r'>Leads<span class="count">3<span class="sr-only"> to handle</span></span>', html)
     assert re.search(r'href="/leads\?filter=attention">.*?2 new leads waiting for a first reply', html, re.S)
     assert re.search(r'href="/leads\?filter=due">.*?1 follow-up due', html, re.S)
 
@@ -77,7 +76,7 @@ def test_a_damaged_leads_file_shows_a_clear_page_and_does_not_break_the_others(c
     assert response.status_code == 500 and "Leads problem" in response.get_data(as_text=True)
     assert "not valid JSON" in response.get_data(as_text=True)
     other = client.get("/queue")
-    assert other.status_code == 200 and 'class="count"' not in page(client, "/history")  # sidebar count falls back to none
+    assert other.status_code == 200 and 'class="count"' not in page(client, "/history")  # the tab count falls back to none
 
 
 # ---------------------------------------------------------------- the board
@@ -557,11 +556,10 @@ def test_export_defuses_spreadsheet_formulas_and_keeps_phones_readable(client, q
 
 # ---------------------------------------------------------------- the pages, in a real browser's eyes
 
-@pytest.mark.usefixtures("studio_design")
 def test_lead_pages_have_one_h1_and_named_regions(client, queue_file):
     queue_file.write([])
     saved = add("Ahmed", phone="0551872442")
     for path in ("/leads", "/leads?view=list", "/leads/new", f"/leads/{saved['id']}", "/leads/import"):
         html = page(client, path)
         assert html.count("<h1") == 1 and html.count("<main") == 1, path
-        assert re.search(r'aria-current="page"><svg[^>]*>.*?</svg><span>Leads</span>', html, re.S), path
+        assert 'aria-current="true">Leads' in html, path

@@ -1,11 +1,10 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, status_badge %}
-{% set active = "whatsapp" %}
 {% block title %}WhatsApp{% endblock %}
 {% block content %}
 <div class="page-head">
   <h1>WhatsApp</h1>
-  <p class="lead">Post your posters into your WhatsApp groups automatically, or share them yourself.</p>
+  <p class="lead">Post your posters into your WhatsApp groups automatically. To share one yourself, choose it in the Queue and press WhatsApp.</p>
 </div>
 
 <section class="kpis" style="margin-top:0;margin-bottom:1.25rem" aria-label="Key numbers">
@@ -245,48 +244,4 @@
   </section>
 </div>
 
-{% if design != 'planner' %}
-<h2 class="section" id="posters">4. Share a poster yourself</h2>
-<p class="muted" style="margin-bottom:.75rem">Sharing by hand is <strong>assisted</strong>: the dashboard never sends anything, you press Send yourself. It works with or without the automatic link, and needs nothing installed.</p>
-<ol class="steps" style="margin-bottom:1rem">
-  <li>Open WhatsApp Web and link it to your phone (Settings, then Linked devices).
-    <a class="btn btn-sm" href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer">{{ icon('external') }}Open WhatsApp Web<span class="sr-only"> (opens in a new tab)</span></a></li>
-  <li>Choose a poster below, then copy the poster and its caption into each group and mark it as sent.</li>
-</ol>
-{% if posters %}
-<p class="result-line">{{ poster_total }} poster{{ '' if poster_total == 1 else 's' }} ready to share{% if poster_total > posters|length %}; showing the first {{ posters|length }}{% endif %}. Pending posts come first.</p>
-<div class="table-wrap" tabindex="0" role="region" aria-label="Posters ready to share (scrolls sideways on small screens)">
-  <table>
-    <caption class="sr-only">Posters ready to share on WhatsApp</caption>
-    <thead>
-      <tr>
-        <th scope="col"><span class="sr-only">Poster</span></th>
-        <th scope="col">Post</th>
-        <th scope="col">Status</th>
-        <th scope="col">Shared to</th>
-        <th scope="col"><span class="sr-only">Action</span></th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for it in posters %}
-      <tr>
-        <td><img class="thumb-sm" src="{{ url_for('thumb_file', filename=it._poster) }}" alt="{{ it._alt }}" width="48" height="48" loading="lazy"></td>
-        <td class="cap-cell">{{ it._title }}</td>
-        <td>{{ status_badge(it) }}</td>
-        <td>{% if it._sent_to %}{{ it._sent_to }} group{{ '' if it._sent_to == 1 else 's' }}{% else %}<span class="muted">Not yet</span>{% endif %}</td>
-        <td><a class="btn btn-sm btn-ink" href="{{ url_for('whatsapp_send', item_id=it.id) }}">{{ icon('message') }}Share<span class="sr-only"> {{ it._title }} to groups</span></a></td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% else %}
-<div class="empty-state">
-  {{ icon('image') }}
-  <h3>No posters to share yet</h3>
-  <p>Make a poster first: use Make posters on the Queue page, or open a post and choose Design.</p>
-  <a class="btn btn-ink" href="{{ url_for('queue_page') }}">Go to the queue</a>
-</div>
-{% endif %}
-{% endif %}
 {% endblock %}

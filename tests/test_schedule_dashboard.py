@@ -122,26 +122,30 @@ def test_the_queue_warns_about_missed_posts_and_links_to_the_schedule(client, qu
     assert "missed" not in page(client).split('class="page-head"', 1)[1].split("queue-layout", 1)[0]
 
 
-@pytest.mark.usefixtures("studio_design")
-def test_the_overview_counts_scheduled_and_missed_posts(client, queue_file):
+def chip(html, item_id):
+    """A post's card in Home's week, or None."""
+    found = re.search(rf'<a class="plan-post[^"]*" href="/queue\?item={item_id}">.*?</a>', html, re.S)
+    return found.group(0) if found else None
+
+
+def test_home_places_scheduled_posts_and_counts_missed_ones(client, queue_file):
     queue_file.write([tip("a", at(days=1)), tip("b", at(days=3)), tip("c", at(minutes=-1)), tip("d", at(hours=-30))])
     html = page(client, "/")
-    next_section = re.search(r'id="next-h">.*?</section>', html, re.S).group(0)
-    assert 'href="/queue?item=c"' in next_section                    # due now: the next pick
-    assert 'href="/queue?item=a"' in next_section and "Tomorrow, 12:00" in next_section   # waiting: shown as coming
+    assert 'class="plan-post is-next' in chip(html, "c")             # due now: the next pick
+    assert "12:00" in chip(html, "a") and "Set time" in chip(html, "a")   # waiting: shown at its own time
+    assert chip(html, "d") is None                                    # missed by more than a day: not posted late
     assert re.search(r'href="/schedule">.*?1 scheduled post missed its time', html, re.S)
     queue_file.write([tip("a")])
     html = page(client, "/")
     assert "missed its time" not in html
 
 
-@pytest.mark.usefixtures("studio_design")
-def test_the_overview_hero_never_offers_a_post_that_is_waiting_for_its_time(client, queue_file):
+def test_home_shows_a_post_waiting_for_its_time_on_its_day_and_not_today(client, queue_file):
     queue_file.write([tip("later", at(days=1))])
     html = page(client, "/")
-    next_section = re.search(r'id="next-h">.*?</section>', html, re.S).group(0)
-    assert 'href="/queue?item=later"' in next_section and "Tomorrow, 12:00" in next_section
-    assert "Post now" not in next_section                            # only the actual next pick gets that button
+    today = re.search(r'<li class="plan-day is-today">.*?</li>', html, re.S).group(0)
+    assert "Nothing planned" in today and "later" not in today
+    assert "12:00" in chip(html, "later")
 
 
 # ---------------------------------------------------------------- setting a time
@@ -310,13 +314,11 @@ def test_the_page_explains_that_a_post_goes_out_at_the_next_run_after_its_time(c
     assert "it is Tuesday 22 September, 12:00 now" in html
 
 
-@pytest.mark.usefixtures("studio_design")
-def test_the_schedule_page_belongs_to_the_queue_in_the_sidebar(client, queue_file):
+def test_the_calendar_is_a_tab_of_posts(client, queue_file):
     queue_file.write([])
     html = page(client, "/schedule")
-    current = re.findall(r'<a class="nav"[^>]*aria-current="page"[^>]*>.*?<span>(.*?)</span>', html, re.S)
-    assert current == ["Queue"]
-    assert 'href="/schedule"' in page(client, "/queue")
+    assert 'aria-current="true">Posts' in html and 'aria-current="page">Calendar' in html
+    assert 'href="/schedule">Calendar</a>' in page(client, "/queue")
 
 
 # ---------------------------------------------------------------- the batch tool

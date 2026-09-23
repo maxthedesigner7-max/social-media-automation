@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, run_action, numbers %}
-{% set active = "history" %}
 {% block title %}Performance{% endblock %}
 
 {# One row per group: its average engagement as a bar, and how many posts the average rests on. #}
@@ -53,13 +52,7 @@
 
 {% block content %}
 <div class="page-head">
-  <h1>{{ 'Performance' if design == 'planner' else 'History' }}</h1>
-  {% if design != 'planner' %}
-  <nav class="segs" aria-label="History views">
-    <a href="{{ url_for('history_page') }}">Posts</a>
-    <a href="{{ url_for('analytics_page') }}" aria-current="true">Performance</a>
-  </nav>
-  {% endif %}
+  <h1>Performance</h1>
   <p class="lead">What your posts have earned in likes, comments, shares and leads. {% if fetched %}The engagement numbers were fetched {{ fetched }}.{% else %}The engagement numbers haven't been fetched yet.{% endif %}</p>
   <span class="spacer"></span>
   {{ run_action('run_refresh_metrics', 'Refresh engagement', 'refresh', next='analytics') }}

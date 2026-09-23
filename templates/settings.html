@@ -1,7 +1,6 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, run_action %}
-{% set active = "settings" %}
-{% block title %}{{ {'posting': 'Posting rules', 'display': 'Brand & display'}.get(part, 'Settings') }}{% endblock %}
+{% from "_macros.html" import icon %}
+{% block title %}{{ 'Posting rules' if part == 'posting' else 'Brand & display' }}{% endblock %}
 
 {% macro choice(name, value, label) -%}
 <label class="pill"><input type="radio" name="pref-{{ name }}" value="{{ value }}" data-pref="{{ name }}"><span>{{ label }}</span></label>
@@ -12,34 +11,18 @@
   {% if part == "posting" %}
   <h1>Posting rules</h1>
   <p class="lead">How posters are made and what must be true before a post may go out.</p>
-  {% elif part == "display" %}
+  {% else %}
   <h1>Brand &amp; display</h1>
   <p class="lead">How the dashboard looks for you (saved in this browser only), the brand details on posters, and your data.</p>
-  {% else %}
-  <h1>Settings</h1>
-  <p class="lead">How the dashboard looks and behaves for you. These choices are saved in this browser only.</p>
   {% endif %}
 </div>
 
 <div class="settings-grid">
-  {% if part == "all" or part == "display" %}
+  {% if part == "display" %}
   <section class="panel" aria-labelledby="appearance-heading">
     <h2 id="appearance-heading">Appearance and accessibility</h2>
     <p class="sr-only" role="status" data-pref-status></p>
 
-    <form method="post" action="{{ url_for('switch_design') }}">
-      {{ csrf_input() }}<input type="hidden" name="next" value="{{ request.full_path }}">
-      <fieldset class="setting">
-        <legend class="label">Design</legend>
-        {% if design == "planner" %}
-        <p class="hint">The dashboard uses the new design, with tabs across the top. The previous one, with a menu down the side, is still available for now. Switching changes only this browser.</p>
-        <div><button type="submit" class="btn" name="design" value="studio">Use the previous design</button></div>
-        {% else %}
-        <p class="hint">You are using the previous design. The new one has tabs across the top and a "Your week" home page. Switching changes only this browser.</p>
-        <div><button type="submit" class="btn btn-ink" name="design" value="planner">{{ icon('zap') }}Use the new design</button></div>
-        {% endif %}
-      </fieldset>
-    </form>
 
     <fieldset class="setting">
       <legend class="label">Colour theme</legend>
@@ -86,7 +69,7 @@
   </section>
   {% endif %}
 
-  {% if part == "all" or part == "posting" %}
+  {% if part == "posting" %}
   <section class="panel" id="poster-styles" aria-labelledby="poster-styles-heading">
     <h2 id="poster-styles-heading">Poster styles</h2>
     <p class="muted" style="margin-bottom:.75rem">There are {{ counts.layouts }} layouts, {{ counts.themes }} colour themes and {{ counts.fonts }} fonts. A style you pick for a post in the poster editor always wins. For posts where you haven't picked one:</p>
@@ -109,7 +92,7 @@
   </section>
   {% endif %}
 
-  {% if part == "all" or part == "posting" %}
+  {% if part == "posting" %}
   <section class="panel" id="approval" aria-labelledby="approval-heading">
     <h2 id="approval-heading">Approval before posting</h2>
     <p class="muted" style="margin-bottom:.75rem">By default posts go out on their own and you review them afterwards. Switch approval on and a pending post waits until you approve it. An approval covers exactly what you looked at (the text, the poster's design and language, the facts, photos and permit): change any of it and the post needs approving again. A post needs its saved text and poster before it can be approved, so there is something real to look at. <em>Post now</em> is your own decision and doesn't need a separate approval. The rule also holds back the WhatsApp automation.</p>
@@ -129,7 +112,7 @@
   </section>
   {% endif %}
 
-  {% if part == "all" or part == "posting" %}
+  {% if part == "posting" %}
   <section class="panel" id="poster-language" aria-labelledby="poster-language-heading">
     <h2 id="poster-language-heading">Poster language</h2>
     <p class="muted" style="margin-bottom:.75rem">Captions already come in English and Arabic. Posters can too: an Arabic poster is the same design with an Arabic headline and supporting line, right-aligned. Arabic posters cover tips, awareness posts and promotions (listings stay English), use the Glass, Classic and Bold layouts, and need an Arabic headline on the post (Claude writes one with the copy; you can edit it in the poster editor). A post without one stays English. For posts without a language chosen in the poster editor:</p>
@@ -150,7 +133,7 @@
   </section>
   {% endif %}
 
-  {% if part == "all" or part == "posting" %}
+  {% if part == "posting" %}
   <section class="panel" id="permits" aria-labelledby="permits-heading">
     <h2 id="permits-heading">Property ad permits</h2>
     <p class="muted" style="margin-bottom:.75rem">Ajman has an advertising permit for real estate professionals (<a href="https://www.ajman.ae/en/servicecatalog/services/3221" target="_blank" rel="noopener noreferrer">Department of Digital Ajman<span class="sr-only"> (opens in a new tab)</span></a>: valid for 3 months, applied for through UAE Pass). It covers listings and promotions; tips and awareness posts are never affected. What should happen to a listing or promotion that has no valid permit? Which posts need one, and whether the number must be printed on the ad, is for you to confirm with Ajman.</p>
@@ -177,24 +160,7 @@
   </section>
   {% endif %}
 
-  {% if part == "all" %}
-  <section class="panel" id="connections" aria-labelledby="connections-heading">
-    <h2 id="connections-heading">Connections</h2>
-    <ul class="checklist">
-      <li><span class="state {{ 'done' if status.anthropic else 'todo' }}">{{ 'Connected' if status.anthropic else 'Missing' }}</span><span><strong>Claude</strong> writes captions and poster text. Model: <span class="mono">{{ cfg.CAPTION_MODEL }}</span></span></li>
-      <li><span class="state {{ 'done' if status.facebook else 'todo' }}">{{ 'Connected' if status.facebook else 'Missing' }}</span><span><strong>Facebook Page</strong> is where posts are published.</span></li>
-      <li><span class="state {{ 'done' if status.pms else 'optional' }}">{{ 'Connected' if status.pms else 'Optional' }}</span><span><strong>Property management system</strong> supplies vacant units as listings.</span></li>
-      <li><span class="state {{ 'done' if status.dashboard_login else 'optional' }}">{{ 'On' if status.dashboard_login else 'Off' }}</span><span><strong>Dashboard login</strong> (set <span class="mono">DASHBOARD_USERNAME</span> and <span class="mono">DASHBOARD_PASSWORD</span> in <span class="mono">.env</span>).</span></li>
-    </ul>
-    <div style="margin-top:1rem">
-      <p class="muted" style="margin-bottom:.5rem"><strong>Instagram</strong> posts through the same Facebook token. Check that it's linked and allowed to publish:</p>
-      {{ run_action('run_test_instagram', 'Test Instagram connection', 'instagram', next='settings') }}
-    </div>
-    <p class="hint" style="margin-top:1rem">Keys live in the <span class="mono">.env</span> file and are never shown here. <a href="{{ url_for('setup_page') }}">Check my whole setup</a>.</p>
-  </section>
-  {% endif %}
-
-  {% if part == "all" or part == "display" %}
+  {% if part == "display" %}
   <section class="panel" aria-labelledby="brand-heading">
     <h2 id="brand-heading">Brand details on posters</h2>
     <dl class="kv">
@@ -208,7 +174,7 @@
   </section>
   {% endif %}
 
-  {% if part == "all" or part == "display" %}
+  {% if part == "display" %}
   <section class="panel" aria-labelledby="files-heading">
     <h2 id="files-heading">Your data</h2>
     <dl class="kv">

@@ -22,7 +22,7 @@ import fb_inbox
 import leads
 import store
 
-from web.common import compute_status, load_last_run
+from web.common import load_last_run
 
 
 def _load_secret_key() -> str:
@@ -307,27 +307,16 @@ def template_helpers():
         "signed_in": _signed_in(),
         "qurl": qurl, "asset": asset, "brand": config.BRAND_NAME,
         "year": datetime.now().year,
-        "status_shell": compute_status(), "attention_count": attention, "shell_last_run": load_last_run(),
-        "pending_count": statuses.count("pending"),
-        "design": current_design(), "nav": planner_nav(request.endpoint),
+        "attention_count": attention, "shell_last_run": load_last_run(),
+        "pending_count": statuses.count("pending"), "nav": section_nav(request.endpoint),
     }
 
 
-# --- the look: the Studio design, or the new Planner one being tried out --------------------------
+# --- navigation ----------------------------------------------------------------------------------
 
-DESIGNS = {"planner": "Planner", "studio": "Studio"}
-DEFAULT_DESIGN = "planner"
-
-
-def current_design() -> str:
-    """The design this browser is using: the Planner unless this browser chose the previous one (Studio)."""
-    chosen = session.get("design")
-    return chosen if chosen in DESIGNS else DEFAULT_DESIGN
-
-
-# The Planner's structure: five sections across the top, each with its own tabs. (key, label, where the section's
+# Five sections across the top, each with its own tabs. (key, label, where the section's
 # tab goes, its tabs as (label, endpoint)). Every page is placed by its endpoint.
-PLANNER_SECTIONS = (
+NAV_SECTIONS = (
     ("home", "Home", "index", ()),
     ("posts", "Posts", "queue_page", (("Queue", "queue_page"), ("Calendar", "schedule_page"),
                                       ("Looks", "styles_page"))),
@@ -338,22 +327,22 @@ PLANNER_SECTIONS = (
                                            ("Channels", "channels_page"), ("Brand & display", "settings_display"))),
 )
 # Pages that aren't tabs themselves, and the tab they belong under (a post's editor under Queue, and so on).
-PLANNER_PLACES = {
+NAV_PLACES = {
     "queue_design": "queue_page", "whatsapp_send": "queue_page", "lead_detail": "leads_page", "lead_new": "leads_page",
     "whatsapp_page": "channels_page", "whatsapp_import": "channels_page",
 }
 
 
-def planner_nav(endpoint: str | None) -> dict:
+def section_nav(endpoint: str | None) -> dict:
     """The top tabs and the current section's tabs, each marked current or not, for the page at `endpoint`."""
-    tab = PLANNER_PLACES.get(endpoint, endpoint)
-    here = next((key for key, _, first, tabs in PLANNER_SECTIONS
+    tab = NAV_PLACES.get(endpoint, endpoint)
+    here = next((key for key, _, first, tabs in NAV_SECTIONS
                  if tab == first or any(tab == ep for _, ep in tabs)), None)
     # A section with its own tabs is the current *item* ("true"); the page itself is its current tab ("page").
     sections = [{"key": key, "label": label, "endpoint": first,
                  "current": ("true" if tabs else "page") if key == here else None}
-                for key, label, first, tabs in PLANNER_SECTIONS]
-    section = next((s for s in PLANNER_SECTIONS if s[0] == here), None)
+                for key, label, first, tabs in NAV_SECTIONS]
+    section = next((s for s in NAV_SECTIONS if s[0] == here), None)
     tabs = [{"label": label, "endpoint": ep, "current": ep == tab} for label, ep in (section[3] if section else ())]
     return {"sections": sections, "tabs": tabs, "section": section[1] if section else ""}
 

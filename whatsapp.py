@@ -240,14 +240,6 @@ def sent_for_item(sent: list[dict], item_id: str) -> dict[str, str]:
     return {s["group_id"]: str(s.get("at", "")) for s in sent if s["item_id"] == item_id}
 
 
-def sent_counts(sent: list[dict]) -> dict[str, int]:
-    """{post id: number of groups it went to}"""
-    counts: dict[str, int] = {}
-    for record in sent:
-        counts[record["item_id"]] = counts.get(record["item_id"], 0) + 1
-    return counts
-
-
 # --- automatic sending: settings and the last run ---------------------------------------------------
 
 def auto_settings(data: dict | None = None) -> dict:

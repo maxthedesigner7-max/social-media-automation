@@ -135,12 +135,11 @@ def test_the_command_to_run_is_shown_as_code(client, monkeypatch):
     assert '<code class="mono">python fb_webhook.py</code>' in page(client)
 
 
-@pytest.mark.usefixtures("studio_design")
-def test_the_page_is_part_of_settings_in_the_sidebar_and_linked_from_where_people_look(client):
-    current = re.findall(r'<a class="nav"[^>]*aria-current="page"[^>]*>.*?<span>(.*?)</span>', page(client), re.S)
-    assert current == ["Settings"]
-    assert 'href="/setup">Setup check</a>' in page(client, "/")
-    assert 'href="/setup">Check my whole setup</a>' in page(client, "/settings")
+def test_the_page_is_a_tab_of_settings_and_linked_from_where_people_look(client):
+    html = page(client)
+    assert 'aria-current="true">Settings' in html and 'aria-current="page">Setup check' in html
+    assert '<a href="/setup">Settings</a>' in page(client, "/")                  # the Settings tab opens here
+    assert 'href="/setup">Setup check</a>' in page(client, "/settings")
 
 
 # ---------------------------------------------------------------- Test connections

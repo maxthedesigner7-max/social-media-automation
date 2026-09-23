@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon %}
-{% set active = "queue" %}
 {% block title %}Design: {{ item._title }}{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -30,7 +29,7 @@
         <h2 id="look-heading">Look and feel</h2>
         <a class="btn btn-sm" href="{{ url_for('styles_page', post=item.id) }}">{{ icon('layout') }}Browse all styles</a>
       </div>
-      <p class="hint" style="margin:.35rem 0 .75rem">Changing layout, colour or font re-draws the poster straight away. You can switch this off in <a href="{{ url_for('settings_page') }}">Settings</a>.</p>
+      <p class="hint" style="margin:.35rem 0 .75rem">Changing layout, colour or font re-draws the poster straight away. You can switch this off in <a href="{{ url_for('settings_display') }}">Settings, Brand &amp; display</a>.</p>
       <div class="stack">
         {% if can_choose_language %}
         <fieldset>

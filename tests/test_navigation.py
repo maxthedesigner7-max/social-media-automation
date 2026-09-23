@@ -1,4 +1,5 @@
-"""The Planner design (the default): switching back to Studio per browser, the tabs, and the "Your week" home page."""
+"""The tabs (five sections, each with its own pages), the Home page ("Your week"), and pages that were split or
+moved into the tabs."""
 import re
 
 import pytest
@@ -16,45 +17,16 @@ def client(queue_file, tip):
     return dashboard_app.app.test_client()
 
 
-def csrf(client):
-    client.get("/")
-    with client.session_transaction() as s:
-        return s["csrf"]
-
-
-def switch(client, design, next_="/"):
-    return client.post("/design", data={"csrf_token": csrf(client), "design": design, "next": next_})
-
-
-def test_the_planner_is_the_default_and_offers_the_previous_design(client):
+def test_there_is_one_design_and_no_way_to_ask_for_another(client):
     html = client.get("/").get_data(as_text=True)
     assert "<h1>Your week</h1>" in html and "planner.css" in html and 'class="d-planner"' in html
-    assert 'class="rail"' not in html and "design-preview" not in html            # no "you are trying" strip any more
-    display = client.get("/settings/display").get_data(as_text=True)
-    assert 'name="design" value="studio"' in display and "Use the previous design" in display
-
-
-def test_switching_to_studio_changes_only_this_browser(client):
-    response = switch(client, "studio", "/queue?view=list")
-    assert response.status_code == 302 and response.headers["Location"].endswith("/queue?view=list")
-    html = client.get("/").get_data(as_text=True)
-    assert "<h1>Overview</h1>" in html and 'class="rail"' in html and "planner.css" not in html
-    assert 'name="design" value="planner"' in html and "Use the new design" in html
-    other = dashboard_app.app.test_client()                      # another browser: still the Planner
-    assert "<h1>Your week</h1>" in other.get("/").get_data(as_text=True)
-    switch(client, "planner")
-    assert "<h1>Your week</h1>" in client.get("/").get_data(as_text=True)
-
-
-def test_the_switch_needs_the_form_token_a_known_design_and_a_local_address(client):
-    assert client.post("/design", data={"design": "planner"}).status_code == 403
-    assert switch(client, "sparkly").status_code == 400
-    assert switch(client, "planner", "https://evil.example/x").headers["Location"].endswith("/")
-    assert switch(client, "planner", "//evil.example").headers["Location"].endswith("/")
+    assert 'class="rail"' not in html and 'name="design"' not in html
+    assert client.post("/design", data={"design": "studio"}).status_code in (403, 404)
+    assert 'name="design"' not in client.get("/settings/display").get_data(as_text=True)
 
 
 def marked(html, nav_class):
-    """The (label, aria-current) of the marked link in the Planner's top tabs or section tabs."""
+    """The (label, aria-current) of the marked link in the top tabs or the section's tabs."""
     nav = re.search(rf'<nav class="{nav_class}"[^>]*>(.*?)</nav>', html, re.S)
     return re.findall(r'<a href="[^"]*" aria-current="([a-z]+)">([^<]+)', nav.group(1)) if nav else None
 
@@ -71,7 +43,6 @@ def marked(html, nav_class):
     ("/settings/display", "Settings", "Brand & display"),
 ])
 def test_every_page_sits_in_one_section_and_one_of_its_tabs(client, path, section, tab):
-    switch(client, "planner")
     response = client.get(path)
     html = response.get_data(as_text=True)
     assert response.status_code == 200, path
@@ -87,7 +58,6 @@ def test_every_page_sits_in_one_section_and_one_of_its_tabs(client, path, sectio
 
 
 def test_the_week_shows_the_posters_and_the_queue_count(client):
-    switch(client, "planner")
     html = client.get("/").get_data(as_text=True)
     assert "Next 7 days" in html and "Topic for tip-1" in html and "Topic for tip-2" in html
     assert "No poster yet" in html                                           # none drawn in this test project
@@ -96,38 +66,34 @@ def test_the_week_shows_the_posters_and_the_queue_count(client):
 
 
 def test_each_link_lives_in_one_place(client):
-    """The section tabs replace the in-page links that led to the same pages; the Studio design keeps them."""
+    """The section tabs replace the in-page links that led to the same pages."""
     duplicates = {"/queue": '>Schedule</a>', "/history": 'aria-label="History views"',
                   "/analytics": 'aria-label="History views"', "/leads": '</svg>Import</a>',
                   "/setup": '>Settings</a>', "/whatsapp": "Share a poster yourself",
                   "/leads/import": "All leads</a>", "/leads/inbox": "Back to leads</a>",
                   "/whatsapp/send/tip-1": 'href="/whatsapp#posters"'}
-    switch(client, "studio")
     for path, marker in duplicates.items():
-        assert marker in client.get(path).get_data(as_text=True), f"{path}: the Studio design lost {marker}"
-    switch(client, "planner")
-    for path, marker in duplicates.items():
-        page = client.get(path).get_data(as_text=True)
-        body = page.split('<main', 1)[1]                                     # the tabs themselves may link there
+        body = client.get(path).get_data(as_text=True).split('<main', 1)[1]   # the tabs themselves may link there
         assert marker not in body, f"{path}: {marker} is still on the page"
-    assert "?view=calendar" not in client.get("/queue").get_data(as_text=True).split('<main', 1)[1]
+    queue = client.get("/queue").get_data(as_text=True)
+    assert "?view=calendar" not in queue and 'aria-label="How to show the queue"' in queue      # grid and list only
     assert 'href="/queue?item=tip-1">' in client.get("/whatsapp/send/tip-1").get_data(as_text=True)  # back to its post
 
 
+def test_the_queues_old_calendar_view_opens_the_calendar_tab(client):
+    response = client.get("/queue?view=calendar")
+    assert response.status_code == 302 and response.headers["Location"].endswith("/schedule")
+
+
 def test_settings_splits_into_posting_rules_and_brand_and_display(client):
-    switch(client, "studio")
-    everything = client.get("/settings").get_data(as_text=True)
     headings = ("Poster styles", "Approval before posting", "Poster language", "Property ad permits",
-                "Appearance and accessibility", "Brand details on posters", "Your data", "Connections")
-    assert all(h in everything for h in headings)                           # Studio: one long page
-    assert client.get("/settings/display").status_code == 200
-    switch(client, "planner")
+                "Appearance and accessibility", "Brand details on posters", "Your data")
     posting = client.get("/settings").get_data(as_text=True)
     display = client.get("/settings/display").get_data(as_text=True)
     assert "<h1>Posting rules</h1>" in posting and "<h1>Brand &amp; display</h1>" in display
     for h in headings[:4]:
         assert h in posting and h not in display, h
-    for h in headings[4:7]:
+    for h in headings[4:]:
         assert h in display and h not in posting, h
     assert "Connections" not in posting.split('<main', 1)[1] and "Connections" not in display.split('<main', 1)[1]
 
@@ -135,7 +101,6 @@ def test_settings_splits_into_posting_rules_and_brand_and_display(client):
 def test_channels_shows_each_connection_with_its_state_and_never_a_key(client, monkeypatch):
     monkeypatch.setattr(dashboard_app.config, "FB_PAGE_ACCESS_TOKEN", "EAAB-not-a-real-token")
     monkeypatch.setattr(dashboard_app.config, "ANTHROPIC_API_KEY", "sk-ant-not-a-real-key")
-    switch(client, "planner")
     html = client.get("/channels").get_data(as_text=True)
     assert "<h1>Channels</h1>" in html
     titles = re.findall(r'<li class="panel channel" id="channel-([a-z_]+)">\s*<div class="channel-head">\s*<h2>([^<]+)',
@@ -148,9 +113,6 @@ def test_channels_shows_each_connection_with_its_state_and_never_a_key(client, m
 
 
 def test_the_calendar_tab_shows_the_weeks_ahead(client):
-    switch(client, "studio")
-    assert "<h1>Schedule</h1>" in client.get("/schedule").get_data(as_text=True)
-    switch(client, "planner")
     html = client.get("/schedule").get_data(as_text=True)
     assert "<h1>Calendar</h1>" in html and "Topic for tip-1" in html
     assert "Back to the queue" not in html

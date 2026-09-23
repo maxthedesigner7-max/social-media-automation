@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon %}
-{% set active = "leads" %}
 {% block title %}Leads{% endblock %}
 
 {% macro lead_card(l) %}
@@ -30,10 +29,6 @@
   <h1>Leads</h1>
   <p class="lead">Everyone who enquires, and where they are in the pipeline.</p>
   <span class="spacer"></span>
-  {% if design != 'planner' %}
-  <a class="btn" href="{{ url_for('leads_inbox') }}">{{ icon('message') }}Facebook inbox{% if inbox_new %} ({{ inbox_new }}){% endif %}</a>
-  <a class="btn" href="{{ url_for('leads_import') }}">{{ icon('file') }}Import</a>
-  {% endif %}
   <a class="btn" href="{{ url_for('leads_export') }}" download>{{ icon('download') }}Export CSV</a>
   <a class="btn btn-ink" href="{{ url_for('lead_new') }}">{{ icon('plus') }}New lead</a>
 </div>

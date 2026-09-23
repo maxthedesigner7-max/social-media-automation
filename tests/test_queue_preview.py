@@ -1,4 +1,5 @@
-"""The Queue's health strip, list view and calendar: three ways to see what goes out when, honest about being a forecast."""
+"""The Queue's health strip and list view, and the four-week calendar on the Calendar tab: ways to see what goes out
+when, honest about being a forecast."""
 import html as htmllib
 import re
 from datetime import datetime, timedelta
@@ -159,7 +160,7 @@ def test_the_list_still_offers_the_inspector_for_the_selected_post(client, queue
     assert '<aside class="inspector"' in html and 'action="/queue/a/post-now"' in html
 
 
-# ---------------------------------------------------------------- the calendar
+# ---------------------------------------------------------------- the calendar (Posts > Calendar)
 
 def cells(html):
     return re.findall(r'<td class="cal-cell[^"]*">(.*?)</td>', html, re.S)
@@ -167,7 +168,7 @@ def cells(html):
 
 def test_the_calendar_shows_four_weeks_and_places_pending_posts_in_queue_order(client, queue_file):
     queue_file.write([pending(c) for c in "abcde"])
-    html = page(client, "/queue?view=calendar")
+    html = page(client, "/schedule")
     assert len(cells(html)) == 28 and html.count("<tr>") == 5                # the header row and four weeks
     assert 'class="cal-cell is-past"' in html and html.count("is-today") == 1
     today = cells(html)[1]
@@ -180,7 +181,7 @@ def test_the_calendar_shows_four_weeks_and_places_pending_posts_in_queue_order(c
 def test_the_calendar_uses_the_run_times_found_on_this_computer(client, queue_file, monkeypatch):
     monkeypatch.setattr(setup_check, "_crontab", lambda: CRON[:0] + ['0 9 * * * cd /x && python run_cycle.py'])
     queue_file.write([pending("a"), pending("b")])
-    body = text(page(client, "/queue?view=calendar"))
+    body = text(page(client, "/schedule"))
     assert "(09:00" in body and "assumed" not in body
 
 
@@ -188,7 +189,7 @@ def test_a_post_with_its_own_time_is_marked_as_such_and_a_posted_one_appears_on_
     queue_file.write([pending("timed", scheduled_for=(NOW + timedelta(days=1, hours=6)).isoformat(timespec="minutes")),
                       {"id": "out", "type": "tip", "status": "posted", "topic": "Out",
                        "posted_at": (NOW - timedelta(days=1)).astimezone().isoformat()}])
-    html = page(client, "/queue?view=calendar")
+    html = page(client, "/schedule")
     assert '<li class="pchip pchip-scheduled">' in html and '<li class="pchip pchip-posted">' in html
     assert "18:00" in cells(html)[2] and "(scheduled)" in cells(html)[2] and "(posted)" in cells(html)[0]
 
@@ -197,7 +198,7 @@ def test_held_back_posts_are_listed_under_the_calendar_and_not_on_it(client, que
     ad = {"id": "ad", "type": "listing", "status": "pending", "title": "Studio in Ajman", "price": "1", "location": "A",
           "copy_override": {**SAVED, "headline": "Studio in Ajman"}}
     queue_file.write([pending("ok"), ad])
-    html = page(client, "/queue?view=calendar")
+    html = page(client, "/schedule")
     held = html.split('id="held-h"', 1)[1].split("</section>", 1)[0]
     assert "Held back (1)" in text(held) and "Studio in Ajman" in held and ">Permit</span>" in held
     assert "Studio in Ajman" not in "".join(cells(html))
@@ -205,35 +206,34 @@ def test_held_back_posts_are_listed_under_the_calendar_and_not_on_it(client, que
 
 def test_calendar_chips_link_to_the_post_and_are_escaped(client, queue_file):
     queue_file.write([pending("a", copy_override={**SAVED, "headline": "<script>alert(1)</script>"})])
-    html = page(client, "/queue?view=calendar")
+    html = page(client, "/schedule")
     assert "<script>alert(1)</script>" not in html and "&lt;script&gt;alert(1)&lt;/script&gt;" in html
     assert re.search(r'href="/queue\?item=a"', html)
 
 
 def test_the_calendar_has_a_full_date_for_a_screen_reader_in_every_cell(client, queue_file):
     queue_file.write([pending("a")])
-    html = page(client, "/queue?view=calendar")
+    html = page(client, "/schedule")
     assert "Tuesday 22 September, today" in text(html) and "Monday 21 September" in text(html)
     assert 'aria-hidden="true">Tue </span>' in html and "Posts by day for the next four weeks" in html
 
 
 def test_the_calendar_says_when_more_pending_posts_come_after_the_four_weeks(client, queue_file):
     queue_file.write([pending(f"p{n}", poster=False) for n in range(60)])
-    assert "7 more pending posts come after these four weeks." in text(page(client, "/queue?view=calendar"))
+    assert "7 more pending posts come after these four weeks." in text(page(client, "/schedule"))
 
 
-def test_the_calendar_replaces_the_filters_and_the_inspector(client, queue_file):
+def test_the_calendar_is_its_own_tab_and_the_queue_has_no_calendar_view(client, queue_file):
     queue_file.write([pending("a")])
-    html = page(client, "/queue?view=calendar")
-    assert 'aria-label="Search and sort posts"' not in html and '<aside class="inspector"' not in html
-    assert "data-bulk-bar" not in html
-    assert 'action="/queue/add"' in html                                         # the New post dialog is still there
+    queue = page(client, "/queue")
+    assert "Calendar</a>" not in queue.split("<main", 1)[1] and 'class="cal"' not in queue
+    assert 'class="cal"' in page(client, "/schedule")
 
 
 def test_every_view_reads_and_writes_nothing(client, queue_file):
     queue_file.write([pending("a"), pending("b")])
     before = config.CONTENT_QUEUE_PATH.read_bytes()
-    for view in ("grid", "list", "calendar"):
-        assert client.get(f"/queue?view={view}").status_code == 200
+    for path in ("/queue", "/queue?view=list", "/schedule"):
+        assert client.get(path).status_code == 200
     assert config.CONTENT_QUEUE_PATH.read_bytes() == before
     assert not config.SETUP_CHECK_PATH.exists() and not config.LEADS_PATH.exists()

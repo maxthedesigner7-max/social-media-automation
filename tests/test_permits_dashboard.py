@@ -160,23 +160,23 @@ def test_the_queue_says_how_many_ads_are_waiting_and_can_show_only_them(client, 
     assert "waiting for a valid ad permit" not in page(client)
 
 
-@pytest.mark.usefixtures("studio_design")
-def test_next_up_and_the_overview_skip_a_held_back_ad(client, queue_file):
+def test_next_up_and_home_skip_a_held_back_ad(client, queue_file):
     queue_file.write([listing("blocked"), tip("t1")])
     queue = page(client)
-    assert re.search(r'data-item-id="t1">.*?Next up', queue, re.S) and not re.search(r'data-item-id="blocked">(?:(?!</article>).)*Next up', queue, re.S)
+    assert re.search(r'data-item-id="t1">.*?Next up', queue, re.S)
+    assert not re.search(r'data-item-id="blocked">(?:(?!</article>).)*Next up', queue, re.S)
     home = page(client, "/")
-    assert 'href="/queue?item=t1"' in home.split('id="next-h">', 1)[1][:800]
+    assert re.search(r'class="plan-post is-next[^"]*" href="/queue\?item=t1"', home)
     assert re.search(r'href="/queue\?permit=blocked">.*?1 property ad waiting for a valid permit', home, re.S)
     queue_file.write([listing("ok", **GOOD)])
     assert "waiting for a valid permit" not in page(client, "/")
 
 
-@pytest.mark.usefixtures("studio_design")
-def test_with_only_held_back_ads_the_overview_offers_the_way_forward(client, queue_file):
+def test_with_only_held_back_ads_home_says_why_nothing_goes_out(client, queue_file):
     queue_file.write([listing("blocked")])
     home = page(client, "/")
-    assert "Nothing can go out right now." in home and "waiting for a valid permit" in home
+    assert "Nothing planned" in home and "waiting for a valid permit" in home
+    assert 'href="/queue?item=blocked"' in home.split("<h3>Held back</h3>", 1)[1][:600]
 
 
 def test_post_now_is_not_offered_for_a_held_back_ad_but_is_for_the_rest(client, queue_file):

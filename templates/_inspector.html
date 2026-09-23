@@ -81,7 +81,7 @@ It will be retried after the other pending posts.</div></div>
 
   <div class="actions" role="group" aria-label="Actions for this post">
     {% if it.type != 'video' %}<a class="btn btn-sm" href="{{ url_for('queue_design', item_id=it.id) }}">{{ icon('sliders') }}Design</a>{% endif %}
-    {% if it._poster and it._caption %}<a class="btn btn-sm" href="{{ url_for('whatsapp_send', item_id=it.id) }}">{{ icon('message') }}WhatsApp</a>{% endif %}
+    {% if it._poster and it._caption and it.type != 'video' %}<a class="btn btn-sm" href="{{ url_for('whatsapp_send', item_id=it.id) }}">{{ icon('message') }}WhatsApp</a>{% endif %}
     {% if post_leads and post_leads.total %}<a class="btn btn-sm" href="{{ url_for('leads_page', post=it.id) }}">{{ icon('users') }}{{ post_leads.total }} lead{{ '' if post_leads.total == 1 else 's' }}{% if inspector_preview and post_leads.won %} · {{ post_leads.won }} won{% endif %}</a>{% endif %}
     {% if it.status == 'posted' %}<a class="btn btn-sm" href="{{ url_for('lead_new', post=it.id) }}">{{ icon('plus') }}Log a lead</a>{% endif %}
     {% if it.status == 'pending' %}

@@ -20,9 +20,6 @@ from web.common import _ago, _all_items
 # The dashboard keeps the group list and a record of what went where; a person presses Send in WhatsApp.
 # See whatsapp.py for why nothing here logs in to WhatsApp or sends on its own.
 
-WHATSAPP_SHARE_LIMIT = 30  # posters listed on the WhatsApp page (newest queue entries first)
-
-
 def _whatsapp_form() -> dict:
     return {k: request.form.get(k, "")[:2000] for k in ("name", "invite", "language", "notes")}
 
@@ -34,13 +31,6 @@ def _render_whatsapp(error: str | None = None, values: dict | None = None, code:
     groups = [{**g, "_language": whatsapp.LANGUAGES.get(g.get("language"), whatsapp.LANGUAGES["both"]),
                "_last": _ago(last.get(g["id"]))} for g in data["groups"]]
     editing = next((g for g in groups if g["id"] == (edit_id or request.args.get("edit"))), None)
-
-    items, _ = _all_items()
-    sent_to = whatsapp.sent_counts(data["sent"])
-    order = {"pending": 0, "posted": 1}
-    ready = [i for i in items if i.get("type") != "video" and i["_poster"] and i["_caption"]]
-    ready.sort(key=lambda i: order.get(i["status"], 2))  # stable: keeps queue order within a status
-    posters = [{**i, "_sent_to": sent_to.get(i.get("id"), 0)} for i in ready[:WHATSAPP_SHARE_LIMIT]]
 
     link = wa_link.status()
     auto = whatsapp.auto_settings(data)
@@ -60,7 +50,7 @@ def _render_whatsapp(error: str | None = None, values: dict | None = None, code:
         poll=link["state"] in ("qr", "connecting", "disconnected") or bool(request.args.get("starting")),
         groups=groups, editing=editing, languages=whatsapp.LANGUAGES, error=error,
         values=values or ({k: editing.get(k, "") for k in ("name", "invite", "language", "notes")} if editing else {}),
-        posters=posters, poster_total=len(ready), phone=config.PHONE,
+        phone=config.PHONE,
         max_groups=whatsapp.MAX_GROUPS, name_max=whatsapp.NAME_MAX, notes_max=whatsapp.NOTES_MAX,
         sent_total=len(data["sent"]), sent_auto=sent_auto, sent_manual=len(data["sent"]) - sent_auto,
     )

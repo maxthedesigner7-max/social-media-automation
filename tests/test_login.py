@@ -112,7 +112,7 @@ def test_the_page_and_its_logo_load_without_signing_in_but_nothing_else_does(cli
 def test_the_sign_in_page_shows_nothing_from_the_dashboard(client, protected, queue_file):
     queue_file.write([{"id": "a", "type": "tip", "status": "pending", "topic": "Secret upcoming post"}])
     html = client.get("/login", headers=HTML).get_data(as_text=True)
-    assert "Secret upcoming post" not in html and "Pending" not in html and 'class="rail"' not in html
+    assert "Secret upcoming post" not in html and "Pending" not in html and 'class="ptabs"' not in html
 
 
 # ---------------------------------------------------------------- the page
@@ -146,7 +146,7 @@ def test_the_right_details_sign_you_in_and_land_you_where_you_were_going(client,
     assert "Sign out" in client.get("/", headers=HTML).get_data(as_text=True)
 
 
-def test_without_a_next_page_you_land_on_the_overview(client, protected):
+def test_without_a_next_page_you_land_on_home(client, protected):
     assert sign_in(client).headers["Location"] == "/"
 
 
@@ -323,7 +323,7 @@ def test_credentials_are_compared_as_a_pair_including_odd_input(protected):
 
 
 # ---------------------------------------------------------------- the standalone page's structure
-# The shared accessibility checks assume the dashboard shell (sidebar, header, footer); this page has none of that,
+# The shared accessibility checks assume the dashboard shell (tabs, header, footer); this page has none of that,
 # so its structure is checked here, in each state it can be in.
 
 def _states(client, monkeypatch):

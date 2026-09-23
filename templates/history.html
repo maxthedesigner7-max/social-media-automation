@@ -1,16 +1,9 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, run_action %}
-{% set active = "history" %}
-{% block title %}{{ 'Posted posts' if design == 'planner' else 'History' }}{% endblock %}
+{% block title %}Posted posts{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>{{ 'Posted posts' if design == 'planner' else 'History' }}</h1>
-  {% if design != 'planner' %}
-  <nav class="segs" aria-label="History views">
-    <a href="{{ url_for('history_page') }}" aria-current="true">Posts</a>
-    <a href="{{ url_for('analytics_page') }}">Performance</a>
-  </nav>
-  {% endif %}
+  <h1>Posted posts</h1>
   <p class="lead">Every post the automation has published, newest first.</p>
   <span class="spacer"></span>
   {{ run_action('run_refresh_metrics', 'Refresh engagement', 'refresh', next='history') }}

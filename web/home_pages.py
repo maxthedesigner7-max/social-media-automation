@@ -1,4 +1,4 @@
-"""The read-only pages: Overview, Queue, History, Performance and the history download."""
+"""The read-only pages: Home ("Your week"), Queue, History, Performance and the history download."""
 from __future__ import annotations
 
 import csv
@@ -6,7 +6,7 @@ import io
 from datetime import datetime
 from pathlib import Path
 
-from flask import Response, render_template, request
+from flask import Response, redirect, render_template, request, url_for
 
 import analytics
 import config
@@ -14,14 +14,13 @@ import fb_inbox
 import forecast
 import leads
 import overview
-import overview_demo
 import plan
 import poster_generator
 import schedule
 import setup_check
 import store
 
-from web.core import app, current_design
+from web.core import app
 from web.common import (
     HISTORY_PAGE_SIZE,
     TYPE_LABELS,
@@ -36,44 +35,32 @@ from web.common import (
 
 @app.route("/")
 def index():
-    """The dashboard home: the key numbers over the last `period` days, what needs attention, the lead pipeline,
-    what goes out next, and whether everything is connected. `?demo=1` fills it with invented data (built in memory,
-    never saved) so the charts and trends can be judged before there is much real history."""
-    period = request.args.get("period", overview.DEFAULT_PERIOD)
-    period = period if period in dict(overview.PERIODS) else overview.DEFAULT_PERIOD
-    demo = request.args.get("demo") == "1"
+    """Home: whether posting is on schedule, the week ahead with each poster at its time, what needs attention, the
+    to-do list, the lead pipeline, the last 30 days in numbers, and the run controls."""
     now = schedule.now()
     queue = store.load_queue()
     setup_rows = setup_check.run_all()
     renders = {item_id: path.name for item_id, path in poster_generator.latest_renders().items()}
-
-    def poster_exists(name: str) -> bool:
-        return bool(name) and (config.OUTPUT_DIR / name).is_file()
-    if demo:
-        inputs = overview_demo.sample_inputs(now, int(period), queue, renders, poster_exists, setup_rows)
-    else:
-        try:
-            lead_list = leads.load()
-        except store.QueueError:
-            lead_list = []  # a damaged leads or inbox file must not take the page down
-        try:
-            inbox = fb_inbox.load()
-        except store.QueueError:
-            inbox = []
-        inputs = overview.Inputs(now=now, days=int(period), queue=queue, log_rows=store.read_log(), leads=lead_list,
-                                 inbox=inbox, setup=setup_rows, renders=renders, poster_exists=poster_exists)
-    d = overview.build(inputs)
-    if current_design() == "planner":
-        slots = forecast.slots_from_cron(setup_check.cron_lines())
-        week = plan.build(queue, now, slots, renders, setup_rows, tz=datetime.now().astimezone().tzinfo)
-        return render_template("plan.html", p=week, d=d, demo=demo, type_labels=TYPE_LABELS, last_run=load_last_run(),
-                               status=compute_status())
-    return render_template("overview.html", d=d, period=period, periods=overview.PERIODS,
-                           demo=demo, last_run=load_last_run(), status=compute_status(), type_labels=TYPE_LABELS)
+    try:
+        lead_list = leads.load()
+    except store.QueueError:
+        lead_list = []  # a damaged leads or inbox file must not take the page down
+    try:
+        inbox = fb_inbox.load()
+    except store.QueueError:
+        inbox = []
+    d = overview.build(overview.Inputs(now=now, days=overview.PERIOD_DAYS, queue=queue, log_rows=store.read_log(),
+                                       leads=lead_list, inbox=inbox, setup=setup_rows))
+    slots = forecast.slots_from_cron(setup_check.cron_lines())
+    week = plan.build(queue, now, slots, renders, setup_rows, tz=datetime.now().astimezone().tzinfo)
+    return render_template("plan.html", p=week, d=d, type_labels=TYPE_LABELS, last_run=load_last_run(),
+                           status=compute_status())
 
 
 @app.route("/queue")
 def queue_page():
+    if request.args.get("view") == "calendar":      # the queue's old calendar view is the Calendar tab now
+        return redirect(url_for("schedule_page"))
     return _render_queue(open_add=bool(request.args.get("new")))
 
 

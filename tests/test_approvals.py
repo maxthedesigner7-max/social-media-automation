@@ -410,15 +410,15 @@ def test_editing_a_post_after_approval_asks_for_approval_again(client, queue_fil
     assert "Approve again<" in html and "1 pending post is waiting for your approval" in html
 
 
-@pytest.mark.usefixtures("studio_design")
-def test_next_up_and_the_overview_skip_unapproved_posts(client, queue_file):
+def test_next_up_and_home_skip_unapproved_posts(client, queue_file):
     mode("all")
     queue_file.write([tip("first"), approved_copy_of(tip("second"))])
     queue = page(client)
     assert re.search(r'data-item-id="second">.*?Next up', queue, re.S)
     assert not re.search(r'data-item-id="first">(?:(?!</article>).)*Next up', queue, re.S)
     home = page(client, "/")
-    assert 'href="/queue?item=second"' in home.split('id="next-h">', 1)[1][:800]
+    assert re.search(r'class="plan-post is-next[^"]*" href="/queue\?item=second"', home)
+    assert 'href="/queue?item=first"' in home.split("<h3>Held back</h3>", 1)[1][:600]
     assert "1 post waiting for your approval" in home and 'href="/queue?approval=waiting"' in home
     approvals.approve("first")
     assert "waiting for your approval" not in page(client, "/")

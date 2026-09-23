@@ -17,7 +17,7 @@ import schedule
 import setup_check
 import store
 
-from web.core import app, current_design
+from web.core import app
 from web.common import (
     _SAFE_QUERY,
     COUNT_FIELDS,
@@ -241,11 +241,10 @@ def schedule_page():
         after_last = (max(booked) + timedelta(days=1)).replace(hour=SCHEDULE_HOUR, minute=0, second=0, microsecond=0)
         if after_last > first:
             first, follows = after_last, schedule.label(max(booked))
-    calendar = None
-    if current_design() == "planner":     # the Calendar tab: the four-week forecast above the scheduling tools
-        names = {item_id: path.name for item_id, path in poster_generator.latest_renders().items()}
-        calendar = forecast.project(items, moment, forecast.slots_from_cron(setup_check.cron_lines()), names,
-                                    tz=datetime.now().astimezone().tzinfo)
+    # the four-week forecast, above the tools for giving a post its own time
+    names = {item_id: path.name for item_id, path in poster_generator.latest_renders().items()}
+    calendar = forecast.project(items, moment, forecast.slots_from_cron(setup_check.cron_lines()), names,
+                                tz=datetime.now().astimezone().tzinfo)
     return render_template(
         "schedule.html", calendar=calendar, days=schedule.days(items), stale=schedule.stale(items),
         unscheduled=schedule.unscheduled(items), summary=schedule.summary(items), gaps=SCHEDULE_GAPS,

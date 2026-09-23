@@ -30,7 +30,7 @@ def run_test_instagram():
         flash(f"Instagram is connected — account id {ig_id}. Photo posts will also go there automatically.", "success")
     except Exception as e:
         flash(f"Instagram isn't posting yet: {e}", "error")
-    return _after("settings_page")
+    return _after("channels_page")
 
 
 @app.route("/run/dry-run", methods=["POST"])

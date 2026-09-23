@@ -201,10 +201,9 @@ def test_only_the_newest_hundred_are_listed(client):
     assert len(cards(html)) == dashboard_app.inbox_pages.INBOX_LIMIT and "Showing the newest 100 of 130." in html
 
 
-@pytest.mark.usefixtures("studio_design")
-def test_the_page_belongs_to_leads_in_the_sidebar(client):
-    current = re.findall(r'<a class="nav"[^>]*aria-current="page"[^>]*>.*?<span>(.*?)</span>', page(client), re.S)
-    assert current == ["Leads"]
+def test_the_page_is_a_tab_of_leads(client):
+    html = page(client)
+    assert re.search(r'aria-current="true">Leads', html) and re.search(r'aria-current="page">Facebook inbox', html)
 
 
 # ---------------------------------------------------------------- the buttons
@@ -302,14 +301,14 @@ def test_every_button_needs_the_csrf_token_and_a_same_origin_request(client):
 
 # ---------------------------------------------------------------- around the app
 
-@pytest.mark.usefixtures("studio_design")
-def test_the_leads_page_and_overview_point_at_what_is_waiting(client):
-    assert "Facebook inbox</a>" in page(client, "/leads") and "new from Facebook" not in page(client, "/leads")
+def test_the_leads_page_and_home_point_at_what_is_waiting(client):
+    assert "new from Facebook" not in page(client, "/leads")
     arrive(comment(), leadgen())
     html = page(client, "/leads")
-    assert "Facebook inbox (2)" in text(html) and "2 new from Facebook</strong>" in html and "are waiting" in html
-    overview = page(client, "/")
-    assert re.search(r'href="/leads/inbox"><span class="attn-icon">.*?2 new from Facebook to look at', overview, re.S)
+    assert re.search(r'>Facebook inbox<span class="count">2<', html)
+    assert "2 new from Facebook</strong>" in html and "are waiting" in html
+    home = page(client, "/")
+    assert re.search(r'href="/leads/inbox"><span class="attn-icon">.*?2 new from Facebook to look at', home, re.S)
 
 
 def test_a_single_waiting_item_reads_in_the_singular(client):
@@ -317,10 +316,9 @@ def test_a_single_waiting_item_reads_in_the_singular(client):
     assert "1 new from Facebook</strong> (comments, messages or lead forms) is waiting" in page(client, "/leads")
 
 
-@pytest.mark.usefixtures("studio_design")
-def test_the_leads_count_in_the_sidebar_includes_what_is_waiting_in_the_inbox(client):
+def test_the_leads_tab_count_includes_what_is_waiting_in_the_inbox(client):
     def leads_count(html):
-        found = re.search(r'<span>Leads</span><span class="count">(\d+)', html)
+        found = re.search(r'>Leads<span class="count">(\d+)', html)
         return int(found.group(1)) if found else 0
     assert leads_count(page(client, "/")) == 0
     arrive(comment("1_1"), comment("1_2", sender="10"))

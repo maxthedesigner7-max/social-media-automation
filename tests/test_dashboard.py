@@ -317,7 +317,7 @@ def test_queue_page_explains_failures_and_stuck_items_in_the_inspector(client, q
     assert order == sorted(order)                                        # problems first, then pending, then posted
 
 
-def test_overview_counts_things_that_need_attention(client, queue_file, tip):
+def test_home_counts_things_that_need_attention(client, queue_file, tip):
     queue_file.write([tip("bad", status="failed"), tip("ok")])
     assert "post failed to post" in client.get("/").get_data(as_text=True)
     queue_file.write([tip("ok")])

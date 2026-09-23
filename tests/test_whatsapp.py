@@ -174,7 +174,6 @@ def test_summaries_of_what_was_sent():
             {"item_id": "a", "group_id": "g2", "at": "2026-01-05T10:00:00+00:00"}]
     assert whatsapp.last_sent_by_group(sent) == {"g1": "2026-02-01T10:00:00+00:00", "g2": "2026-01-05T10:00:00+00:00"}
     assert whatsapp.sent_for_item(sent, "a") == {"g1": "2026-01-01T10:00:00+00:00", "g2": "2026-01-05T10:00:00+00:00"}
-    assert whatsapp.sent_counts(sent) == {"a": 2, "b": 1}
 
 
 # ---------------------------------------------------------------- captions
@@ -215,14 +214,12 @@ def test_malformed_entries_are_ignored():
 
 # ---------------------------------------------------------------- the WhatsApp page
 
-@pytest.mark.usefixtures("studio_design")
 def test_page_explains_the_connection_and_starts_empty(client, queue_file):
     queue_file.write([])
     html = client.get("/whatsapp").get_data(as_text=True)
-    assert "<h1>WhatsApp</h1>" in html and "assisted" in html and "No groups yet" in html
-    assert re.search(r'href="https://web\.whatsapp\.com/" target="_blank" rel="noopener noreferrer"', html)
-    assert "No posters to share yet" in html
-    assert re.search(r'aria-current="page"><svg[^>]*>.*?</svg><span>WhatsApp</span>', html, re.S)
+    assert "<h1>WhatsApp</h1>" in html and "No groups yet" in html
+    assert "choose it in the Queue and press WhatsApp" in html          # sharing by hand starts from the post
+    assert 'aria-current="true">Settings' in html and 'aria-current="page">Channels' in html
 
 
 def test_adding_a_group_needs_the_security_token_and_a_same_site_request(client, queue_file):
@@ -297,8 +294,7 @@ def test_removing_a_group(client, queue_file):
     assert "no longer in the list" in notices(client.get("/whatsapp"))[0]
 
 
-@pytest.mark.usefixtures("studio_design")
-def test_only_posters_that_are_ready_are_offered_pending_first(client, queue_file):
+def test_only_posts_that_are_ready_offer_sharing_on_whatsapp(client, queue_file):
     copy = {"copy_override": COPY}
     queue_file.write([
         {"id": "posted-1", "type": "tip", "status": "posted", "topic": "Old", **copy},
@@ -309,13 +305,10 @@ def test_only_posters_that_are_ready_are_offered_pending_first(client, queue_fil
     ])
     for item_id in ("posted-1", "pend-1", "nocopy", "vid-1"):
         poster_for(item_id)
-    group = whatsapp.add_group("Owners")
-    whatsapp.mark_sent("pend-1", group["id"])
-    html = client.get("/whatsapp").get_data(as_text=True)
-    assert html.index("Fresh") < html.index("Old")
-    assert "No copy" not in html and "No poster" not in html and "Tour" not in html
-    assert "2 posters ready to share" in html and "1 group" in html
-    assert '/whatsapp/send/pend-1"' in html
+    offered = {"posted-1": True, "pend-1": True, "nocopy": False, "noposter": False, "vid-1": False}
+    for item_id, expected in offered.items():
+        html = client.get(f"/queue?item={item_id}").get_data(as_text=True)
+        assert (f'href="/whatsapp/send/{item_id}"' in html) is expected, item_id
 
 
 def test_the_queue_inspector_links_to_whatsapp_only_when_there_is_something_to_share(client, queue_file):
@@ -362,13 +355,12 @@ def test_marking_a_group_sent_and_undoing_it(client, queue_file):
     assert "Mark as sent" in client.get("/whatsapp/send/tip-1").get_data(as_text=True)
 
 
-@pytest.mark.usefixtures("studio_design")
-def test_sent_marks_show_on_the_group_list_and_the_poster_list(client, queue_file):
+def test_sent_marks_show_on_the_group_list_and_the_share_page(client, queue_file):
     ready_post(queue_file)
     group = whatsapp.add_group("Owners")
     post(client, f"/whatsapp/send/tip-1/{group['id']}", state="sent")
-    html = client.get("/whatsapp").get_data(as_text=True)
-    assert "just now" in html and "1 group" in html and "Not sent yet" not in html
+    assert "just now" in client.get("/whatsapp").get_data(as_text=True)
+    assert "Not sent yet" not in client.get("/whatsapp/send/tip-1").get_data(as_text=True)
 
 
 def test_marking_needs_a_real_post_and_a_real_group(client, queue_file):

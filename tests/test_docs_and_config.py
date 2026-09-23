@@ -63,14 +63,6 @@ def test_new_generated_files_are_git_ignored():
         assert path in ignored or any(line.strip("/") == path.split("/")[0] for line in ignored), path
 
 
-def test_the_top_bar_connection_chips_keep_their_own_style_rules():
-    """`.conn` is the header's chip row; a dashboard card once reused the name and turned it into a grid on every page."""
-    css = (BASE / "static" / "css" / "studio.css").read_text()
-    assert len(re.findall(r"^\.conn\b", css, re.M)) == 1
-    assert re.search(r"^\.conn \{[^}]*display: flex", css, re.M)
-    assert not re.search(r"^\.conn\b[^{]*\{[^}]*display: grid", css, re.M)
-
-
 def test_no_table_is_hidden_by_putting_the_visually_hidden_class_on_the_table_itself():
     """A <table> ignores that class's clip and keeps its width, which makes a phone's page scroll sideways. The class goes
     on a wrapper (<div class="sr-only"><table>...)."""
@@ -78,7 +70,7 @@ def test_no_table_is_hidden_by_putting_the_visually_hidden_class_on_the_table_it
         assert not re.search(r"<table[^>]*class=\"[^\"]*\bsr-only\b", path.read_text()), path.name
 
 
-NEW_STYLE_SECTIONS = ("overview (dashboard home)", "queue: health strip, list view and calendar",
+NEW_STYLE_SECTIONS = ("cards, numbers and charts (Home, Performance, Setup, WhatsApp)", "queue: health strip, list view and calendar",
                       "login: the sign-in page")
 
 

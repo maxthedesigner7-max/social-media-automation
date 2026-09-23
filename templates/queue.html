@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, status_badge, thumb, run_action, schedule_badge %}
-{% set active = "queue" %}
 {% block title %}Queue{% endblock %}
 
 {% macro card(item) -%}
@@ -30,7 +29,6 @@
     {% endfor %}
   </nav>
   <span class="spacer"></span>
-  {% if design != "planner" %}<a class="btn" href="{{ url_for('schedule_page') }}">{{ icon('calendar') }}Schedule</a>{% endif %}
   <button type="button" class="btn" data-open-dialog="add-dialog">{{ icon('plus') }}New post</button>
   {{ run_action('run_live', 'Post next', 'send', 'btn-ink', 'This posts the next pending item to your live Facebook Page (and Instagram) right now.', 'Post live', 'queue') }}
 </div>
@@ -38,7 +36,7 @@
 {% include "_queue_strip.html" %}
 
 {% if schedule_missed %}
-<div class="notice notice-error" role="status" style="margin-bottom:1.25rem">{{ icon('calendar') }}<div class="notice-body"><strong>{{ schedule_missed }} scheduled post{{ ' missed its time' if schedule_missed == 1 else 's missed their time' }}</strong> and {{ 'was' if schedule_missed == 1 else 'were' }} not posted late. Set a new time or remove the schedule; <a href="{{ url_for('schedule_page') }}">open the schedule</a>.</div></div>
+<div class="notice notice-error" role="status" style="margin-bottom:1.25rem">{{ icon('calendar') }}<div class="notice-body"><strong>{{ schedule_missed }} scheduled post{{ ' missed its time' if schedule_missed == 1 else 's missed their time' }}</strong> and {{ 'was' if schedule_missed == 1 else 'were' }} not posted late. Set a new time or remove the schedule; <a href="{{ url_for('schedule_page') }}">open the Calendar</a>.</div></div>
 {% endif %}
 
 {% if approval_waiting %}
@@ -64,9 +62,6 @@
 </section>
 {% endif %}
 
-{% if view == 'calendar' %}
-{% include "_queue_calendar.html" %}
-{% else %}
 <form class="filters" method="get" action="{{ url_for('queue_page') }}" role="search" aria-label="Search and sort posts">
   {% if view != 'grid' %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
   {% if status != 'all' %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
@@ -143,8 +138,6 @@
 
   {% if selected %}{% include "_inspector.html" %}{% endif %}
 </div>
-
-{% endif %}
 
 {% include "_add_dialog.html" %}
 {% endblock %}

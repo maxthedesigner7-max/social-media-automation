@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon %}
-{% set active = "leads" %}
 {% block title %}Facebook inbox{% endblock %}
 
 {# One small form per action. It remembers which tab and filter you were on, so you land back in the same place. #}
@@ -15,8 +14,6 @@
 <div class="page-head">
   <h1>Facebook inbox</h1>
   <p class="lead">Comments on your posts, Messenger messages and lead-form submissions. Nothing here becomes a lead until you add it.</p>
-  <span class="spacer"></span>
-  {% if design != 'planner' %}<a class="btn" href="{{ url_for('leads_page') }}">{{ icon('users') }}Back to leads</a>{% endif %}
 </div>
 
 {% if missing %}

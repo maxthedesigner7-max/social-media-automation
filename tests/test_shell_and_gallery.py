@@ -40,13 +40,12 @@ APPROVED = {"headline": "My headline", "body": "b", "caption": "My caption", "ca
 # ---------------------------------------------------------------- header and footer
 
 @pytest.mark.parametrize("path", ["/", "/queue", "/history", "/settings", "/styles", "/no-such-page"])
-@pytest.mark.usefixtures("studio_design")
 def test_every_page_has_one_banner_header_and_one_footer_landmark(client, queue_file, path):
     queue_file.write([tip()])
     html = client.get(path).get_data(as_text=True)
     assert html.count("<header") == 1 and html.count("<footer") == 1
     # The header and footer sit directly under <body>, which is what makes them the page's banner / contentinfo landmarks.
-    body = html.split("<body>", 1)[1]
+    body = re.split(r"<body[^>]*>", html, maxsplit=1)[1]
     assert body.index("<header") < body.index('<div class="app">') < body.index("<footer")
 
 
@@ -58,21 +57,6 @@ def test_header_has_brand_search_new_post_and_theme_switch(client, queue_file):
     assert 'role="search"' in header and 'action="/queue"' in header and 'name="q"' in header and 'for="top-q"' in header
     assert 'href="/queue?new=1"' in header and "New post" in header
     assert "data-toggle-theme" in header and 'aria-label="Switch to dark theme"' in header
-
-
-@pytest.mark.usefixtures("studio_design")
-def test_header_connection_chips_say_what_is_missing_in_words(client, monkeypatch):
-    def header_text():
-        html = client.get("/").get_data(as_text=True).split("<header", 1)[1].split("</header>", 1)[0]
-        return htmllib.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html))), html
-
-    text, html = header_text()
-    assert "Claude: not set up" in text and "Facebook: not set up" in text and "chip-warn" in html
-    monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "k")
-    monkeypatch.setattr(config, "FB_PAGE_ID", "1")
-    monkeypatch.setattr(config, "FB_PAGE_ACCESS_TOKEN", "t")
-    text, html = header_text()
-    assert "Claude: connected" in text and "Facebook: connected" in text and "chip-warn" not in html
 
 
 def test_header_flags_posts_that_need_attention_on_every_page(client, queue_file):
@@ -104,7 +88,7 @@ def test_footer_is_a_slim_status_bar_with_the_logo_and_no_contact_details(client
     footer = htmllib.unescape(html.split("<footer", 1)[1].split("</footer>", 1)[0])
     assert '<img src="/logo.png" alt="" height="20">' in footer  # decorative: the (c) line names the company
     assert re.search(r"© 20\d\d Swiss Properties LLC", footer) and "No live run yet" in footer
-    assert "<nav" not in footer and "<a " not in footer, "links live in the sidebar; the footer is just a status line"
+    assert "<nav" not in footer and "<a " not in footer, "links live in the tabs; the footer is just a status line"
     for contact in ("tel:", "mailto:", config.EMAIL, config.WEBSITE, config.PHONE, "Contact", "<address", config.TAGLINE):
         assert contact not in footer, f"the footer should not show contact details ({contact})"
     config.LAST_RUN_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -116,42 +100,35 @@ def test_footer_stays_fixed_to_the_window_and_everything_makes_room_for_it():
     footer = _css_rule(".footer")
     assert "position: fixed" in footer and "bottom: 0" in footer and "height: var(--footer-h)" in footer
     assert "padding-bottom: var(--footer-h)" in _css_rule("body")
-    for selector in (".app", ".rail", ".inspector", ".sticky-actions"):
+    for selector in (".app", ".inspector", ".sticky-actions"):
         assert "var(--footer-h)" in _css_rule(selector), f"{selector} must not run under the fixed footer"
     css = (STATIC / "css" / "studio.css").read_text()
     phone = css.split("@media (max-width: 820px) {", 1)[1].split("\n}\n", 1)[0]
     assert "--footer-h: 0px" in phone and ".footer { position: static" in phone, "on phones it is a normal block"
 
 
-@pytest.mark.usefixtures("studio_design")
 def test_navigation_includes_the_styles_page_and_marks_it_current(client, queue_file):
     queue_file.write([])
     html = client.get("/styles").get_data(as_text=True)
-    assert re.search(r'aria-current="page"><svg[^>]*>.*?</svg><span>Styles</span>', html, re.S)
+    assert 'aria-current="true">Posts' in html and 'aria-current="page">Looks' in html
 
 
-# ---------------------------------------------------------------- sidebar and scrolling
+# ---------------------------------------------------------------- tabs and scrolling
 
-@pytest.mark.usefixtures("studio_design")
-def test_sidebar_has_two_labelled_groups_and_a_pending_count(client, queue_file):
+def test_the_posts_tab_counts_only_the_pending_posts(client, queue_file):
     queue_file.write([tip("a"), tip("b"), tip("c", status="posted"), tip("d", status="draft")])
     html = client.get("/queue").get_data(as_text=True)
-    nav = re.search(r'<nav class="rail" aria-label="Main">(.*?)</nav>', html, re.S).group(1)
-    assert nav.index("Workspace") < nav.index("Queue") < nav.index("System") < nav.index("Settings")
-    assert len(re.findall(r'<a class="nav"', nav)) == 7
     assert html.count('aria-current="page"') == 1
-    # Only the two pending posts count; the number is spoken as "2 pending", not just "2".
-    assert re.search(r'<span>Queue</span><span class="count">2<span class="sr-only"> pending</span></span>', nav)
-    # Icon-only mode hides the text labels, so each link carries a tooltip with its name.
-    assert all(f'title="{name}"' in nav for name in ("Overview", "Queue", "Leads", "Styles", "WhatsApp", "History", "Settings"))
+    # Only the two pending posts count; the number is spoken as "2 waiting to post", not just "2".
+    assert re.search(r'>Posts<span class="count">2<span class="sr-only"> waiting to post</span></span>', html)
 
 
-def test_sidebar_shows_no_count_when_nothing_is_pending(client, queue_file):
+def test_the_tabs_show_no_count_when_nothing_is_pending(client, queue_file):
     queue_file.write([tip("a", status="posted")])
     assert 'class="count"' not in client.get("/").get_data(as_text=True)
 
 
-def test_sidebar_still_renders_when_the_queue_file_is_corrupt(client, queue_file):
+def test_the_tabs_still_render_when_the_queue_file_is_corrupt(client, queue_file):
     config.CONTENT_QUEUE_PATH.parent.mkdir(parents=True)
     config.CONTENT_QUEUE_PATH.write_text("{oops")
     html = client.get("/").get_data(as_text=True)
@@ -173,14 +150,14 @@ def test_sticky_panels_stop_below_the_header_not_under_it(selector):
     assert "top: var(--sticky-top)" in _css_rule(selector)
 
 
-def test_sticky_action_bar_clears_the_phone_bottom_navigation():
-    assert "var(--dock)" in _css_rule(".sticky-actions")
+def test_sticky_action_bar_clears_the_footer():
+    assert "bottom: calc(var(--footer-h)" in _css_rule(".sticky-actions")
 
 
 def test_page_scroll_settings_keep_focus_and_anchors_clear_of_the_header():
     rule = _css_rule("html")
     assert "scroll-padding-top: var(--sticky-top)" in rule
-    assert "scroll-padding-bottom: calc(var(--dock)" in rule
+    assert "scroll-padding-bottom: calc(var(--footer-h)" in rule
     assert "scrollbar-gutter: stable" in rule
 
 

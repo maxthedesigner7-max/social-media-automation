@@ -1,7 +1,7 @@
 """Settings, the poster Styles gallery (and a post's chosen style), and the Setup check page."""
 from __future__ import annotations
 
-from flask import abort, flash, redirect, render_template, request, send_from_directory, session, url_for
+from flask import abort, flash, redirect, render_template, request, send_from_directory, url_for
 
 import approvals
 import arabic
@@ -13,14 +13,13 @@ import poster_generator
 import setup_check
 import store
 
-from web.core import DESIGNS, _safe_next, app, current_design
+from web.core import app
 from web.common import _all_items, _fail, _get_item, _waiting_for_approval, compute_status
 
 
 def _settings(part: str) -> str:
-    """The Settings page. The previous (Studio) design shows every part on one page ("all"); the Planner splits it into
-    "posting" (how posts are made and when they may go out) and "display" (look, brand details, your data), and moves
-    the connections to Channels."""
+    """Settings, in two tabs: "posting" (how posts are made and when they may go out) and "display" (the look, brand
+    details, your data). The connections have their own tab, Channels."""
     return render_template("settings.html", part=part, status=compute_status(), cfg=config,
                            language_mode=poster_generator.language_mode(),
                            language_modes=poster_generator.LANGUAGE_MODES, arabic_ready=arabic.available(),
@@ -34,12 +33,12 @@ def _settings(part: str) -> str:
 
 @app.route("/settings")
 def settings_page():
-    return _settings("posting" if current_design() == "planner" else "all")
+    return _settings("posting")
 
 
 @app.route("/settings/display")
 def settings_display():
-    return _settings("display" if current_design() == "planner" else "all")
+    return _settings("display")
 
 
 # Channels, in the order they matter: where posts go, what writes them, then the optional extras. Each card reads its
@@ -202,17 +201,6 @@ def settings_poster_language():
                 f"keep{'s' if pinned == 1 else ''} the language {'it has' if pinned == 1 else 'they have'} now.")
     flash(f"Saved: new posters are drawn in {poster_generator.LANGUAGE_MODES[mode].lower()}.{note}", "success")
     return redirect(url_for("settings_page") + "#poster-language")
-
-
-@app.route("/design", methods=["POST"])
-def switch_design():
-    """Switch between the Planner (the default) and the previous Studio design. Only this browser changes: it is kept
-    in the session."""
-    design = request.form.get("design", "")
-    if design not in DESIGNS:
-        abort(400)
-    session["design"] = design
-    return redirect(_safe_next(request.form.get("next")))
 
 
 @app.route("/settings/poster-style", methods=["POST"])

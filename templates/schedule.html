@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, run_action, schedule_badge %}
-{% set active = "queue" %}
-{% block title %}{{ 'Calendar' if design == 'planner' else 'Schedule' }}{% endblock %}
+{% block title %}Calendar{% endblock %}
 
 {% macro who(p) -%}
 <div class="sched-main">
@@ -33,12 +32,8 @@
 
 {% block content %}
 <div class="page-head">
-  <h1>{{ 'Calendar' if design == 'planner' else 'Schedule' }}</h1>
-  <p class="lead">{% if design == 'planner' %}What goes out when, and the posts you gave a time of their own. {% else %}Pick the day and time each post goes out. {% endif %}All times are UAE time; it is {{ now_label }} now.</p>
-  {% if design != 'planner' %}
-  <span class="spacer"></span>
-  <a class="btn" href="{{ url_for('queue_page') }}">{{ icon('image') }}Back to the queue</a>
-  {% endif %}
+  <h1>Calendar</h1>
+  <p class="lead">What goes out when, and the posts you gave a time of their own. All times are UAE time; it is {{ now_label }} now.</p>
 </div>
 {% if calendar %}<div style="margin-bottom:1.25rem">{% include "_queue_calendar.html" %}</div>{% endif %}
 

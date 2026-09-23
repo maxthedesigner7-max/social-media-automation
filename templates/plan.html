@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, run_action %}
-{% set active = "overview" %}
 {% block title %}Your week{% endblock %}
 
 {% macro post_card(c) -%}
@@ -28,7 +27,7 @@
   {% if p.state.tone != "ok" %}
   <a class="btn btn-primary" href="{{ url_for('setup_page') }}">See what's missing</a>
   {% else %}
-  <a class="btn" href="{{ url_for('queue_page', view='calendar') }}">{{ icon('calendar') }}Four-week calendar</a>
+  <a class="btn" href="{{ url_for('schedule_page') }}">{{ icon('calendar') }}Four-week calendar</a>
   {% endif %}
 </section>
 
@@ -66,7 +65,7 @@
       <ul class="plan-later">
         {% for c in p.later %}<li>{{ post_card(c) }}</li>{% endfor %}
       </ul>
-      {% if p.later_more %}<p class="plan-more"><a href="{{ url_for('queue_page', view='calendar') }}">{{ p.later_more }} more in the calendar</a></p>{% endif %}
+      {% if p.later_more %}<p class="plan-more"><a href="{{ url_for('schedule_page') }}">{{ p.later_more }} more in the calendar</a></p>{% endif %}
     </section>
     {% endif %}
   </div>
@@ -127,10 +126,10 @@
       <p class="last-run"><span class="badge {{ 'badge-posted' if last_run.status == 'success' else 'badge-failed' }}">{{ icon('check' if last_run.status == 'success' else 'alert') }}{{ 'OK' if last_run.status == 'success' else 'Failed' }}</span><span>Last live run {{ last_run.relative }}: {{ last_run.message }}</span></p>
       {% else %}<p class="plan-empty">No live run recorded yet.</p>{% endif %}
       <div class="actions">
-        {{ run_action('run_dry', 'Dry run', 'check-circle', 'btn-primary', next='overview') }}
-        {{ run_action('run_live', 'Run live now', 'zap', '', 'This posts the next pending item to your live Facebook Page (and Instagram) right now.', 'Post live', 'overview') }}
-        {{ run_action('run_undo', 'Undo last post', 'undo', 'btn-danger', 'Delete the most recent post from Facebook (and its Instagram copy)? This can\'t be undone.', 'Delete post', 'overview') }}
-        {% if status.pms %}{{ run_action('run_sync_listings', 'Sync listings now', 'refresh', '', next='overview') }}{% endif %}
+        {{ run_action('run_dry', 'Dry run', 'check-circle', 'btn-primary', next='home') }}
+        {{ run_action('run_live', 'Run live now', 'zap', '', 'This posts the next pending item to your live Facebook Page (and Instagram) right now.', 'Post live', 'home') }}
+        {{ run_action('run_undo', 'Undo last post', 'undo', 'btn-danger', 'Delete the most recent post from Facebook (and its Instagram copy)? This can\'t be undone.', 'Delete post', 'home') }}
+        {% if status.pms %}{{ run_action('run_sync_listings', 'Sync listings now', 'refresh', '', next='home') }}{% endif %}
       </div>
     </section>
   </div>

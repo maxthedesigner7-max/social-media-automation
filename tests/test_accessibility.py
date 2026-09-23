@@ -87,32 +87,14 @@ def test_focus_ring_and_control_borders_meet_the_3_to_1_non_text_rule(theme):
 
 
 PLANNER_CSS = (Path(dashboard_app.__file__).parent / "static" / "css" / "planner.css").read_text()
-PLANNER_LIGHT = {**LIGHT, **_block(":root", PLANNER_CSS)}
-PLANNER_DARK = {**DARK, **_block(':root[data-theme="dark"]', PLANNER_CSS)}
-PLANNER_THEMES = {"planner light": PLANNER_LIGHT, "planner dark": PLANNER_DARK}
 
 
-@pytest.mark.parametrize("theme", PLANNER_THEMES)
-@pytest.mark.parametrize("fg,bg", TEXT_PAIRS)
-def test_planner_text_colours_meet_wcag_aa(theme, fg, bg):
-    tokens = PLANNER_THEMES[theme]
-    ratio = contrast(tokens[fg], tokens[bg])
-    assert ratio >= 4.5, f"{theme}: {fg} on {bg} is {ratio:.2f}:1 (needs 4.5:1)"
-
-
-@pytest.mark.parametrize("theme", PLANNER_THEMES)
-def test_planner_focus_ring_and_control_borders_meet_3_to_1(theme):
-    tokens = PLANNER_THEMES[theme]
-    for against in ("--bg", "--surface"):
-        assert contrast(tokens["--focus"], tokens[against]) >= 3, f"{theme}: focus ring on {against}"
-    assert contrast(tokens["--border-strong"], tokens["--surface"]) >= 3, f"{theme}: input border"
-
-
-def test_planner_system_dark_theme_is_identical_to_its_chosen_dark_theme():
-    chosen = {k: v.strip() for k, v in _block(':root[data-theme="dark"]', PLANNER_CSS).items()}
-    match = re.search(r"@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme=\"light\"\]\) \{([^}]*)\}",
-                      PLANNER_CSS)
-    assert match and chosen == {k: v.strip() for k, v in re.findall(r"(--[\w-]+)\s*:\s*([^;]+);", match.group(1))}
+def test_colour_tokens_live_in_one_place():
+    """planner.css lays things out and styles components, but every colour token is set in studio.css: if planner.css
+    re-coloured one, the contrast checks above would be checking colours the dashboard doesn't show."""
+    found = re.findall(r"(--(?:bg|surface|sunken|border|text|accent|on-|ink|focus|success|danger|warning|info)[\w-]*)\s*:",
+                       PLANNER_CSS)
+    assert found == []
 
 
 def test_the_system_dark_theme_is_identical_to_the_chosen_dark_theme():
@@ -233,14 +215,11 @@ PAGES = ["/", "/queue", "/queue?item=aw-1", "/queue?item=l-1", "/queue?item=v-1"
          "/schedule", "/settings/display", "/channels"]
 
 
-@pytest.fixture(params=["studio", "planner"])
-def pages(seeded, monkeypatch, request):
-    """Every page, in the Planner design (the default) and in the previous Studio design."""
+@pytest.fixture
+def pages(seeded, monkeypatch):
+    """Every page."""
     client = dashboard_app.app.test_client()
-    with client.session_transaction() as s:
-        s["design"] = request.param
     found = {path: client.get(path).get_data(as_text=True) for path in PAGES}
-    assert ('class="d-planner"' in found["/"]) is (request.param == "planner"), "the design didn't switch"
 
     # The poster editor and Settings with Arabic posters: chosen, asked for without an Arabic headline, and English.
     found["/queue/tip-1/design [english]"] = client.get("/queue/tip-1/design").get_data(as_text=True)
@@ -391,7 +370,7 @@ def pages(seeded, monkeypatch, request):
     found["/analytics [looks compared]"] = client.get("/analytics").get_data(as_text=True)
 
     # The Facebook inbox: not connected, then a realistic spread (comments incl. hostile and Arabic text, a message,
-    # lead forms with and without answers), each tab, each filter, and the Leads page and Overview that point at it.
+    # lead forms with and without answers), each tab, each filter, and the Leads page and Home that point at it.
     import json
 
     import fb_inbox
@@ -454,12 +433,8 @@ def pages(seeded, monkeypatch, request):
     setup_check.set_tick("arabic_reviewed", True)
     found["/setup [arabic reviewed]"] = client.get("/setup").get_data(as_text=True)
 
-    # The Overview: with the data that is really there, and with sample data in each period ("/" itself is above).
-    for path in ("/?period=7", "/?demo=1", "/?demo=1&period=7", "/?demo=1&period=90"):
-        found[path] = client.get(path).get_data(as_text=True)
-
-    # The Queue's list and calendar views ("/queue" itself, in the grid view, is above).
-    for path in ("/queue?view=list", "/queue?view=calendar", "/queue?view=list&item=tip-1",
+    # The Queue's list view ("/queue" itself, in the grid view, is above).
+    for path in ("/queue?view=list", "/queue?view=list&item=tip-1",
                  "/queue?status=pending&view=list"):
         found[path] = client.get(path).get_data(as_text=True)
     return found
@@ -482,7 +457,7 @@ def test_pages_have_banner_and_footer_landmarks_and_named_search_regions(pages):
         page = Page(html)
         assert len(page.find("header")) == 1 and len(page.find("footer")) == 1, path
         navs = sorted(a.get("aria-label") for a in page.find("nav") if a.get("aria-label") in ("Main", "Footer"))
-        assert navs == ["Main"], f"{path}: {navs}"  # the footer is a status line now; links live in the sidebar
+        assert navs == ["Main"], f"{path}: {navs}"  # the footer is a status line; links live in the tabs
         searches = [a for _, a in page.tags if a.get("role") == "search"]
         assert searches and all(a.get("aria-label") for a in searches), f"{path}: every search landmark needs a name"
         assert len({a["aria-label"] for a in searches}) == len(searches), f"{path}: search landmarks must be distinguishable"
@@ -509,15 +484,10 @@ def test_headings_never_skip_a_level(pages):
 
 
 def test_current_page_is_marked_in_the_navigation(pages):
-    planner = 'class="d-planner"' in pages["/"]
-    expected = ({"/": "Home", "/queue": "Queue", "/styles": "Looks", "/history": "Posted posts",
-                 "/settings": "Posting rules", "/channels": "Channels", "/whatsapp": "Channels", "/schedule": "Calendar"}
-                if planner else
-                {"/": "Overview", "/queue": "Queue", "/styles": "Styles", "/history": "History", "/settings": "Settings"})
-    pattern = (r'aria-current="page">([^<]+)' if planner
-               else r'aria-current="page"><svg[^>]*>.*?</svg><span>([^<]+)</span>')
+    expected = {"/": "Home", "/queue": "Queue", "/styles": "Looks", "/history": "Posted posts",
+                "/settings": "Posting rules", "/channels": "Channels", "/whatsapp": "Channels", "/schedule": "Calendar"}
     for path, label in expected.items():
-        current = re.findall(pattern, pages[path], re.S)
+        current = re.findall(r'aria-current="page">([^<]+)', pages[path])
         assert current == [label], path
 
 

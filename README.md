@@ -34,7 +34,7 @@ including an AI assistant):
 - `FB_PAGE_ID` / `FB_PAGE_ACCESS_TOKEN` — see below
 
 Then make the file private to you (`chmod 600 .env`) and run
-`.venv/bin/python setup_check.py` (or open **Settings, Check my whole setup** in
+`.venv/bin/python setup_check.py` (or open **Settings, Setup check** in
 the dashboard): it lists exactly what is still missing, without ever showing a key.
 
 ## 2. Get a Facebook Page access token
@@ -156,15 +156,13 @@ Open [http://localhost:5055](http://localhost:5055). Every page has a **header**
 - **Performance** - **Numbers**: what is working (see *Performance*). **Posted posts**: every post with its poster, likes, comments and shares, links to the Facebook post, totals, **Refresh engagement**, and **Export CSV** (formulas in captions are defused so a spreadsheet can't execute them).
 - **Settings** - **Setup check** (see *Setup check*). **Posting rules**: poster style, approval before posting, poster language and the property ad permit rule. **Channels**: one card per connection (Facebook Page, Instagram with a connection test, Claude, WhatsApp, failure alerts, lead capture, the listing sync, dashboard login) saying whether it works and what to do if not; WhatsApp's own page (groups, the automatic link, the alert group) opens from here (see *WhatsApp groups* below). **Brand & display**: the display and accessibility options (below), the brand details used on posters, and where your data lives.
 
-The previous design (a menu down the side, an Overview home page) is still there for now: **Settings, Brand & display, Design, Use the previous design** switches this browser back, and its header has **Use the new design** to return.
-
 The **poster editor** (Design on any post) has the same look: layout, colour theme and font as radio choices that re-draw the poster as soon as you pick one (switchable in Settings), headline, supporting line, English and Arabic captions, hashtags, and a live count of the full post text against Instagram's 2,200-character limit. **Regenerate with AI** asks before replacing your text.
 
 Once you change anything, it's saved to that post as a `copy_override` plus its own `template`/`theme`/`font`; posting (scheduled, `Post now`, or the CLI) then uses exactly what you approved instead of asking Claude for new text. An override with no headline or caption is ignored. Only the newest 5 renders per post are kept on disk, and the grid uses small thumbnails (`output/posters/thumbs/`) so it stays fast.
 
 ### Approval before posting
 
-By default posts go out on their own and you review them afterwards. Turn on **Settings, Approval before posting** and a pending post waits until you approve it:
+By default posts go out on their own and you review them afterwards. Turn on **Settings, Posting rules, Approval before posting** and a pending post waits until you approve it:
 
 - **Approve property ads first**: listings and promotions need approval; tips and awareness posts still go out on their own.
 - **Approve every post first**: everything waits for you.
@@ -173,17 +171,17 @@ By default posts go out on their own and you review them afterwards. Turn on **S
 How it works:
 - **Approving.** Open a post in the Queue, look at the poster and text, then choose **Approve** (or tick several and use **Approve** in the bar above the posters). A post needs its saved text and poster first (Make posters, or Design), so there is something real to approve; text that is only written at the moment of posting can't have been reviewed. Videos are the exception.
 - **An approval covers exactly what you saw**: the saved text, the poster's design and language, the facts, photos and permit. Change any of it (even a Settings change that alters how the poster would be drawn) and the post shows **Approve again**. **Take back approval** undoes one.
-- **Held back, not lost.** A scheduled run skips unapproved posts and posts the next approved one; if only unapproved ones are left it posts nothing and says so ("2 pending posts are waiting for your approval"), which also appears in the run's notification. The Queue, Overview and the post itself show what is waiting. The WhatsApp automation skips them too. Posts already posted never need approval again.
+- **Held back, not lost.** A scheduled run skips unapproved posts and posts the next approved one; if only unapproved ones are left it posts nothing and says so ("2 pending posts are waiting for your approval"), which also appears in the run's notification. The Queue, Home and the post itself show what is waiting. The WhatsApp automation skips them too. Posts already posted never need approval again.
 - **Post now is your own decision**, so it doesn't need a separate approval (it still respects the ad-permit rule).
 - Turning approval on doesn't approve anything for you: posts already in the queue wait like any other.
 
 ### Scheduling posts
 
-A post can carry a date and time (**UAE time**), for "this one on Thursday at 6 pm". Set it in **New post**, under **Edit details** on a post, or use the **Schedule** page (Queue, Schedule) to plan many at once: tick the posts, choose when the first goes out and how far apart the rest are (every day, every 2 days, every week…). The page lists what is coming up by day, and starts a new batch the day after your last scheduled post so days don't double up.
+A post can carry a date and time (**UAE time**), for "this one on Thursday at 6 pm". Set it in **New post**, under **Edit details** on a post, or use the **Calendar** (Posts, Calendar) to plan many at once: tick the posts, choose when the first goes out and how far apart the rest are (every day, every 2 days, every week…). The page lists what is coming up by day, and starts a new batch the day after your last scheduled post so days don't double up.
 
 - **"Not before", not "exactly at".** Nothing runs by itself: a scheduled post goes out when the posting job next runs after its time. With the usual twice-a-day job that can be hours late. For on-time posts add a second job every 15 minutes that posts only what is due (see step 7, "Scheduled posts on time"). It is cheap: it does nothing else (no PMS sync, no topic top-up) and doesn't touch the dashboard's "last run" chip when nothing was due.
 - **Due posts go first**, earliest first, ahead of posts with no time. Posts with no time behave exactly as before, and a post whose time hasn't come is skipped like any held-back post ("2 pending posts are scheduled for later (next: Tomorrow, 18:00, UAE time)"). The WhatsApp automation skips it too.
-- **Late is held, not posted.** If a post missed its time by more than 24 hours (the Mac was off, a run failed), it is *not* posted late: a "today only" post on the wrong day is worse than a gap. The Queue, Overview and Schedule page flag it; give it a new time, remove the schedule, or use Post now.
+- **Late is held, not posted.** If a post missed its time by more than 24 hours (the Mac was off, a run failed), it is *not* posted late: a "today only" post on the wrong day is worse than a gap. The Queue, Home and the Calendar flag it; give it a new time, remove the schedule, or use Post now.
 - **Post now ignores the schedule** (your own decision). Once a post has gone out, or is taken down with Undo, its schedule is cleared. Duplicates start unscheduled. A draft can hold a time but won't post until it is set to pending.
 - Changing a time doesn't take back an approval, and the permit and approval rules still apply when the time comes.
 
@@ -191,7 +189,7 @@ A post can carry a date and time (**UAE time**), for "this one on Thursday at 6 
 
 Captions come in English and Arabic; posters can too. An Arabic poster is the same design with an Arabic headline and supporting line, right-aligned, an Arabic label ("نصيحة عقارية", "عرض خاص", "هل تعلم؟") and, on ads, the permit line in Arabic. English stays the default, so nothing you have reviewed changes until you choose otherwise.
 
-- **Choosing.** In the **poster editor**, pick the poster language (English or Arabic) per post; **Settings, Poster language** sets what posts without a choice get: English, Arabic, or **Mix** (alternates by post, the same way every time for a given post). Changing the setting leaves posts you have already reviewed in the language they were reviewed in, and bulk *Make posters* pins the language it drew, so what you reviewed is what posts.
+- **Choosing.** In the **poster editor**, pick the poster language (English or Arabic) per post; **Settings, Posting rules, Poster language** sets what posts without a choice get: English, Arabic, or **Mix** (alternates by post, the same way every time for a given post). Changing the setting leaves posts you have already reviewed in the language they were reviewed in, and bulk *Make posters* pins the language it drew, so what you reviewed is what posts.
 - **The text.** Claude now writes an Arabic headline and supporting line with each post's copy; they are two more fields in the poster editor (right-to-left) that you can edit. A post with no Arabic headline stays English, and the editor says so.
 - **What is covered.** Tips, awareness posts and promotions, in the **Glass, Classic and Bold** layouts (the newer layouts draw letter-spaced text piece by piece, which would break Arabic joining, so they stay English), drawn in Arial. Listings stay English: they are a sheet of facts (price, place, rooms).
 - **How it works.** This Pillow build can't shape Arabic, so two small libraries do it: `arabic-reshaper` (joins the letters) and `python-bidi` (right-to-left line order, keeping Latin words and numbers such as "AED 40,000" readable). The font is checked for real Arabic letters, so a machine without one falls back to English instead of drawing boxes; the Linux runner uses DejaVu Sans.
@@ -202,7 +200,7 @@ Captions come in English and Arabic; posters can too. An Arabic poster is the sa
 Ajman has a **Real Estate Advertising Permit** for real estate professionals ([Department of Digital Ajman](https://www.ajman.ae/en/servicecatalog/services/3221): applied for through UAE Pass, valid for 3 months, fees by type). Listings and promotions are property ads; tips, awareness posts and videos are never affected. That page doesn't say whether the number must be printed on the ad, and which of your posts need a permit is for you to confirm with Ajman, so the dashboard makes it a setting instead of guessing.
 
 - **Entering it.** Listings and promotions have **Ad permit number** and **Permit valid until** fields (when you add one, and under *Edit details*). The queue shows a red **No permit** / **Permit expired** badge, an amber **Permit ends soon** (within 7 days) or **No permit end date**, and the inspector says exactly what is wrong.
-- **The rule** (Settings, *Property ad permits*):
+- **The rule** (Settings, Posting rules, *Property ad permits*):
   - **Don't post property ads without a valid permit** (the default, because it fails safe): a pending ad with no number, or with an expired permit, is skipped when the next post is picked. The scheduled run posts the next allowed post instead; if only held-back ads are left it posts nothing and says so in the log and on the dashboard ("2 pending property ads are waiting for a valid ad permit"). *Post now* isn't offered for a held-back ad, and the WhatsApp automation skips them too.
   - **Warn me, but post anyway**: flagged everywhere, never blocked.
   - **Ignore permits**: no flags, no blocking.
@@ -216,7 +214,7 @@ Posts bring in enquiries; the **Leads** page is where you keep track of them so 
 
 - **Adding leads.** **New lead** (only a name is required), **Import** a CSV (a portal export or your own sheet; download the template for the columns), or, from a posted post in the queue, **Log a lead** (the post is pre-selected). Phone numbers are understood UAE-style (`055 123 4567` becomes `+971551234567`); a phone number or email that is already a lead is refused (or skipped on import), so nobody is added twice and re-importing a file is safe.
 - **Board.** New, Contacted, Viewing and Negotiating as columns, each lead a card with what they want, where they came from, the post that brought them, a follow-up chip, a **WhatsApp** button (opens a chat with a greeting in their language ready to send) and a one-click move to the next stage. Won and Lost live in the list. On a phone the columns stack.
-- **Follow-ups.** Give a lead a date (or tomorrow / 3 days / a week). A lead **needs attention** when it is new and nobody has answered, or its follow-up is today or overdue; that count shows on the sidebar and the Overview. Logging a call, WhatsApp or email on a new lead moves it to Contacted; a viewing moves it to Viewing.
+- **Follow-ups.** Give a lead a date (or tomorrow / 3 days / a week). A lead **needs attention** when it is new and nobody has answered, or its follow-up is today or overdue; that count shows on the Leads tab and on Home. Logging a call, WhatsApp or email on a new lead moves it to Contacted; a viewing moves it to Viewing.
 - **The lead page.** Move it through the pipeline (Lost needs a reason, so you can see why you lose people), set follow-ups, log calls and notes, and read the full history. **Delete** removes a lead and everything about them for good.
 - **Which posts work.** Choose the post that brought a lead and the page shows where leads come from and which posts bring the most (and how many were won). The queue inspector shows how many leads a post brought.
 - **Search and export.** Search by name, phone, email or what they want; filter by source or stage; **Export CSV** (spreadsheet formulas in names and notes are defused).
@@ -253,7 +251,7 @@ Not covered: Instagram comments and WhatsApp messages (log those by hand or impo
 
 ### WhatsApp groups
 
-The **WhatsApp** page has two ways to get a poster into your groups.
+The **WhatsApp** page (Settings, Channels, WhatsApp settings) has two ways to get a poster into your groups.
 
 **Automatic (posts and ads into your groups on their own).** A small local helper (`wa_bridge/`, Node + the Baileys library) links **one WhatsApp number** by QR code and posts the poster with its caption into the groups you choose. One-time install (needs Node 20+): `cd wa_bridge && npm ci --ignore-scripts`. Then, on the page:
 
@@ -275,7 +273,7 @@ To send on a schedule, run it from cron on this Mac (it starts the helper itself
 
 How the helper is locked down: it listens on `127.0.0.1` only, every call needs a secret kept in `.wa_bridge_token` (owner-only), it refuses requests from web pages, it can message **groups only** (never individuals) and attach only images from the posters folder, and it is started with a minimal environment so it never sees your API keys. Its WhatsApp login (`wa_bridge/auth/`) works like a password and is git-ignored; **Unlink** deletes it. Its dependencies are pinned exactly (`package-lock.json`) and install without running any install scripts. `WA_BRIDGE_URL` in `.env` changes the port; blank switches the link off.
 
-**By hand (assisted).** Works with or without the above and needs nothing installed: it keeps your groups (name, optional invite link, caption language) and a record of what went where, and you press Send in WhatsApp yourself. Pick a poster under **Share a poster yourself**: **Copy poster image** puts the picture on your clipboard to paste into the chat (or use Download), **Copy** takes the caption, **Open group** opens the chat, **Mark as sent** records it (undoable).
+**By hand (assisted).** Works with or without the above and needs nothing installed: it keeps your groups (name, optional invite link, caption language) and a record of what went where, and you press Send in WhatsApp yourself. Choose the post in the Queue and press **WhatsApp**: **Copy poster image** puts the picture on your clipboard to paste into the chat (or use Download), **Copy** takes the caption, **Open group** opens the chat, **Mark as sent** records it (undoable).
 
 The group list, settings and send record live in `content/whatsapp.json`, which is git-ignored because an invite link lets anyone join the group.
 
@@ -291,13 +289,13 @@ Posters come in a wide range of looks, all with the logo and contact footer:
 Ways to choose:
 - **Automatically.** By default, posts you haven't styled get a look from a curated set, chosen the same way every time for a given post (so the preview is exactly what posts) - your feed won't look like one poster repeated. Turn that off on the **Settings** page (or set `POSTER_STYLE=brand` in `.env`) to always use the brand look: Glass, Swiss Orange, Arial.
 - **Per post.** In the poster editor, pick a layout, colour and font - or press **Browse all styles** to see them all as pictures and click **Use for this post**. A style saved on a post always wins.
-- **Browse.** The **Styles** page shows every layout for a colour and font you choose (previews use sample text and are cached in `output/styles/`).
+- **Browse.** **Looks** (Posts, Looks) shows every layout for a colour and font you choose (previews use sample text and are cached in `output/styles/`).
 
 All layouts fit long text by shrinking it (never cutting it off silently) and stay legible on every theme - tests check the contrast. The layouts live in `poster_generator.py` (engine, first three layouts, themes, fonts) and `poster_designs.py` (the rest); adding a layout is one function plus one line to register it.
 
 ### Performance (what is working)
 
-**History, Performance** shows what your posts have earned and which kinds of post, days and times do best. It uses only what the system already keeps: the posting log (likes, comments and shares, fetched by **Refresh engagement**), what each post was, and the leads you logged against posts. Reach and impressions are not included: Facebook only gives them out with extra permissions that can only be tried with a real Page token.
+**Performance, Numbers** shows what your posts have earned and which kinds of post, days and times do best. It uses only what the system already keeps: the posting log (likes, comments and shares, fetched by **Refresh engagement**), what each post was, and the leads you logged against posts. Reach and impressions are not included: Facebook only gives them out with extra permissions that can only be tried with a real Page token.
 
 - **Engagement = likes + comments + shares.** A post whose numbers haven't been fetched is "not measured", which is *not* zero: it is left out of every average and counted in a note at the top. Engagement takes a couple of days to arrive, so posts under 2 days old count in the totals but aren't compared with older ones.
 - **Small numbers are labelled as small.** A group (a kind of post, a weekday, an hour of the day, Arabic against English posters) is only ranked once it has 3 posts with numbers, and "What stands out" always says how many posts each figure rests on ("Tips average 12 (6 posts), against 4 for awareness posts (5 posts)"). Treat it as a hint until each group has about ten posts. Times are UAE time. The poster-language comparison appears only after an Arabic poster has gone out.
@@ -346,11 +344,11 @@ login off again (unsetting both) goes back to no prompt at all.
 
 ### Changing how it looks
 
-The styling is in `static/css/studio.css` (shared components; the colours are CSS variables at the top, in light, dark and high-contrast sets) and `static/css/planner.css`, loaded after it, which gives the default design its own colours, the tabs and the Home page. Page markup is in `templates/`. After changing a colour, run the tests - they fail if a text colour drops below WCAG AA contrast. A copy of the previous templates is kept in `.design-backup/` until you're happy with the current design.
+The styling is in `static/css/studio.css` (shared components; the colours are CSS variables at the top, in light, dark and high-contrast sets) and `static/css/planner.css`, loaded after it, which adds the header with its tabs and the Home page and gives the shared components their final look. Page markup is in `templates/`. After changing a colour, run the tests - they fail if a text colour drops below WCAG AA contrast. Copies of earlier templates are in `.design-backup/` (not in git); delete that folder once you no longer need them.
 
 ### Setup check (what is left to do)
 
-**Settings, Check my whole setup** (or the Overview's Setup panel) lists everything that stands between you and the first real post, in plain words with the fix: keys in `.env`, whether anything would actually post (and, if not, why: a permit, an approval, a scheduled time), whether the schedule is switched on, WhatsApp, lead capture, and the Arabic text review. The same check runs from a terminal:
+**Settings, Setup check** (and the To do list on Home) lists everything that stands between you and the first real post, in plain words with the fix: keys in `.env`, whether anything would actually post (and, if not, why: a permit, an approval, a scheduled time), whether the schedule is switched on, WhatsApp, lead capture, and the Arabic text review. The same check runs from a terminal:
 
 ```bash
 .venv/bin/python setup_check.py             # offline; exits 1 until a post could go out
@@ -471,10 +469,10 @@ Two things run automatically now, no setup needed:
   that duplicates or closely paraphrases an existing topic) before picking what to post.
   `topic_refill.py` can also be run standalone to top up the queue without posting anything.
 - **Last-run status.** Every live run (success or failure) writes `logs/last_run.json`, shown as a status
-  chip at the top of the dashboard's Overview tab (a dry run never overwrites it, so a successful test
+  in the dashboard's footer and under **Run by hand** on Home (a dry run never overwrites it, so a successful test
   can't hide a real failure). On a local run, a failure also fires a macOS notification. On GitHub
   Actions, a failed run shows up as a failed workflow run and GitHub emails you about it by default.
-- **Failure alerts on WhatsApp (optional).** Choose a group under **WhatsApp, Failure alerts** and a failed
+- **Failure alerts on WhatsApp (optional).** Choose a group under **Settings, Channels, Failure alerts** and a failed
   scheduled run (cron, or `run_cycle.py` from a terminal) posts one message about it in that group, through
   the linked number, so a problem is noticed when nobody is at this Mac. It only ever posts into a group
   (the WhatsApp helper never messages a person), so use a small group such as you and your staff; the

@@ -212,7 +212,7 @@ def test_move_to_front_only_for_pending_posts(client, queue_file):
 
 def test_actions_return_to_the_page_they_were_used_on(client, queue_file):
     queue_file.write(items(2))
-    r = client.post("/queue/tip-02/move-to-front", data={"csrf_token": token(client), "next": "overview"})
+    r = client.post("/queue/tip-02/move-to-front", data={"csrf_token": token(client), "next": "home"})
     assert r.headers["Location"].endswith("/")
     r = client.post("/queue/tip-02/move-to-front", data={"csrf_token": token(client), "next": "//evil.example"})
     assert "evil" not in r.headers["Location"] and "/queue" in r.headers["Location"]
@@ -298,14 +298,15 @@ def test_empty_history_invites_the_first_post(client, queue_file):
     assert "No posts yet" in client.get("/history").get_data(as_text=True)
 
 
-@pytest.mark.usefixtures("studio_design")
-def test_settings_page_lists_every_preference_and_never_shows_secrets(client, monkeypatch):
+def test_settings_list_every_preference_and_never_show_secrets(client, monkeypatch):
     monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "sk-ant-SECRET-VALUE")
     monkeypatch.setattr(config, "FB_PAGE_ACCESS_TOKEN", "EAAB-SECRET-TOKEN")
-    body = client.get("/settings").get_data(as_text=True)
+    display = client.get("/settings/display").get_data(as_text=True)
     for pref in ("theme", "text", "contrast", "density", "motion", "shortcuts", "instant"):
-        assert f'data-pref="{pref}"' in body
-    assert "SECRET" not in body
+        assert f'data-pref="{pref}"' in display
+    for path in ("/settings", "/settings/display", "/channels"):
+        html = client.get(path).get_data(as_text=True)
+        assert "sk-ant-SECRET-VALUE" not in html and "EAAB-SECRET-TOKEN" not in html, path
 
 
 # ---------------------------------------------------------------- the add dialog

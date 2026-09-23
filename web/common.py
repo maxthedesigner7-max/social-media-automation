@@ -194,7 +194,7 @@ def _get_item(item_id: str) -> tuple[list[dict], dict | None]:
     return queue, store.find_item(queue, item_id)
 
 
-NAV_ENDPOINTS = {"overview": "index", "queue": "queue_page", "history": "history_page", "settings": "settings_page",
+NAV_ENDPOINTS = {"home": "index", "queue": "queue_page", "history": "history_page", "settings": "settings_page",
                  "leads": "leads_page", "schedule": "schedule_page", "analytics": "analytics_page",
                  "channels": "channels_page"}
 _SAFE_QUERY = re.compile(r"^[A-Za-z0-9=&_.%+-]{0,300}$")
@@ -218,7 +218,7 @@ STATUS_LABELS = {"pending": "Pending", "draft": "Draft", "posted": "Posted", "po
 STATUS_TABS = (("all", "All"), ("pending", "Pending"), ("draft", "Drafts"), ("posted", "Posted"),
                ("failed", "Failed"), ("posting", "Posting"))
 SORTS = (("priority", "Needs attention first"), ("type", "Type"), ("title", "Title (A to Z)"))
-QUEUE_VIEWS = (("grid", "Grid", "layout"), ("list", "List", "file"), ("calendar", "Calendar", "calendar"))
+QUEUE_VIEWS = (("grid", "Grid", "layout"), ("list", "List", "file"))   # the calendar is its own tab, Posts > Calendar
 STATUS_ORDER = {"posting": 0, "failed": 1, "pending": 2, "draft": 3, "posted": 4}
 PAGE_SIZE = 24
 HISTORY_PAGE_SIZE = 25
@@ -410,7 +410,7 @@ def _queue_view() -> dict:
     page = min(_int_arg("page"), pages)
     cards = shown[(page - 1) * PAGE_SIZE: page * PAGE_SIZE]
 
-    # A health strip, and three ways to show the queue: the poster grid, a denser list, and a 4-week calendar.
+    # A health strip, and two ways to show the queue: the poster grid and a denser list.
     view = request.args.get("view", "grid")
     view = view if view in {key for key, _, _ in QUEUE_VIEWS} else "grid"
     now = schedule.now()
@@ -418,13 +418,10 @@ def _queue_view() -> dict:
     local = datetime.now().astimezone().tzinfo
     names = {item_id: path.name for item_id, path in poster_generator.latest_renders().items()}
     extra: dict = {"view": view, "views": QUEUE_VIEWS, "strip": forecast.summary(items, now, slots, names, tz=local)}
-    if view in ("calendar", "list"):
+    if view == "list":      # the list says when each post is expected to go out
         projection = forecast.project(items, now, slots, names, tz=local)
-        if view == "calendar":
-            extra["calendar"] = projection
-        else:      # the list says when each post is expected to go out
-            extra["expected"] = {chip["id"]: schedule.label(chip["at"]) for week in projection["weeks"]
-                                 for day in week for chip in day["posts"] if chip["kind"] != "posted"}
+        extra["expected"] = {chip["id"]: schedule.label(chip["at"]) for week in projection["weeks"]
+                             for day in week for chip in day["posts"] if chip["kind"] != "posted"}
 
     wanted = request.args.get("item", "")
     selected = next((i for i in items if i.get("id") == wanted), None) if store.ID_PATTERN.match(wanted) else None
