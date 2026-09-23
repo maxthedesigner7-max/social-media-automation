@@ -1,0 +1,37 @@
+{% from "_macros.html" import icon %}
+<section class="qstrip" aria-label="Queue health">
+  <a class="qs" href="{{ qurl(status='pending', page=None) }}">
+    <span class="qs-num">{{ strip.ready }}</span>
+    <span class="qs-lbl">Ready to go out</span>
+    <span class="qs-sub">{% if strip.ready %}about {{ strip.runway_days }} day{{ '' if strip.runway_days == 1 else 's' }} at {{ strip.per_day }} a day{% else %}nothing with saved text and a poster{% endif %}</span>
+  </a>
+  <a class="qs" href="{{ url_for('schedule_page') }}">
+    <span class="qs-num">{{ strip.scheduled }}</span>
+    <span class="qs-lbl">Scheduled</span>
+    <span class="qs-sub">{% if strip.next_scheduled %}next {{ strip.next_scheduled }}{% else %}none have a set time{% endif %}</span>
+  </a>
+  <a class="qs{% if strip.held %} is-warn{% endif %}" href="{% if strip.held_by.permit %}{{ qurl(permit='blocked', status=None, page=None) }}{% elif strip.held_by.approval %}{{ qurl(approval='waiting', status=None, page=None) }}{% else %}{{ url_for('schedule_page') }}{% endif %}">
+    <span class="qs-num">{{ strip.held }}</span>
+    <span class="qs-lbl">Held back</span>
+    <span class="qs-sub">{% if strip.held %}{% set bits = [] %}{% if strip.held_by.permit %}{% set _ = bits.append(strip.held_by.permit ~ ' need a permit') %}{% endif %}{% if strip.held_by.approval %}{% set _ = bits.append(strip.held_by.approval ~ ' need approval') %}{% endif %}{% if strip.held_by.schedule %}{% set _ = bits.append(strip.held_by.schedule ~ ' missed their time') %}{% endif %}{{ bits|join(', ') }}{% else %}nothing is blocked{% endif %}</span>
+  </a>
+  <a class="qs{% if strip.needs_poster %} is-warn{% endif %}" href="{{ qurl(status='pending', page=None) }}">
+    <span class="qs-num">{{ strip.needs_poster }}</span>
+    <span class="qs-lbl">Need a poster</span>
+    <span class="qs-sub">{% if strip.needs_poster %}Make posters to review them{% else %}every pending post has one{% endif %}</span>
+  </a>
+  {% if strip.failed %}
+  <a class="qs is-bad" href="{{ qurl(status='failed', page=None) }}"><span class="qs-num">{{ strip.failed }}</span><span class="qs-lbl">Failed</span><span class="qs-sub">parked after {{ max_attempts }} tries</span></a>
+  {% endif %}
+  <div class="qs qs-run">
+    <span class="qs-lbl">{{ icon('clock') }}Next run</span>
+    <span class="qs-num qs-when">{{ strip.next_run }}</span>
+    <span class="qs-sub">{{ strip.next_run_in }} · {{ strip.slots|join(' and ') }} daily{% if strip.assumed %} (assumed: no schedule found on this Mac){% endif %}</span>
+  </div>
+</section>
+
+<div class="view-row">
+  <nav class="segs" aria-label="How to show the queue">
+    {% for key, label, glyph in views %}<a href="{{ qurl(view=(key if key != 'grid' else None), page=None) }}"{% if view == key %} aria-current="true"{% endif %}>{{ icon(glyph) }}{{ label }}</a>{% endfor %}
+  </nav>
+</div>

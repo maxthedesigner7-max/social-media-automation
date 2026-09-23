@@ -1,0 +1,36 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+output/posters/*.png
+# posted_log.csv IS tracked - it's the durable record of what's already been
+# posted, which matters if you run this via GitHub Actions' ephemeral runners.
+.ruff_cache/
+.pytest_cache/
+.dashboard_secret
+.store.lock
+logs/last_run.json
+logs/metrics_refreshed.json
+logs/setup_check.json
+logs/pms_sync.json
+logs/cron.log
+logs/cron-scheduled.log
+.design-backup/
+output/posters/thumbs/
+output/posters/styles/
+.DS_Store
+
+# WhatsApp group invite links (anyone with a link can join the group)
+content/whatsapp.json
+
+# WhatsApp helper: the login (auth/) works like a password, the token guards its local port
+wa_bridge/node_modules/
+wa_bridge/auth/
+.wa_bridge_token
+.wa_auto.lock
+logs/wa_bridge.log
+logs/whatsapp_auto.log
+
+# Leads (marketing CRM): names, phone numbers and emails of people who enquired
+content/leads.json
+content/fb_inbox.json

@@ -1,0 +1,42 @@
+{% from "_macros.html" import icon, status_badge %}
+<div class="table-wrap qlist" tabindex="0" role="region" aria-label="Posts as a list (scrolls sideways on small screens)">
+  <table>
+    <caption class="sr-only">Posts in the queue</caption>
+    <thead>
+      <tr>
+        <th scope="col"><span class="sr-only">Select</span></th>
+        <th scope="col">Post</th>
+        <th scope="col">Status</th>
+        <th scope="col">When</th>
+        <th scope="col">Flags</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in cards %}
+      <tr{% if selected and item.id == selected.id %} class="is-selected"{% endif %}>
+        <td><input type="checkbox" class="card-select row-select" name="ids" value="{{ item.id }}" aria-label="Select {{ item._title }}"></td>
+        <td class="q-post">
+          <a class="card-link row-link" href="{{ qurl(item=item.id) }}"{% if selected and item.id == selected.id %} aria-current="true"{% endif %}>
+            {% if item._poster %}<img class="thumb-sm" src="{{ url_for('thumb_file', filename=item._poster) }}" alt="" width="40" height="40" loading="lazy">{% else %}<span class="thumb-sm is-blank" aria-hidden="true">{{ icon('film' if item.type == 'video' else 'image') }}</span>{% endif %}
+            <span class="q-text"><strong>{{ item._title }}</strong><span class="muted">{{ item._type_label }}</span></span>
+          </a>
+        </td>
+        <td>{{ status_badge(item) }}</td>
+        <td class="q-when">
+          {% set due = expected.get(item.id) %}
+          {% if item._schedule and item._schedule.state in ('waiting', 'due') %}<strong>{{ item._schedule.label }}</strong><span class="muted">its own time</span>
+          {% elif due %}<strong>{{ due }}</strong><span class="muted">{{ 'next up' if item._next_up else 'expected, in queue order' }}</span>
+          {% elif item.status == 'posted' and item.posted_at %}<strong>{{ item.posted_at[:10] }}</strong><span class="muted">posted</span>
+          {% elif item.status == 'pending' %}<span class="muted">not expected yet: held back or beyond four weeks</span>
+          {% else %}<span class="muted">not scheduled</span>{% endif %}
+        </td>
+        <td><div class="badges">
+          {% if item._approval %}<span class="badge {{ 'badge-posted' if item._approval.state == 'approved' else 'badge-posting' }}">{{ {'approved': 'Approved', 'waiting': 'Needs approval', 'changed': 'Approve again'}[item._approval.state] }}</span>{% endif %}
+          {% if item._permit %}<span class="badge {{ 'badge-failed' if item._permit.level == 'danger' else 'badge-posting' }}">{{ {'missing': 'No permit', 'expired': 'Permit expired', 'expiring': 'Permit ends soon', 'no_expiry': 'No permit end date'}[item._permit.state] }}</span>{% endif %}
+          {% if item._schedule and item._schedule.state in ('missed', 'invalid') %}<span class="badge badge-failed">{{ 'Missed its time' if item._schedule.state == 'missed' else 'Bad time' }}</span>{% endif %}
+        </div></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

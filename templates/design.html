@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% set active = "queue" %}
+{% block title %}Design: {{ item._title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <a class="btn btn-sm" href="{{ url_for('queue_page', item=item.id) }}">{{ icon('chevron-left') }}Back to the queue</a>
+  <h1>Poster editor</h1>
+  <span class="badge">{{ item.type }}</span>
+  <p class="lead">{{ item._title }}</p>
+</div>
+
+<div class="design">
+  <div class="preview">
+    <figure style="margin:0">
+      {% if poster_filename %}
+      <img src="{{ url_for('poster_file', filename=poster_filename) }}" alt="Preview of the poster: {{ copy.headline or item._title }}" width="1080" height="1080">
+      <figcaption class="hint" style="margin-top:.5rem">This is exactly what will be posted.</figcaption>
+      {% else %}
+      <div class="empty-state" role="img" aria-label="No poster yet"><h2>No poster yet</h2><p>Write a headline below and choose Update poster.</p></div>
+      {% endif %}
+    </figure>
+  </div>
+
+  <form method="post" class="design-form" data-instant-form>
+    {{ csrf_input() }}
+
+    <section class="panel" aria-labelledby="look-heading">
+      <div class="row" style="justify-content:space-between">
+        <h2 id="look-heading">Look and feel</h2>
+        <a class="btn btn-sm" href="{{ url_for('styles_page', post=item.id) }}">{{ icon('layout') }}Browse all styles</a>
+      </div>
+      <p class="hint" style="margin:.35rem 0 .75rem">Changing layout, colour or font re-draws the poster straight away. You can switch this off in <a href="{{ url_for('settings_page') }}">Settings</a>.</p>
+      <div class="stack">
+        {% if can_choose_language %}
+        <fieldset>
+          <legend class="label">Poster language</legend>
+          <div class="pills" style="margin-top:.35rem">
+            {% for key, label in poster_languages.items() %}
+            <label class="pill"><input type="radio" name="poster_language" value="{{ key }}" data-instant{% if language_choice == key %} checked{% endif %}><span>{{ label }}</span></label>
+            {% endfor %}
+          </div>
+          {% if arabic_note %}<p class="hint" style="margin-top:.5rem" role="status">This poster is drawn in English for now: {{ arabic_note }} Add the Arabic headline below, then choose Update poster.</p>
+          {% elif language == 'ar' %}<p class="hint" style="margin-top:.5rem">Arabic posters use the Glass, Classic and Bold layouts, and Arial for the text.</p>{% endif %}
+        </fieldset>
+        {% endif %}
+        <fieldset>
+          <legend class="label">Layout</legend>
+          <div class="pills" style="margin-top:.35rem">
+            {% for key, label in layout_options.items() %}
+            <label class="pill"><input type="radio" name="template" value="{{ key }}" data-instant{% if style.template == key %} checked{% endif %}><span>{{ label.split(' (')[0] }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend class="label">Colour theme</legend>
+          <div class="pills" style="margin-top:.35rem">
+            {% for key, t in themes.items() %}
+            <label class="pill"><input type="radio" name="theme" value="{{ key }}" data-instant{% if style.theme == key %} checked{% endif %}><span><span class="swatch" style="background: rgb{{ t.accent }}"></span>{{ t.label.split(' (')[0] }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        {% if language == 'ar' %}
+        <input type="hidden" name="font" value="{{ style.font }}">
+        {% else %}
+        <fieldset>
+          <legend class="label">Font</legend>
+          <div class="pills" style="margin-top:.35rem">
+            {% for key, f in fonts.items() %}
+            <label class="pill"><input type="radio" name="font" value="{{ key }}" data-instant{% if style.font == key %} checked{% endif %}><span>{{ f.label.split(' (')[0] }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="text-heading">
+      <h2 id="text-heading">Text</h2>
+      <div class="stack" style="margin-top:.75rem">
+        <div class="field">
+          <label for="f-headline">Headline (on the poster)</label>
+          <input id="f-headline" type="text" name="headline" value="{{ copy.headline or '' }}" autocomplete="off">
+        </div>
+        {% if item.type != 'listing' %}
+        <div class="field">
+          <label for="f-body">Supporting line (on the poster)</label>
+          <input id="f-body" type="text" name="body" value="{{ copy.body or '' }}" autocomplete="off">
+        </div>
+        {% endif %}
+        {% if can_choose_language %}
+        <div class="field">
+          <label for="f-headline_ar">Headline in Arabic (on the Arabic poster)</label>
+          <input id="f-headline_ar" type="text" name="headline_ar" value="{{ copy.headline_ar or '' }}" dir="rtl" lang="ar" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-body_ar">Supporting line in Arabic (on the Arabic poster)</label>
+          <input id="f-body_ar" type="text" name="body_ar" value="{{ copy.body_ar or '' }}" dir="rtl" lang="ar" autocomplete="off">
+        </div>
+        {% endif %}
+        <div class="field">
+          <label for="f-caption">Facebook caption</label>
+          <textarea id="f-caption" name="caption" rows="5">{{ copy.caption or '' }}</textarea>
+        </div>
+        <div class="field">
+          <label for="f-caption_ar">Facebook caption in Arabic</label>
+          <textarea id="f-caption_ar" name="caption_ar" rows="4" dir="rtl" lang="ar">{{ copy.caption_ar or '' }}</textarea>
+        </div>
+        <div class="field">
+          <label for="f-hashtags">Hashtags</label>
+          <input id="f-hashtags" type="text" name="hashtags" value="{{ (copy.hashtags or [])|join(', ') }}" aria-describedby="f-hashtags-hint" autocomplete="off">
+          <span class="hint" id="f-hashtags-hint">Separate with commas. No # needed.</span>
+        </div>
+        <p class="counter" data-caption-total="f-caption f-caption_ar f-hashtags" data-max="2200" aria-live="off"></p>
+      </div>
+    </section>
+
+    <div class="sticky-actions" role="group" aria-label="Poster actions">
+      <button type="submit" class="btn btn-primary" name="action" value="update" data-update-button>{{ icon('refresh') }}Update poster</button>
+      <button type="submit" class="btn" name="action" value="regenerate_ai" data-confirm="Replace the headline, caption and hashtags with a new draft written by Claude? Your current text will be lost." data-confirm-label="Replace with AI draft">{{ icon('zap') }}Regenerate with AI</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

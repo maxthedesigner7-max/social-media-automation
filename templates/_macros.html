@@ -1,0 +1,42 @@
+{% macro icon(name) -%}
+<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro status_badge(item) -%}
+{% set glyph = {'pending': 'clock', 'draft': 'file', 'posted': 'check', 'posting': 'loader', 'failed': 'alert'}.get(item.status, 'info') -%}
+<span class="badge badge-{{ item.status }}">{{ icon(glyph) }}{{ item._status_label }}</span>
+{%- endmacro %}
+
+{% macro thumb(item) -%}
+{% if item._poster -%}
+<div class="thumb"><img src="{{ url_for('thumb_file', filename=item._poster) }}" alt="{{ item._alt }}" width="480" height="480" loading="lazy"></div>
+{%- else -%}
+<div class="thumb empty">{{ icon('film' if item.type == 'video' else 'image') }}<span>{{ 'Video post' if item.type == 'video' else 'No poster yet' }}</span></div>
+{%- endif %}
+{%- endmacro %}
+
+{# The badge for a post's scheduled time (item._schedule, from schedule.flag). #}
+{% macro schedule_badge(item) -%}
+{% if item._schedule %}<span class="badge {{ {'waiting': 'badge-info', 'due': 'badge-posting'}.get(item._schedule.state, 'badge-failed') }}">{{ icon('calendar') }}{{ {'waiting': item._schedule.label, 'due': 'Due now', 'missed': 'Missed its time', 'invalid': 'Bad time'}[item._schedule.state] }}</span>{% endif %}
+{%- endmacro %}
+
+{# A one-button POST form for an action on a single post. `confirm` opens the confirmation dialog first. #}
+{% macro item_action(endpoint, item_id, label, glyph, kind='', confirm='', confirm_label='', next='') -%}
+<form method="post" action="{{ url_for(endpoint, item_id=item_id) }}" class="inline">
+  {{ csrf_input() }}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  <button type="submit" class="btn btn-sm {{ kind }}"{% if confirm %} data-confirm="{{ confirm }}" data-confirm-label="{{ confirm_label or label }}"{% endif %}>{{ icon(glyph) }}{{ label }}</button>
+</form>
+{%- endmacro %}
+
+{# A one-button POST form for a run-level action (no item). #}
+{% macro run_action(endpoint, label, glyph, kind='', confirm='', confirm_label='', next='') -%}
+<form method="post" action="{{ url_for(endpoint) }}" class="inline">
+  {{ csrf_input() }}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  <button type="submit" class="btn {{ kind }}"{% if confirm %} data-confirm="{{ confirm }}" data-confirm-label="{{ confirm_label or label }}"{% endif %}>{{ icon(glyph) }}{{ label }}</button>
+</form>
+{%- endmacro %}
+
+{# A post's engagement, from an analytics.posts() row: likes/comments/shares, or "Not measured yet". #}
+{% macro numbers(p) -%}
+{% if p.measured %}{{ p.likes }} like{{ '' if p.likes == 1 else 's' }} · {{ p.comments }} comment{{ '' if p.comments == 1 else 's' }} · {{ p.shares }} share{{ '' if p.shares == 1 else 's' }}{% else %}<span class="muted">Not measured yet</span>{% endif %}
+{%- endmacro %}

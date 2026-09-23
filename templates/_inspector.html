@@ -1,0 +1,159 @@
+{% from "_macros.html" import icon, status_badge, thumb, item_action, schedule_badge, numbers %}
+{% set it = selected %}
+<aside class="inspector" aria-labelledby="inspector-heading">
+  {% if inspector_preview %}
+  <div class="notice notice-info">{{ icon('info') }}<div class="notice-body">Preview: this panel now shows performance, WhatsApp shares and lead outcomes for the selected post. <a href="{{ qurl(preview='') }}">Turn off preview</a></div></div>
+  {% endif %}
+  {% if it._poster %}
+  <img class="poster" src="{{ url_for('poster_file', filename=it._poster) }}" alt="{{ it._alt }}" width="1080" height="1080">
+  <a class="btn btn-sm" href="{{ url_for('poster_file', filename=it._poster) }}" download>{{ icon('download') }}Download poster</a>
+  {% elif it.type == 'video' and it._video_exists %}
+  <video class="poster" controls preload="metadata" src="{{ url_for('video_file', filename=it.video_path.split('/')[-1]) }}">Your browser can't play this video.</video>
+  {% else %}
+  {{ thumb(it) }}
+  {% endif %}
+
+  <div>
+    <h2 id="inspector-heading">{{ it._title }}</h2>
+    <div class="badges" style="margin-top:.5rem">
+      {{ status_badge(it) }}<span class="badge">{{ it._type_label }}</span>
+      {% if it._next_up %}<span class="badge badge-info">{{ icon('arrow-up') }}Next up</span>{% endif %}
+      {% if it.source == 'pms' %}<span class="badge badge-info">{{ icon('building') }}From the PMS</span>{% endif %}
+      {% if it.source == 'auto' %}<span class="badge badge-info">Auto-suggested</span>{% endif %}
+      {{ schedule_badge(it) }}
+    </div>
+  </div>
+
+  {% if it._schedule %}
+  <div class="notice notice-{{ 'error' if it._schedule.level == 'danger' else 'info' }}">{{ icon('calendar') }}<div class="notice-body">{{ it._schedule.message }}</div></div>
+  {% endif %}
+
+  {% if it._approval %}
+  <div class="notice notice-{{ 'success' if it._approval.state == 'approved' else 'info' }}">{{ icon('check-circle' if it._approval.state == 'approved' else 'clock') }}<div class="notice-body">{% if it._approval.state == 'approved' %}Approved{% if it._approval.ago %} {{ it._approval.ago }}{% endif %}. It will go out in its turn with exactly this text and poster. Change anything and it needs approving again.{% else %}{{ it._approval.message }} It won't be posted until you approve it. Check the poster and text, then choose Approve.{% endif %}</div></div>
+  {% endif %}
+  {% if it._permit %}
+  <div class="notice notice-{{ 'error' if it._permit.level == 'danger' else 'info' }}">{{ icon('alert') }}<div class="notice-body">{{ it._permit.message }}{% if it._permit.blocked and it.status == 'pending' %} It won't be posted until it has a valid ad permit.{% elif it._permit.blocked %} It can't be posted until it has a valid ad permit.{% endif %} Add or fix it under Edit details.</div></div>
+  {% endif %}
+  {% if it.status == 'failed' %}
+  <div class="notice notice-error"><div class="notice-body">Failed {{ it.attempts or max_attempts }} times, so it was parked and can't hold up the queue.{% if it.last_error %}
+Last error: {{ it.last_error }}{% endif %}
+Fix the cause, then set it back to pending.</div></div>
+  {% elif it.status == 'posting' %}
+  <div class="notice notice-error"><div class="notice-body">{% if it._stuck %}Stuck since {{ it.claimed_at }}. Check the Facebook Page: if the post is there, set this to posted; if not, set it back to pending.{% else %}Posting right now.{% endif %}</div></div>
+  {% elif it.status == 'pending' and it.last_error %}
+  <div class="notice notice-info"><div class="notice-body">Attempt {{ it.attempts or 1 }} of {{ max_attempts }} failed: {{ it.last_error }}
+It will be retried after the other pending posts.</div></div>
+  {% elif it.status == 'draft' and it.note %}
+  <div class="notice notice-info"><div class="notice-body">{{ it.note }}</div></div>
+  {% elif it.status == 'draft' and it.type in ['listing', 'promotion'] %}
+  <div class="notice notice-info"><div class="notice-body">Draft: it won't post until you set it to pending. Check every fact first.</div></div>
+  {% endif %}
+  {% if it.ig_error %}<div class="notice notice-info"><div class="notice-body">Posted to Facebook, but Instagram was skipped: {{ it.ig_error }}</div></div>{% endif %}
+
+  {% if it._caption %}
+  <div>
+    <div class="row" style="justify-content:space-between;margin-bottom:.35rem">
+      <span class="section-label">Saved caption</span>
+      <button type="button" class="btn btn-sm" data-copy="caption-text">{{ icon('copy') }}Copy</button>
+    </div>
+    <div class="caption-box" id="caption-text" tabindex="0" role="region" aria-label="Saved caption text">{{ it._caption }}</div>
+    <p class="sr-only" role="status" data-copy-status></p>
+  </div>
+  {% endif %}
+
+  {% if inspector_preview and performance %}
+  <div>
+    <span class="section-label">Performance</span>
+    <p style="margin-top:.35rem">{% if performance.measured %}<strong>{{ performance.engagement }}</strong> total · {% endif %}{{ numbers(performance) }}</p>
+  </div>
+  {% endif %}
+
+  {% if inspector_preview and wa_shares %}
+  <div>
+    <span class="section-label">Shared on WhatsApp</span>
+    <ol class="timeline" style="margin-top:.35rem">
+      {% for g in wa_shares %}
+      <li><span class="badge">{{ 'Auto' if g.via == 'auto' else 'By hand' }}</span><span class="tl-text">{{ g.name }}</span><span class="muted tl-when">{{ g._ago }}</span></li>
+      {% endfor %}
+    </ol>
+  </div>
+  {% endif %}
+
+  <div class="actions" role="group" aria-label="Actions for this post">
+    {% if it.type != 'video' %}<a class="btn btn-sm" href="{{ url_for('queue_design', item_id=it.id) }}">{{ icon('sliders') }}Design</a>{% endif %}
+    {% if it._poster and it._caption %}<a class="btn btn-sm" href="{{ url_for('whatsapp_send', item_id=it.id) }}">{{ icon('message') }}WhatsApp</a>{% endif %}
+    {% if post_leads and post_leads.total %}<a class="btn btn-sm" href="{{ url_for('leads_page', post=it.id) }}">{{ icon('users') }}{{ post_leads.total }} lead{{ '' if post_leads.total == 1 else 's' }}{% if inspector_preview and post_leads.won %} · {{ post_leads.won }} won{% endif %}</a>{% endif %}
+    {% if it.status == 'posted' %}<a class="btn btn-sm" href="{{ url_for('lead_new', post=it.id) }}">{{ icon('plus') }}Log a lead</a>{% endif %}
+    {% if it.status == 'pending' %}
+      {% if it._approval %}{% if it._approval.state == 'approved' %}{{ item_action('queue_revoke', it.id, 'Take back approval', 'undo') }}{% else %}{{ item_action('queue_approve', it.id, 'Approve', 'check', 'btn-primary') }}{% endif %}{% endif %}
+      {{ item_action('queue_preview', it.id, 'Preview', 'eye') }}
+      {% if not (it._permit and it._permit.blocked) %}{{ item_action('queue_post_now', it.id, 'Post now', 'send', 'btn-primary', 'Post "' ~ it._title ~ '" to Facebook and Instagram right now, out of turn?', 'Post now') }}{% endif %}
+      {% if not it._next_up %}{{ item_action('queue_move_to_front', it.id, 'Move to front', 'arrow-up') }}{% endif %}
+    {% endif %}
+    {% if it._schedule %}{{ item_action('queue_unschedule', it.id, 'Remove schedule', 'calendar') }}{% endif %}
+    {{ item_action('queue_duplicate', it.id, 'Duplicate', 'copy') }}
+    {{ item_action('queue_delete', it.id, 'Delete', 'trash', 'btn-danger', 'Delete "' ~ it._title ~ '"? This can\'t be undone.', 'Delete post') }}
+  </div>
+
+  <details class="more" open>
+    <summary>Edit details</summary>
+    <form method="post" action="{{ url_for('queue_edit', item_id=it.id) }}" enctype="multipart/form-data" class="stack" style="margin-top:.75rem">
+      {{ csrf_input() }}
+      {% if it.type in ['tip', 'awareness'] %}
+      <div class="field"><label for="e-topic">Topic</label><input id="e-topic" type="text" name="topic" value="{{ it.topic or '' }}" required autocomplete="off"></div>
+      {% elif it.type == 'listing' %}
+      <div class="field"><label for="e-title">Title</label><input id="e-title" type="text" name="title" value="{{ it.title or '' }}" required autocomplete="off"></div>
+      <div class="grid-2">
+        <div class="field"><label for="e-price">Price</label><input id="e-price" type="text" name="price" value="{{ it.price or '' }}" required autocomplete="off"></div>
+        <div class="field"><label for="e-location">Location</label><input id="e-location" type="text" name="location" value="{{ it.location or '' }}" required autocomplete="off"></div>
+        <div class="field"><label for="e-bedrooms">Bedrooms</label><input id="e-bedrooms" type="text" inputmode="numeric" maxlength="2" name="bedrooms" value="{{ it.bedrooms if it.bedrooms is not none else '' }}" autocomplete="off"></div>
+        <div class="field"><label for="e-bathrooms">Bathrooms</label><input id="e-bathrooms" type="text" inputmode="numeric" maxlength="2" name="bathrooms" value="{{ it.bathrooms if it.bathrooms is not none else '' }}" autocomplete="off"></div>
+      </div>
+      <div class="field"><label for="e-highlights">Highlights</label><input id="e-highlights" type="text" name="highlights" value="{{ (it.highlights or [])|join(', ') }}" aria-describedby="e-highlights-hint" autocomplete="off"><span class="hint" id="e-highlights-hint">Separate with commas.</span></div>
+      <div class="field">
+        <label for="e-photos">Photos{% if it._gallery|length > 1 %} ({{ it._gallery|length }} - posts as a carousel){% endif %}</label>
+        {% if it._photo_exists %}<img src="{{ url_for('photo_file', filename=it.photo.split('/')[-1]) }}" alt="Current cover photo" width="72" height="72" style="width:4.5rem;height:4.5rem;object-fit:cover;border-radius:10px">{% endif %}
+        {% if it._gallery %}<div class="row">{% for g in it._gallery %}<img src="{{ url_for('photo_file', filename=g.split('/')[-1]) }}" alt="Photo {{ loop.index }} of {{ it._gallery|length }}" width="72" height="72" style="width:4.5rem;height:4.5rem;object-fit:cover;border-radius:10px">{% endfor %}</div>{% endif %}
+        <input id="e-photos" type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="e-photos-hint">
+        <span class="hint" id="e-photos-hint">The first photo is the poster background; choosing new photos replaces the current set.</span>
+      </div>
+      {% elif it.type == 'promotion' %}
+      <div class="field"><label for="e-title">Title</label><input id="e-title" type="text" name="title" value="{{ it.title or '' }}" required autocomplete="off"></div>
+      <div class="field"><label for="e-details">Details</label><textarea id="e-details" name="details" aria-describedby="e-details-hint">{{ it.details or '' }}</textarea><span class="hint" id="e-details-hint">Only real, currently running offers.</span></div>
+      {% elif it.type == 'video' %}
+      <div class="field"><label for="e-title">Title</label><input id="e-title" type="text" name="title" value="{{ it.title or '' }}" required autocomplete="off"></div>
+      <div class="field"><label for="e-video">Video file ({{ 'uploaded' if it._video_exists else 'missing' }})</label><input id="e-video" type="file" name="video" accept="video/mp4,video/quicktime"></div>
+      {% endif %}
+      {% if it.type in ['listing', 'promotion'] %}
+      <div class="grid-2">
+        <div class="field"><label for="e-permit">Ad permit number</label><input id="e-permit" type="text" name="permit_number" value="{{ it.permit_number or '' }}" maxlength="40" autocomplete="off" aria-describedby="e-permit-hint"></div>
+        <div class="field"><label for="e-permit-expires">Permit valid until</label><input id="e-permit-expires" type="date" name="permit_expires" value="{{ it.permit_expires or '' }}"></div>
+      </div>
+      <span class="hint" id="e-permit-hint" style="margin-top:-.5rem">Property ads need an advertising permit. It is checked again when the post goes out, so an expired one is held back.</span>
+      {% endif %}
+      {% if it.status in ['draft', 'pending'] %}
+      <div class="field">
+        <label for="e-scheduled">Post at (UAE time, optional)</label>
+        <input id="e-scheduled" type="datetime-local" name="scheduled_for" value="{{ it._schedule.input if it._schedule else '' }}" aria-describedby="e-scheduled-hint">
+        <span class="hint" id="e-scheduled-hint">It won't go out before this time. Leave empty to post in the normal order. It goes out when the posting job next runs after this time.</span>
+      </div>
+      {% endif %}
+      <div class="field">
+        <label for="e-status">Status</label>
+        <select id="e-status" name="status" aria-describedby="e-status-hint">
+          {% for value in ['draft', 'pending', 'posted'] %}<option value="{{ value }}"{% if it.status == value %} selected{% endif %}>{{ value|capitalize }}</option>{% endfor %}
+          {% if it.status in ['posting', 'failed'] %}<option value="{{ it.status }}" selected>{{ it.status|capitalize }} (set by the system)</option>{% endif %}
+        </select>
+        <span class="hint" id="e-status-hint">Only pending posts are published.</span>
+      </div>
+      <button type="submit" class="btn btn-ink">{{ icon('check') }}Save changes</button>
+    </form>
+  </details>
+
+  <dl class="facts">
+    <dt>ID</dt><dd class="mono">{{ it.id }}</dd>
+    {% if it.posted_at %}<dt>Posted</dt><dd>{{ it.posted_at }}</dd>{% endif %}
+    {% if it.fb_post_id %}<dt>Facebook</dt><dd><a href="https://www.facebook.com/{{ it.fb_post_id }}" target="_blank" rel="noopener noreferrer">View post<span class="sr-only"> (opens in a new tab)</span> {{ icon('external') }}</a></dd>{% endif %}
+    {% if it.ig_post_id %}<dt>Instagram</dt><dd class="mono">{{ it.ig_post_id }}</dd>{% endif %}
+  </dl>
+</aside>

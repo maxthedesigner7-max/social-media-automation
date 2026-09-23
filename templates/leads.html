@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% set active = "leads" %}
+{% block title %}Leads{% endblock %}
+
+{% macro lead_card(l) %}
+<li class="lead-card{% if l._follow_state in ('overdue', 'today') %} is-due{% endif %}">
+  <h3><a class="lead-link" href="{{ url_for('lead_detail', lead_id=l.id) }}">{{ l.name }}</a></h3>
+  <p class="muted lead-meta">{{ l._interest_label }}{% if l.details %} &middot; {{ l.details|truncate(70) }}{% endif %}</p>
+  <div class="badges">
+    <span class="badge">{{ l._source_label }}</span>
+    {% if l._post_title %}<span class="badge badge-info">{{ icon('image') }}{{ l._post_title|truncate(26) }}</span>{% endif %}
+  </div>
+  {% if l._follow_text %}<p class="lead-follow {{ 'is-late' if l._follow_state in ('overdue', 'today') else '' }}">{{ icon('clock') }}{{ l._follow_text }}</p>{% endif %}
+  {% if l.phone %}<p class="mono lead-phone">{{ l.phone }}</p>{% endif %}
+  <div class="lead-actions">
+    {% if l._wa %}<a class="btn btn-sm" href="{{ l._wa }}" target="_blank" rel="noopener noreferrer">{{ icon('message') }}WhatsApp<span class="sr-only"> {{ l.name }} (opens in a new tab)</span></a>{% endif %}
+    {% if l._next_label %}
+    <form method="post" action="{{ url_for('lead_advance', lead_id=l.id) }}" class="inline">
+      {{ csrf_input() }}<input type="hidden" name="next" value="leads">
+      <button type="submit" class="btn btn-sm">{{ l._next_label }}{{ icon('chevron-right') }}<span class="sr-only"> move {{ l.name }} to {{ l._next_label }}</span></button>
+    </form>
+    {% endif %}
+  </div>
+</li>
+{% endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Leads</h1>
+  <p class="lead">Everyone who enquires, and where they are in the pipeline.</p>
+  <span class="spacer"></span>
+  <a class="btn" href="{{ url_for('leads_inbox') }}">{{ icon('message') }}Facebook inbox{% if inbox_new %} ({{ inbox_new }}){% endif %}</a>
+  <a class="btn" href="{{ url_for('leads_import') }}">{{ icon('file') }}Import</a>
+  <a class="btn" href="{{ url_for('leads_export') }}" download>{{ icon('download') }}Export CSV</a>
+  <a class="btn btn-ink" href="{{ url_for('lead_new') }}">{{ icon('plus') }}New lead</a>
+</div>
+
+{% if inbox_new %}
+<div class="notice notice-info" role="status" style="margin-bottom:1.25rem">{{ icon('message') }}<div class="notice-body"><strong>{{ inbox_new }} new from Facebook</strong> (comments, messages or lead forms) {{ 'is' if inbox_new == 1 else 'are' }} waiting for you to look at. <a href="{{ url_for('leads_inbox') }}">Open the Facebook inbox</a>.</div></div>
+{% endif %}
+
+{% if total_leads %}
+<section class="kpis" style="margin-top:0;margin-bottom:1.25rem" aria-label="Key numbers">
+  <a class="kpi" href="{{ url_for('leads_page', filter='attention') }}">
+    <span class="kpi-label">{{ icon('alert') }}To handle</span>
+    <span class="kpi-main"><span class="kpi-value">{{ stats.attention }}</span></span>
+    <span class="kpi-foot"><span class="kpi-hint">new leads and follow-ups due</span></span>
+  </a>
+  <a class="kpi" href="{{ url_for('leads_page', stage='new') }}">
+    <span class="kpi-label">{{ icon('zap') }}New, unanswered</span>
+    <span class="kpi-main"><span class="kpi-value">{{ stats.new }}</span></span>
+    <span class="kpi-foot"><span class="kpi-hint">nobody has replied yet</span></span>
+  </a>
+  <a class="kpi" href="{{ url_for('leads_page', filter='due') }}">
+    <span class="kpi-label">{{ icon('clock') }}Follow-ups due</span>
+    <span class="kpi-main"><span class="kpi-value">{{ stats.due }}</span></span>
+    <span class="kpi-foot"><span class="kpi-hint">today or earlier</span></span>
+  </a>
+  <a class="kpi" href="{{ url_for('leads_page', filter='won') }}">
+    <span class="kpi-label">{{ icon('check') }}Win rate</span>
+    <span class="kpi-main"><span class="kpi-value">{{ (win_rate ~ '%') if win_rate is not none else '–' }}</span></span>
+    <span class="kpi-foot"><span class="kpi-hint">{% if win_rate is not none %}{{ stats.won }} won, {{ stats.lost }} lost{% else %}No closed leads yet{% endif %}</span></span>
+  </a>
+  <span class="kpi">
+    <span class="kpi-label">{{ icon('message') }}Speed to first contact</span>
+    <span class="kpi-main"><span class="kpi-value">{{ speed_text }}</span></span>
+    <span class="kpi-foot"><span class="kpi-hint">{% if speed_contacted %}{{ speed_contacted }} contacted{% if speed_waiting %}, {{ speed_waiting }} still waiting{% endif %}{% else %}No contacts logged yet{% endif %}</span></span>
+  </span>
+  <span class="kpi">
+    <span class="kpi-label">{{ icon('check-circle') }}Time to close</span>
+    <span class="kpi-main"><span class="kpi-value">{{ closing_text }}</span></span>
+    <span class="kpi-foot"><span class="kpi-hint">{% if closing_won or closing_lost %}{{ closing_won }} won, {{ closing_lost }} lost{% else %}No leads closed yet{% endif %}</span></span>
+  </span>
+</section>
+
+<nav class="segs" aria-label="Lead views" style="margin-bottom:1rem;display:inline-flex">
+  <a href="{{ url_for('leads_page') }}"{% if view == 'board' %} aria-current="true"{% endif %}>Board</a>
+  <a href="{{ url_for('leads_page', view='list') }}"{% if view == 'list' and not filtered %} aria-current="true"{% endif %}>All leads<span>{{ total_leads }}</span></a>
+  <a href="{{ url_for('leads_page', filter='attention') }}"{% if kind == 'attention' %} aria-current="true"{% endif %}>To handle<span>{{ stats.attention }}</span></a>
+</nav>
+
+<form class="filters" method="get" action="{{ url_for('leads_page') }}" role="search" aria-label="Search leads">
+  <div class="field grow">
+    <label for="lead-q">Search</label>
+    <input id="lead-q" type="search" name="q" value="{{ q }}" placeholder="Name, phone, email or what they want" autocomplete="off">
+  </div>
+  <div class="field">
+    <label for="lead-source-filter">Source</label>
+    <select id="lead-source-filter" name="source">
+      <option value="">All sources</option>
+      {% for key, label in lead_meta.sources.items() %}<option value="{{ key }}"{% if source == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="lead-stage-filter">Stage</label>
+    <select id="lead-stage-filter" name="stage">
+      <option value="">All stages</option>
+      {% for key, label in lead_meta.stages.items() %}<option value="{{ key }}"{% if stage == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  {% if post %}<input type="hidden" name="post" value="{{ post }}">{% endif %}
+  <button class="btn btn-ink" type="submit">{{ icon('search') }}Apply</button>
+  {% if filtered %}<a class="btn" href="{{ url_for('leads_page', view='list') }}">Clear filters</a>{% endif %}
+</form>
+{% if post %}<p class="result-line">Showing leads from the post <strong>{{ post_title }}</strong>. <a href="{{ lurl(post=None) }}">Show all</a></p>{% endif %}
+
+{% if view == 'board' %}
+<div class="board" role="group" aria-label="Pipeline board">
+  {% for col in columns %}
+  <section class="board-col" aria-labelledby="col-{{ col.key }}">
+    <h2 id="col-{{ col.key }}">{{ col.label }} <span class="badge">{{ col.total }}</span></h2>
+    {% if col.cards %}
+    <ul class="board-list">
+      {% for l in col.cards %}{{ lead_card(l) }}{% endfor %}
+    </ul>
+    {% if col.total > col.cards|length %}<p class="hint"><a href="{{ url_for('leads_page', stage=col.key) }}">See all {{ col.total }} in the list</a></p>{% endif %}
+    {% else %}
+    <p class="hint">{{ 'Nobody waiting. New enquiries land here.' if col.key == 'new' else 'Nobody here.' }}</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<p class="result-line" role="status">Showing {{ rows|length }} of {{ total_shown }} lead{{ '' if total_shown == 1 else 's' }}{% if filtered %} matching your filters{% endif %}.</p>
+{% if rows %}
+<div class="table-wrap" tabindex="0" role="region" aria-label="Leads table (scrolls sideways on small screens)">
+  <table>
+    <caption class="sr-only">Leads, follow-ups that are due first, then the newest</caption>
+    <thead>
+      <tr>
+        <th scope="col">Lead</th>
+        <th scope="col">Stage</th>
+        <th scope="col">Wants</th>
+        <th scope="col">Source</th>
+        <th scope="col">Follow-up</th>
+        <th scope="col">Last in touch</th>
+        <th scope="col">Added</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for l in rows %}
+      <tr>
+        <td class="cap-cell"><a href="{{ url_for('lead_detail', lead_id=l.id) }}"><strong>{{ l.name }}</strong></a>{% if l.phone %}<br><span class="mono muted">{{ l.phone }}</span>{% endif %}</td>
+        <td><span class="badge {{ {'won': 'badge-posted', 'lost': 'badge-failed'}.get(l.stage, 'badge-pending') }}">{{ l._stage_label }}</span></td>
+        <td>{{ l._interest_label }}</td>
+        <td>{{ l._source_label }}{% if l._post_title %}<br><span class="muted">{{ l._post_title|truncate(34) }}</span>{% endif %}</td>
+        <td>{% if l._follow_text %}<span class="{{ 'lead-follow is-late' if l._follow_state in ('overdue', 'today') else 'muted' }}">{{ l._follow_text }}</span>{% else %}<span class="muted">None</span>{% endif %}</td>
+        <td>{{ l._last_contact or 'Not yet' }}</td>
+        <td>{{ l._added }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if pages > 1 %}
+<nav class="pager" aria-label="Pages of leads">
+  {% if page > 1 %}<a class="btn btn-sm" href="{{ lurl(page=page - 1) }}">{{ icon('chevron-left') }}Previous</a>{% endif %}
+  <span>Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="btn btn-sm" href="{{ lurl(page=page + 1) }}">Next{{ icon('chevron-right') }}</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<div class="empty-state">
+  {{ icon('search') }}
+  <h2>No leads match</h2>
+  <p>Try a different word, or clear the filters to see everyone.</p>
+  <a class="btn btn-ink" href="{{ url_for('leads_page', view='list') }}">Clear filters</a>
+</div>
+{% endif %}
+{% endif %}
+
+{% if sources or top_posts %}
+<div class="two-col">
+  <section class="panel" aria-labelledby="src-h">
+    <h2 id="src-h">Where leads come from</h2>
+    <ul class="bars">
+      {% for r in sources %}
+      <li class="bar-row">
+        <a href="{{ url_for('leads_page', source=r.key) }}">{{ r.label }}</a>
+        <span class="bar-track" aria-hidden="true"><span class="bar-fill" style="width:{{ r.pct }}%"></span></span>
+        <span class="bar-num">{{ r.total }}{% if r.won %} <span class="muted">({{ r.won }} won)</span>{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="panel" aria-labelledby="posts-h">
+    <h2 id="posts-h">Posts that bring leads</h2>
+    {% if top_posts %}
+    <ul class="bars">
+      {% for r in top_posts %}
+      <li class="post-row">
+        <a href="{{ url_for('leads_page', post=r.post_id) }}">{{ r.title|truncate(60) }}</a>
+        <span class="bar-num">{{ r.total }} lead{{ '' if r.total == 1 else 's' }}{% if r.won %} <span class="muted">({{ r.won }} won)</span>{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">When you log a lead you can say which post brought them. The posts that bring the most enquiries show up here, so you know what to make more of.</p>
+    {% endif %}
+  </section>
+</div>
+{% endif %}
+
+{% else %}
+<div class="empty-state">
+  {{ icon('users') }}
+  <h2>No leads yet</h2>
+  <p>A lead is anyone who enquires: a message on Facebook or WhatsApp, a call, a portal enquiry. Log them here to track who has been answered, who needs a follow-up, and which posts bring people in.</p>
+  <div class="row" style="justify-content:center">
+    <a class="btn btn-ink" href="{{ url_for('lead_new') }}">{{ icon('plus') }}Add your first lead</a>
+    <a class="btn" href="{{ url_for('leads_import') }}">{{ icon('file') }}Import a CSV</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

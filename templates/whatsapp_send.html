@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% set active = "whatsapp" %}
+{% block title %}Share on WhatsApp{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Share on WhatsApp</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="{{ url_for('whatsapp_page') }}#posters">{{ icon('chevron-left') }}All posters</a>
+  <p class="lead">{{ item._title }}</p>
+</div>
+
+{% if not ready %}
+<div class="notice notice-info">{{ icon('info') }}<div class="notice-body">{% if item.type == 'video' %}Videos can't be shared from here yet.{% else %}This post needs a saved poster and caption before it can be shared. Make its poster first, then come back.{% endif %}</div></div>
+<div class="row" style="margin-top:1rem">
+  <a class="btn btn-ink" href="{{ url_for('queue_page', item=item.id) }}">{{ icon('image') }}Open in queue</a>
+  {% if item.type != 'video' %}<a class="btn" href="{{ url_for('queue_design', item_id=item.id) }}">{{ icon('sliders') }}Design</a>{% endif %}
+</div>
+{% else %}
+{% if item._permit %}
+<div class="notice notice-{{ 'error' if item._permit.level == 'danger' else 'info' }}" style="margin-bottom:1rem">{{ icon('alert') }}<div class="notice-body">{{ item._permit.message }} Automatic sending skips ads without a valid permit; sharing by hand is your call.</div></div>
+{% endif %}
+<div class="wa-send">
+  <section class="panel wa-poster" aria-labelledby="wa-poster-h">
+    <h2 id="wa-poster-h">1. The poster</h2>
+    <img src="{{ url_for('poster_file', filename=item._poster) }}" alt="{{ item._alt }}" width="1080" height="1080">
+    <div class="actions">
+      <button type="button" class="btn btn-sm btn-ink" data-copy-image="{{ url_for('poster_file', filename=item._poster) }}">{{ icon('copy') }}Copy poster image</button>
+      <a class="btn btn-sm" href="{{ url_for('poster_file', filename=item._poster) }}" download>{{ icon('download') }}Download</a>
+    </div>
+    <p class="hint">Copy it, click into the WhatsApp chat and paste (Cmd or Ctrl + V). Or download it and attach it.</p>
+    <p class="copy-status" role="status" data-copy-status></p>
+  </section>
+
+  <div class="stack">
+    <section class="panel" aria-labelledby="wa-caption-h">
+      <h2 id="wa-caption-h">2. The caption</h2>
+      <p class="muted" style="margin-bottom:.75rem">Paste it under the poster. Each group gets the language you set for it.</p>
+      <div class="stack">
+        {% for key, text in captions.items() %}
+        <div class="field">
+          <div class="row" style="justify-content:space-between">
+            <label for="cap-{{ key }}">{{ languages[key] }} caption</label>
+            <button type="button" class="btn btn-sm" data-copy="cap-{{ key }}">{{ icon('copy') }}Copy<span class="sr-only"> {{ languages[key] }} caption</span></button>
+          </div>
+          <textarea id="cap-{{ key }}" readonly rows="{{ 9 if key == 'both' else 6 }}"{% if key == 'ar' %} dir="rtl" lang="ar"{% endif %}>{{ text }}</textarea>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="wa-groups-h">
+      <h2 id="wa-groups-h">3. Your groups</h2>
+      {% if groups %}
+      <p class="muted" style="margin-bottom:.75rem">Open each group, paste the poster and caption, press Send in WhatsApp, then tick it off here.</p>
+      <ul class="wa-groups">
+        {% for g in groups %}
+        <li class="wa-group{% if g._sent_at %} is-sent{% endif %}" id="g-{{ g.id }}">
+          <div class="row" style="justify-content:space-between">
+            <h3>{{ g.name }}</h3>
+            <div class="badges">
+              <span class="badge">{{ g._language }}</span>
+              {% if g._sent_at %}<span class="badge badge-posted">{{ icon('check') }}Sent {{ g._ago }}</span>{% else %}<span class="badge">Not sent yet</span>{% endif %}
+            </div>
+          </div>
+          {% if g.notes %}<p class="muted">{{ g.notes }}</p>{% endif %}
+          <div class="row">
+            {% if g.invite %}
+            <a class="btn btn-sm" href="{{ g.invite }}" target="_blank" rel="noopener noreferrer">{{ icon('external') }}Open group<span class="sr-only"> {{ g.name }} (opens in a new tab)</span></a>
+            {% else %}
+            <a class="btn btn-sm" href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer">{{ icon('external') }}Open WhatsApp Web<span class="sr-only"> (opens in a new tab)</span></a>
+            <span class="hint">No invite link saved. Search for "{{ g.name }}".</span>
+            {% endif %}
+            <form method="post" action="{{ url_for('whatsapp_mark_sent', item_id=item.id, group_id=g.id) }}" class="inline">
+              {{ csrf_input() }}
+              <input type="hidden" name="state" value="{{ 'unsent' if g._sent_at else 'sent' }}">
+              {% if g._sent_at %}<button type="submit" class="btn btn-sm">{{ icon('undo') }}Undo<span class="sr-only"> sent mark for {{ g.name }}</span></button>
+              {% else %}<button type="submit" class="btn btn-sm btn-primary">{{ icon('check') }}Mark as sent<span class="sr-only"> to {{ g.name }}</span></button>{% endif %}
+            </form>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty-state">
+        {{ icon('users') }}
+        <h3>No groups yet</h3>
+        <p>Add the groups you post to, and they'll be listed here.</p>
+        <a class="btn btn-ink" href="{{ url_for('whatsapp_page') }}#group-form">{{ icon('plus') }}Add a group</a>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

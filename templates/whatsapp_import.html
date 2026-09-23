@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% set active = "whatsapp" %}
+{% block title %}Choose WhatsApp groups{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Choose groups</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="{{ url_for('whatsapp_page') }}#groups">{{ icon('chevron-left') }}Back</a>
+  <p class="lead">Tick the groups that should get your posters automatically. Only groups the linked number belongs to are listed; individual chats are never used.</p>
+</div>
+
+{% if rows %}
+<form method="post" action="{{ url_for('whatsapp_import_save') }}">
+  {{ csrf_input() }}
+  <fieldset>
+    <legend class="sr-only">Groups for automatic sending</legend>
+    <ul class="wa-groups">
+      {% for g in rows %}
+      <li>
+        <label class="wa-pick" for="pick-{{ loop.index }}">
+          <input id="pick-{{ loop.index }}" type="checkbox" name="jid" value="{{ g.jid }}"{% if g.auto %} checked{% endif %}>
+          <span class="wa-pick-name">{{ g.name or 'Unnamed group' }}</span>
+          {% if g.size %}<span class="muted">{{ g.size }} members</span>{% endif %}
+          {% if g.known %}<span class="badge">In your list</span>{% endif %}
+        </label>
+      </li>
+      {% endfor %}
+    </ul>
+  </fieldset>
+  <div class="row" style="margin-top:1rem">
+    <button type="submit" class="btn btn-ink">{{ icon('check') }}Save</button>
+    <a class="btn" href="{{ url_for('whatsapp_page') }}#groups">Cancel</a>
+  </div>
+  <p class="hint" style="margin-top:.75rem">Automatic sending stays off until you switch it on. Unticking a group turns it off for that group; nothing changes in WhatsApp. Up to {{ max_groups }} groups can be kept.</p>
+</form>
+{% else %}
+<div class="empty-state">
+  {{ icon('users') }}
+  <h3>No groups found</h3>
+  <p>The linked number isn't in any WhatsApp groups yet. Join or create one in WhatsApp, then come back.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,17 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP"]
+ignore = ["UP017"]  # datetime.UTC alias is fine either way; keep timezone.utc for readability
+
+[tool.ruff.lint.per-file-ignores]
+"poster_designs.py" = ["E501"]  # dense drawing code with many coordinates
+"tests/*" = ["E501", "E701", "E702", "F403", "F405", "B011", "B017"]

@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, status_badge, thumb, run_action, schedule_badge %}
+{% set active = "queue" %}
+{% block title %}Queue{% endblock %}
+
+{% macro card(item) -%}
+<article class="card{% if selected and item.id == selected.id %} is-selected{% endif %}" data-item-id="{{ item.id }}">
+  <input type="checkbox" class="card-select" name="ids" value="{{ item.id }}" aria-label="Select {{ item._title }}">
+  <a class="card-link" href="{{ qurl(item=item.id) }}"{% if selected and item.id == selected.id %} aria-current="true"{% endif %}>
+    {{ thumb(item) }}
+    <h3>{{ item._title }}</h3>
+  </a>
+  <div class="badges">
+    {{ status_badge(item) }}<span class="badge">{{ item._type_label }}</span>
+    {% if item._next_up %}<span class="badge badge-info">{{ icon('arrow-up') }}Next up</span>{% endif %}
+    {% if item.source == 'pms' %}<span class="badge badge-info">{{ icon('building') }}PMS</span>{% endif %}
+    {{ schedule_badge(item) }}
+    {% if item._approval %}<span class="badge {{ 'badge-posted' if item._approval.state == 'approved' else 'badge-posting' }}">{{ icon('check' if item._approval.state == 'approved' else 'clock') }}{{ {'approved': 'Approved', 'waiting': 'Needs approval', 'changed': 'Approve again'}[item._approval.state] }}</span>{% endif %}
+    {% if item._permit %}<span class="badge {{ 'badge-failed' if item._permit.level == 'danger' else 'badge-posting' }}">{{ icon('alert') }}{{ {'missing': 'No permit', 'expired': 'Permit expired', 'expiring': 'Permit ends soon', 'no_expiry': 'No permit end date'}[item._permit.state] }}</span>{% endif %}
+  </div>
+</article>
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Queue</h1>
+  <nav class="segs" aria-label="Filter by status">
+    {% for key, label in status_tabs %}
+    <a href="{{ qurl(status=(key if key != 'all' else None), page=None) }}"{% if status == key %} aria-current="true"{% endif %}>{{ label }} <span>{{ counts[key] }}</span></a>
+    {% endfor %}
+  </nav>
+  <span class="spacer"></span>
+  <a class="btn" href="{{ url_for('schedule_page') }}">{{ icon('calendar') }}Schedule</a>
+  <button type="button" class="btn" data-open-dialog="add-dialog">{{ icon('plus') }}New post</button>
+  {{ run_action('run_live', 'Post next', 'send', 'btn-ink', 'This posts the next pending item to your live Facebook Page (and Instagram) right now.', 'Post live', 'queue') }}
+</div>
+
+{% include "_queue_strip.html" %}
+
+{% if schedule_missed %}
+<div class="notice notice-error" role="status" style="margin-bottom:1.25rem">{{ icon('calendar') }}<div class="notice-body"><strong>{{ schedule_missed }} scheduled post{{ ' missed its time' if schedule_missed == 1 else 's missed their time' }}</strong> and {{ 'was' if schedule_missed == 1 else 'were' }} not posted late. Set a new time or remove the schedule; <a href="{{ url_for('schedule_page') }}">open the schedule</a>.</div></div>
+{% endif %}
+
+{% if approval_waiting %}
+<div class="notice notice-info" role="status" style="margin-bottom:1.25rem">{{ icon('clock') }}<div class="notice-body"><strong>{{ approval_waiting }} pending post{{ ' is' if approval_waiting == 1 else 's are' }} waiting for your approval</strong> and will not go out until {{ 'it is' if approval_waiting == 1 else 'they are' }} approved. Open {{ 'it' if approval_waiting == 1 else 'each one' }}, look at the poster and text, then choose Approve; or select several and use Approve in the bar above the posters. {% if approval_only %}<a href="{{ qurl(approval=None) }}">Show all posts</a>{% else %}<a href="{{ qurl(approval='waiting', status=None, page=None) }}">Show {{ 'it' if approval_waiting == 1 else 'them' }}</a>{% endif %}</div></div>
+{% endif %}
+
+{% if permit_blocked %}
+<div class="notice notice-error" role="status" style="margin-bottom:1.25rem">{{ icon('alert') }}<div class="notice-body"><strong>{{ permit_blocked }} pending property ad{{ ' is' if permit_blocked == 1 else 's are' }} waiting for a valid ad permit</strong> and will be skipped until {{ 'it has' if permit_blocked == 1 else 'they have' }} one. Open {{ 'it' if permit_blocked == 1 else 'each one' }}, then add the permit number and expiry date under Edit details. {% if waiting_only %}<a href="{{ qurl(permit=None) }}">Show all posts</a>{% else %}<a href="{{ qurl(permit='blocked', status=None, page=None) }}">Show {{ 'it' if permit_blocked == 1 else 'them' }}</a>{% endif %}</div></div>
+{% endif %}
+
+{% if poster_work.total %}
+<section class="panel" aria-labelledby="gen-heading" style="margin-bottom:1.25rem">
+  <div class="row" style="justify-content:space-between;gap:1rem">
+    <div style="flex:1;min-width:16rem">
+      <h2 id="gen-heading">{{ poster_work.total }} pending post{{ ' needs' if poster_work.total == 1 else 's need' }} a poster</h2>
+      <p class="muted">Make them now so you can review them before they go out.{% if poster_work.needs_copy %} Each one asks Claude to write the headline and caption (about {{ poster_work.needs_copy }} request{{ '' if poster_work.needs_copy == 1 else 's' }} in all){% endif %} and what you see is exactly what will be posted. Up to {{ generate_batch }} at a time.</p>
+    </div>
+    <form method="post" action="{{ url_for('queue_generate_posters') }}" class="inline">
+      {{ csrf_input() }}<input type="hidden" name="next" value="queue">
+      <button type="submit" class="btn btn-primary" data-confirm="Ask Claude to write the copy and make posters for up to {{ generate_batch }} pending posts? This uses your Anthropic credit (one request per post) and can take a minute or two. Nothing is posted." data-confirm-label="Make posters">{{ icon('image') }}Make posters</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+{% if view == 'calendar' %}
+{% include "_queue_calendar.html" %}
+{% else %}
+<form class="filters" method="get" action="{{ url_for('queue_page') }}" role="search" aria-label="Search and sort posts">
+  {% if view != 'grid' %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
+  {% if status != 'all' %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <div class="field grow">
+    <label for="q">Search</label>
+    <input id="q" name="q" type="search" value="{{ q }}" placeholder="Title, topic or location" autocomplete="off" data-search>
+  </div>
+  <div class="field">
+    <label for="type">Type</label>
+    <select id="type" name="type">
+      <option value="">All types</option>
+      {% for key, label in type_labels.items() %}<option value="{{ key }}"{% if type_filter == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="sort">Sort by</label>
+    <select id="sort" name="sort">
+      {% for key, label in sorts %}<option value="{{ key }}"{% if sort == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-ink" type="submit">{{ icon('search') }}Apply</button>
+  {% if filtered %}<a class="btn" href="{{ url_for('queue_page') }}">Clear filters</a>{% endif %}
+</form>
+<p class="result-line" role="status">Showing {{ cards|length }} of {{ total_shown }} post{{ '' if total_shown == 1 else 's' }}{% if filtered %} matching your filters{% endif %}.<span class="kbd-hint"> Press <kbd>/</kbd> to search, <kbd>n</kbd> for a new post.</span></p>
+
+<div class="queue-layout">
+  <section aria-labelledby="posts-heading">
+    <h2 id="posts-heading" class="sr-only">Posts</h2>
+    {% if cards %}
+    <form method="post" action="{{ url_for('queue_bulk') }}" data-bulk>
+      {{ csrf_input() }}
+      <input type="hidden" name="back" value="{{ request.query_string.decode() }}">
+      <div class="bulkbar" role="toolbar" aria-label="Actions for the selected posts" data-bulk-bar data-empty="true">
+        <strong data-bulk-count>Select posts to change several at once</strong>
+        <button type="button" class="btn btn-sm" data-select-all>Select all or none</button>
+        {% if approval_mode != 'off' %}<button type="submit" class="btn btn-sm" name="action" value="approve">{{ icon('check') }}Approve</button>
+        <button type="submit" class="btn btn-sm" name="action" value="revoke">Take back approval</button>{% endif %}
+        <button type="submit" class="btn btn-sm" name="action" value="pending">Set to pending</button>
+        <button type="submit" class="btn btn-sm" name="action" value="draft">Set to draft</button>
+        <button type="submit" class="btn btn-sm" name="action" value="delete" data-confirm="Delete the selected posts? This can't be undone." data-confirm-label="Delete posts">{{ icon('trash') }}Delete</button>
+      </div>
+      <p class="sr-only" role="status" data-bulk-live></p>
+      {% if view == 'list' %}
+      {% include "_queue_list.html" %}
+      {% else %}
+      <ul class="grid">
+        {% for item in cards %}<li>{{ card(item) }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </form>
+    {% if pages > 1 %}
+    <nav class="pager" aria-label="Pages of posts">
+      {% if page > 1 %}<a class="btn btn-sm" href="{{ qurl(page=page - 1) }}">{{ icon('chevron-left') }}Previous</a>{% endif %}
+      <span>Page {{ page }} of {{ pages }}</span>
+      {% if page < pages %}<a class="btn btn-sm" href="{{ qurl(page=page + 1) }}">Next{{ icon('chevron-right') }}</a>{% endif %}
+    </nav>
+    {% endif %}
+    {% elif filtered %}
+    <div class="empty-state">
+      {{ icon('search') }}
+      <h2>No posts match</h2>
+      <p>Try a different word, or clear the filters to see everything.</p>
+      <a class="btn btn-ink" href="{{ url_for('queue_page') }}">Clear filters</a>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      {{ icon('image') }}
+      <h2>Start your first post</h2>
+      <p>Add a tip, a listing, a promotion or a video. Posts marked pending go out in order.</p>
+      <button type="button" class="btn btn-ink" data-open-dialog="add-dialog">{{ icon('plus') }}New post</button>
+    </div>
+    {% endif %}
+  </section>
+
+  {% if selected %}{% include "_inspector.html" %}{% endif %}
+</div>
+
+{% endif %}
+
+{% include "_add_dialog.html" %}
+{% endblock %}

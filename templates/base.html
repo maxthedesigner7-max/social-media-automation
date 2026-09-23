@@ -1,0 +1,88 @@
+{% from "_macros.html" import icon %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{% block title %}Overview{% endblock %} · {{ brand }}</title>
+<link rel="icon" href="{{ url_for('static_logo') }}">
+<link rel="stylesheet" href="{{ asset('css/studio.css') }}">
+<script src="{{ asset('js/theme.js') }}"></script>
+<script src="{{ asset('js/app.js') }}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+{% include "_sprite.html" %}
+<header class="topbar">
+  <a class="brand" href="{{ url_for('index') }}" aria-label="{{ brand }} - dashboard home">
+    <img src="{{ url_for('static_logo') }}" alt="" height="36">
+    <span class="brand-text"><strong>{{ brand.replace(' LLC', '') }}</strong><small>Social automation</small></span>
+  </a>
+  <form class="topsearch" method="get" action="{{ url_for('queue_page') }}" role="search" aria-label="Search posts">
+    <label for="top-q" class="sr-only">Search posts</label>
+    <span class="search-wrap">{{ icon('search') }}<input id="top-q" type="search" name="q" placeholder="Search posts" autocomplete="off" data-header-search></span>
+  </form>
+  <span class="spacer"></span>
+  <ul class="conn" aria-label="Connections">
+    <li><span class="chip {{ 'chip-ok' if status_shell.anthropic else 'chip-warn' }}">{{ icon('check' if status_shell.anthropic else 'alert') }}Claude<span class="sr-only">: {{ 'connected' if status_shell.anthropic else 'not set up' }}</span></span></li>
+    <li><span class="chip {{ 'chip-ok' if status_shell.facebook else 'chip-warn' }}">{{ icon('check' if status_shell.facebook else 'alert') }}Facebook<span class="sr-only">: {{ 'connected' if status_shell.facebook else 'not set up' }}</span></span></li>
+  </ul>
+  {% if attention_count %}<a class="chip chip-danger" href="{{ url_for('queue_page', status='failed') }}">{{ icon('alert') }}{{ attention_count }} need{{ 's' if attention_count == 1 else '' }} attention</a>{% endif %}
+  <a class="btn btn-sm btn-ink" href="{{ url_for('queue_page', new=1) }}">{{ icon('plus') }}New post</a>
+  <button type="button" class="icon-btn" data-toggle-theme aria-label="Switch to dark theme"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg></button>
+  {% if signed_in %}<form method="post" action="{{ url_for('logout') }}" class="inline">{{ csrf_input() }}<button type="submit" class="icon-btn" aria-label="Sign out">{{ icon('log-out') }}</button></form>{% endif %}
+</header>
+
+<div class="app">
+  <nav class="rail" aria-label="Main">
+    <div class="rail-group">
+      <p class="rail-label">Workspace</p>
+      <ul>
+        {% for key, label, endpoint, glyph in [("overview", "Overview", "index", "home"), ("queue", "Queue", "queue_page", "image"), ("leads", "Leads", "leads_page", "users"), ("styles", "Styles", "styles_page", "layout"), ("whatsapp", "WhatsApp", "whatsapp_page", "message"), ("history", "History", "history_page", "bar-chart")] %}
+        <li><a class="nav" href="{{ url_for(endpoint) }}" title="{{ label }}"{% if active == key %} aria-current="page"{% endif %}>{{ icon(glyph) }}<span>{{ label }}</span>{% if key == "queue" and pending_count %}<span class="count">{{ pending_count }}<span class="sr-only"> pending</span></span>{% elif key == "leads" and (lead_stats.attention + inbox_new) %}<span class="count">{{ lead_stats.attention + inbox_new }}<span class="sr-only"> to handle</span></span>{% endif %}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="rail-group">
+      <p class="rail-label">System</p>
+      <ul>
+        <li><a class="nav" href="{{ url_for('settings_page') }}" title="Settings"{% if active == "settings" %} aria-current="page"{% endif %}>{{ icon("settings") }}<span>Settings</span></a></li>
+      </ul>
+    </div>
+  </nav>
+  <main id="main" class="page" tabindex="-1">
+    {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}
+    <div class="notices">
+      {% for category, message in messages %}
+      <div class="notice notice-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}" tabindex="-1" data-notice>
+        {{ icon('alert' if category == 'error' else 'check-circle') }}
+        <div class="notice-body">{{ message }}</div>
+        <button type="button" class="icon-btn" data-dismiss aria-label="Dismiss this message">{{ icon('x') }}</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}{% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<footer class="footer">
+  <span class="footer-brand"><img src="{{ url_for('static_logo') }}" alt="" height="20"><span>&copy; {{ year }} {{ brand }}</span></span>
+  <span class="footer-status">
+    {% if shell_last_run %}{{ icon('check' if shell_last_run.status == 'success' else 'alert') }}Last live run {{ shell_last_run.relative }}: {{ 'OK' if shell_last_run.status == 'success' else 'failed' }}{% else %}No live run yet{% endif %}
+    <span class="footer-note">&middot; Runs on your own computer</span>
+  </span>
+</footer>
+
+<dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+  <form method="dialog" class="dlg-body">
+    <h2 id="confirm-title" style="font-size:1.25rem;font-weight:700">Are you sure?</h2>
+    <p id="confirm-message"></p>
+    <div class="dlg-foot">
+      <button type="submit" class="btn" value="cancel" autofocus>Cancel</button>
+      <button type="submit" class="btn btn-primary" id="confirm-ok" value="ok">Confirm</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

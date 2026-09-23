@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% set active = "styles" %}
+{% block title %}Poster styles{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Poster styles</h1>
+  <p class="lead">
+    {% if item %}Pick a look for <strong>{{ item.title or item.topic or item.id }}</strong>. Each preview uses sample text; your own words are drawn in when you apply it.
+    {% else %}Every layout, colour theme and font. To use one, open a post's poster editor and choose it, or come here from the editor.{% endif %}
+  </p>
+</div>
+
+<div class="panel" style="margin-bottom:1.25rem">
+  <form method="get" action="{{ url_for('styles_page') }}" class="stack">
+    {% if item %}<input type="hidden" name="post" value="{{ item.id }}">{% endif %}
+    <fieldset>
+      <legend class="label">Show layouts for</legend>
+      <div class="pills" style="margin-top:.35rem">
+        <label class="pill"><input type="radio" name="kind" value="text"{% if kind == 'text' %} checked{% endif %}{% if item %} disabled{% endif %}><span>Tips, awareness and promotions</span></label>
+        <label class="pill"><input type="radio" name="kind" value="listing"{% if kind == 'listing' %} checked{% endif %}{% if item %} disabled{% endif %}><span>Property listings</span></label>
+      </div>
+      {% if item %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
+    </fieldset>
+    <fieldset>
+      <legend class="label">Colour theme</legend>
+      <div class="pills" style="margin-top:.35rem">
+        {% for key, t in themes.items() %}
+        <label class="pill"><input type="radio" name="theme" value="{{ key }}"{% if theme == key %} checked{% endif %}><span><span class="swatch" style="background: rgb{{ t.accent }}"></span>{{ t.label.split(' (')[0] }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend class="label">Font</legend>
+      <div class="pills" style="margin-top:.35rem">
+        {% for key, f in fonts.items() %}
+        <label class="pill"><input type="radio" name="font" value="{{ key }}"{% if font == key %} checked{% endif %}><span>{{ f.label.split(' (')[0] }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <div><button type="submit" class="btn btn-ink">{{ icon('refresh') }}Show these previews</button></div>
+  </form>
+</div>
+
+<p class="result-line" role="status">Showing {{ templates|length }} layout{{ '' if templates|length == 1 else 's' }}
+  for {{ 'listings' if kind == 'listing' else 'tips, awareness and promotions' }} in {{ themes[theme].label.split(' (')[0] }}
+  with {{ fonts[font].label.split(' (')[0] }} type. {{ themes|length }} themes &times; {{ fonts|length }} fonts to mix -
+  {{ themes|length * fonts|length }} looks for this layout alone.</p>
+
+<ul class="style-grid">
+  {% for key, label in templates.items() %}
+  {% set name = label.split(' (')[0] %}
+  {% set blurb = label.split(' (', 1)[1].rstrip(')') if ' (' in label else '' %}
+  <li class="style-card{% if current and current.template == key and current.theme == theme and current.font == font %} is-current{% endif %}">
+    <img src="{{ url_for('style_preview', kind=kind, template=key, theme=theme, font=font) }}" alt="{{ name }} layout in {{ themes[theme].label }} with {{ fonts[font].label.split(' (')[0] }} type" width="640" height="640" loading="lazy">
+    <div class="style-meta">
+      <h2>{{ name }}</h2>
+      <p class="muted">{{ blurb }}</p>
+      {% if current and current.template == key and current.theme == theme and current.font == font %}
+      <span class="badge badge-posted">{{ icon('check') }}In use on this post</span>
+      {% endif %}
+      {% if mode == 'rotate' and key in rotation_keys %}
+      <span class="badge badge-info">{{ icon('refresh') }}In the curated rotation</span>
+      {% elif mode == 'brand' and is_brand_combo and key == default_template %}
+      <span class="badge badge-info">{{ icon('info') }}The brand default</span>
+      {% endif %}
+    </div>
+    {% if item %}
+    <form method="post" action="{{ url_for('queue_set_style', item_id=item.id) }}" class="inline">
+      {{ csrf_input() }}
+      <input type="hidden" name="template" value="{{ key }}"><input type="hidden" name="theme" value="{{ theme }}"><input type="hidden" name="font" value="{{ font }}">
+      <button type="submit" class="btn btn-sm btn-primary">{{ icon('check') }}Use for this post<span class="sr-only">: {{ name }}, {{ themes[theme].label }}, {{ fonts[font].label.split(' (')[0] }}</span></button>
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+
+<p class="hint" style="margin-top:1.25rem">
+  Sample pictures in listing previews are illustrations, never used for real posts. Posts without a saved style get a look picked automatically from a curated set - change that in <a href="{{ url_for('settings_page') }}#poster-styles">Settings</a>.
+</p>
+{% endblock %}

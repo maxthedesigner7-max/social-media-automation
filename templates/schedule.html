@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, run_action, schedule_badge %}
+{% set active = "queue" %}
+{% block title %}Schedule{% endblock %}
+
+{% macro who(p) -%}
+<div class="sched-main">
+  <a href="{{ url_for('queue_page', item=p.id) }}">{{ p._title }}</a>
+  <div class="badges">
+    <span class="badge">{{ p._type_label }}</span>
+    {% if p.status == 'draft' %}<span class="badge badge-posting">Draft: won't post yet</span>{% endif %}
+    {% if p._approval and p._approval.state != 'approved' %}<span class="badge badge-posting">{{ icon('clock') }}{{ {'waiting': 'Needs approval', 'changed': 'Approve again'}[p._approval.state] }}</span>{% endif %}
+    {% if p._permit and p._permit.blocked %}<span class="badge badge-failed">{{ icon('alert') }}No valid permit</span>{% endif %}
+  </div>
+</div>
+{%- endmacro %}
+
+{# Repeated on every row, so each button names its post for a screen reader (the visible word stays first). #}
+{% macro change_link(p) -%}
+<a class="btn btn-sm" href="{{ url_for('queue_page', item=p.id) }}" aria-label="Change the time of {{ p._title }}">Change</a>
+{%- endmacro %}
+
+{% macro remove_button(p, text) -%}
+<form method="post" action="{{ url_for('queue_unschedule', item_id=p.id) }}" class="inline">
+  {{ csrf_input() }}<input type="hidden" name="next" value="schedule">
+  <button type="submit" class="btn btn-sm" aria-label="{{ text }} for {{ p._title }}">{{ icon('x') }}{{ text }}</button>
+</form>
+{%- endmacro %}
+
+{% macro picture(p) -%}
+{% if p._poster %}<img class="thumb-sm" src="{{ url_for('thumb_file', filename=p._poster) }}" alt="" width="48" height="48" loading="lazy">{% else %}<span class="thumb-none" aria-hidden="true">{{ icon('film' if p.type == 'video' else 'image') }}</span>{% endif %}
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Schedule</h1>
+  <p class="lead">Pick the day and time each post goes out. All times are UAE time; it is {{ now_label }} now.</p>
+  <span class="spacer"></span>
+  <a class="btn" href="{{ url_for('queue_page') }}">{{ icon('image') }}Back to the queue</a>
+</div>
+
+<div class="notice notice-info" role="note" style="margin-bottom:1.25rem">{{ icon('info') }}<div class="notice-body">A scheduled post never goes out <em>before</em> its time; it goes out when the posting job next runs after it. For exact timing, run <code>run_cycle.py --scheduled-only</code> every 15 minutes (README, "Scheduling posts"). A post more than 24 hours late is held, not posted late.</div></div>
+
+{% if stale %}
+<section class="panel" aria-labelledby="stale-heading" style="margin-bottom:1.25rem">
+  <h2 id="stale-heading">Needs a decision</h2>
+  <p class="muted">These missed their time and were not posted late. Give each a new time, remove the schedule, or post it now.</p>
+  <ul class="sched-list" style="margin-top:.75rem">
+    {% for p in stale %}
+    <li class="sched-row is-late">
+      {{ picture(p) }}
+      {{ who(p) }}
+      <div class="sched-actions">
+        <span class="badge badge-failed">{{ icon('calendar') }}{{ 'Missed ' ~ p._schedule.label if p._schedule.state == 'missed' else 'Unreadable time' }}</span>
+        {{ change_link(p) }}
+        {{ remove_button(p, 'Remove schedule') }}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="panel" aria-labelledby="coming-heading" style="margin-bottom:1.25rem">
+  <div class="row" style="justify-content:space-between;gap:1rem">
+    <h2 id="coming-heading">Coming up</h2>
+    {% if days %}{{ run_action('schedule_clear_all', 'Remove all schedules', 'x', '', 'Remove the time from every scheduled post? They will go out in their normal turn again.', 'Remove schedules', 'schedule') }}{% endif %}
+  </div>
+  {% if days %}
+  {% for day in days %}
+  <section class="sched-day" aria-labelledby="day-{{ loop.index }}">
+    <h3 id="day-{{ loop.index }}">{{ day.label }}</h3>
+    <ul class="sched-list">
+      {% for p in day.posts %}
+      <li class="sched-row">
+        <span class="sched-time mono">{{ p._schedule.input[11:16] }}</span>
+        {{ picture(p) }}
+        {{ who(p) }}
+        <div class="sched-actions">
+          {% if p._schedule.state == 'due' %}{{ schedule_badge(p) }}{% endif %}
+          {{ change_link(p) }}
+          {{ remove_button(p, 'Remove') }}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+  {% else %}
+  <p class="muted" style="margin-top:.5rem">Nothing is scheduled yet. Tick posts below and choose when they go out, or set a time on a single post under Edit details in the queue.</p>
+  {% endif %}
+</section>
+
+<section class="panel" aria-labelledby="open-heading">
+  <h2 id="open-heading">Not scheduled ({{ unscheduled|length }})</h2>
+  {% if unscheduled %}
+  <p class="muted">These pending posts go out in queue order whenever the posting job runs. Tick the ones you want on the calendar, then choose when the first one goes out and how far apart the rest are.</p>
+  <form method="post" action="{{ url_for('schedule_spread') }}" class="stack" style="margin-top:.75rem">
+    {{ csrf_input() }}
+    <div class="row"><button type="button" class="btn btn-sm" data-check-all>Select all or none</button></div>
+    <ul class="sched-list">
+      {% for p in unscheduled %}
+      <li class="sched-row is-pick">
+        <input class="sched-pick" type="checkbox" name="ids" value="{{ p.id }}" aria-label="Select {{ p._title }}">
+        {{ picture(p) }}
+        {{ who(p) }}
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="grid-2">
+      <div class="field">
+        <label for="spread-start">First post goes out</label>
+        <input id="spread-start" type="datetime-local" name="start" value="{{ start }}" min="{{ earliest }}" required>
+      </div>
+      <div class="field">
+        <label for="spread-every">Then one post</label>
+        <select id="spread-every" name="every">
+          {% for days_apart, text in gaps %}<option value="{{ days_apart }}">{{ text }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <p class="hint">Each one goes out at the same time of day (UAE time), in the order listed above.{% if follows %} The first time suggested is the day after your last scheduled post ({{ follows }}).{% endif %}</p>
+    <div><button type="submit" class="btn btn-primary">{{ icon('calendar') }}Schedule the ticked posts</button></div>
+  </form>
+  {% else %}
+  <p class="muted" style="margin-top:.5rem">Every pending post has a time. New pending posts appear here until you schedule them.</p>
+  {% endif %}
+</section>
+{% endblock %}

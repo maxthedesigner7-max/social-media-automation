@@ -1,0 +1,319 @@
+/* Dashboard behaviour. Everything here is an enhancement: the pages work
+   (filters, forms, navigation) without it. No inline handlers anywhere, so
+   the Content-Security-Policy can forbid inline script. */
+(function () {
+  'use strict';
+
+  function $(selector, root) { return (root || document).querySelector(selector); }
+  function $$(selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); }
+  function prefs() { return window.spPrefs ? window.spPrefs.read() : {}; }
+
+  /* ---- keep your place: choosing a post reloads the page, so remember how far down the list you were ---- */
+  var SCROLL_KEY = 'sp_scroll';
+  document.addEventListener('click', function (event) {
+    var link = event.target.closest('a.card-link, a.row-link');
+    if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey) { return; }
+    try { sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ path: location.pathname, y: window.scrollY })); }
+    catch (e) { /* storage blocked: the page simply opens at the top */ }
+  });
+  try {
+    var saved = JSON.parse(sessionStorage.getItem(SCROLL_KEY) || 'null');
+    sessionStorage.removeItem(SCROLL_KEY);
+    if (saved && saved.path === location.pathname && saved.y > 0) { window.scrollTo(0, saved.y); }
+  } catch (e) { /* nothing saved */ }
+
+  /* ---- notices: read first, dismissible, never time out ---- */
+  var firstNotice = $('[data-notice]');
+  if (firstNotice) { firstNotice.focus(); }
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-dismiss]');
+    if (!button) { return; }
+    var notice = button.closest('[data-notice]');
+    if (notice) {
+      notice.remove();
+      var main = document.getElementById('main');
+      if (main) { main.focus(); }
+    }
+  });
+
+  /* ---- dialogs (native <dialog>: focus trap + Esc come for free) ---- */
+  document.addEventListener('click', function (event) {
+    var opener = event.target.closest('[data-open-dialog]');
+    if (opener) {
+      var dialog = document.getElementById(opener.getAttribute('data-open-dialog'));
+      if (dialog && dialog.showModal) { event.preventDefault(); dialog.showModal(); }
+      return;
+    }
+    var closer = event.target.closest('[data-close-dialog]');
+    if (closer) {
+      var owner = closer.closest('dialog');
+      if (owner) { owner.close(); }
+      return;
+    }
+    if (event.target.tagName === 'DIALOG') { event.target.close(); } /* click on the backdrop */
+  });
+  var autoOpen = $('dialog[data-open-on-load]');
+  if (autoOpen && autoOpen.showModal) { autoOpen.showModal(); }
+
+  /* ---- confirmation before consequential actions ---- */
+  var confirmDialog = document.getElementById('confirm-dialog');
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-confirm]');
+    if (!button || !confirmDialog || !confirmDialog.showModal) { return; }
+    event.preventDefault();
+    $('#confirm-message').textContent = button.getAttribute('data-confirm');
+    var ok = $('#confirm-ok');
+    ok.textContent = button.getAttribute('data-confirm-label') || 'Confirm';
+    confirmDialog._submitter = button;
+    confirmDialog.showModal();
+  });
+  if (confirmDialog) {
+    confirmDialog.addEventListener('close', function () {
+      var button = confirmDialog._submitter;
+      var accepted = confirmDialog.returnValue === 'ok';
+      confirmDialog.returnValue = '';
+      confirmDialog._submitter = null;
+      if (accepted && button) {
+        if (button.form) { button.form.requestSubmit(button); } else { button.click(); }
+      }
+    });
+  }
+
+  /* ---- add-post dialog: show only the fields that belong to the chosen type ---- */
+  var typeRadios = $$('input[name="type"][data-type-radio]');
+  function showType(type) {
+    $$('[data-type-group]').forEach(function (group) {
+      var on = group.getAttribute('data-type-group').split(' ').indexOf(type) !== -1;
+      group.hidden = !on;
+      $$('input, textarea, select', group).forEach(function (el) {
+        el.disabled = !on;
+        if (el.hasAttribute('data-required')) { el.required = on; }
+      });
+    });
+  }
+  typeRadios.forEach(function (radio) {
+    radio.addEventListener('change', function () { showType(radio.value); });
+  });
+  var chosen = typeRadios.filter(function (r) { return r.checked; })[0];
+  if (chosen) { showType(chosen.value); }
+
+  /* ---- bulk selection ---- */
+  var bulkBar = $('[data-bulk-bar]');
+  if (bulkBar) {
+    var boxes = $$('.card-select');
+    var countEl = $('[data-bulk-count]');
+    var live = $('[data-bulk-live]');
+    var update = function () {
+      var n = boxes.filter(function (b) { return b.checked; }).length;
+      bulkBar.setAttribute('data-empty', n ? 'false' : 'true');
+      countEl.textContent = n ? n + ' selected' : 'Select posts to change several at once';
+      if (live) { live.textContent = n ? n + ' selected' : ''; }
+    };
+    boxes.forEach(function (b) { b.addEventListener('change', update); });
+    var all = $('[data-select-all]');
+    if (all) {
+      all.addEventListener('click', function () {
+        var everyChecked = boxes.every(function (b) { return b.checked; });
+        boxes.forEach(function (b) { b.checked = !everyChecked; });
+        update();
+      });
+    }
+    update();
+  }
+
+  /* ---- schedule page: select all / none in the list ---- */
+  $$('[data-check-all]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var boxes = $$('input[type="checkbox"][name="ids"]', button.closest('form'));
+      var everyChecked = boxes.every(function (b) { return b.checked; });
+      boxes.forEach(function (b) { b.checked = !everyChecked; });
+    });
+  });
+
+  /* ---- character counters (Instagram allows 2,200) ---- */
+  function textOf(id) { var el = document.getElementById(id); return el ? el.value : ''; }
+  $$('[data-counter-for]').forEach(function (counter) {
+    var field = document.getElementById(counter.getAttribute('data-counter-for'));
+    var max = parseInt(counter.getAttribute('data-max'), 10);
+    if (!field) { return; }
+    var refresh = function () {
+      var n = field.value.length;
+      counter.textContent = n.toLocaleString() + ' / ' + max.toLocaleString() + (n > max ? ' - over the limit' : '');
+      counter.setAttribute('data-over', n > max ? 'true' : 'false');
+    };
+    field.addEventListener('input', refresh);
+    refresh();
+  });
+  var total = $('[data-caption-total]');
+  if (total) {
+    var ids = total.getAttribute('data-caption-total').split(' ');
+    var max = parseInt(total.getAttribute('data-max'), 10);
+    var refreshTotal = function () {
+      var tags = textOf(ids[2]).split(',').map(function (t) { return t.trim().replace(/^#/, ''); })
+        .filter(Boolean).map(function (t) { return '#' + t; }).join(' ');
+      var text = [textOf(ids[0]), textOf(ids[1]), tags].filter(Boolean).join('\n\n');
+      total.textContent = 'Full post text: ' + text.length.toLocaleString() + ' / ' + max.toLocaleString() +
+        ' characters' + (text.length > max ? ' - Instagram will shorten it (Facebook keeps all of it)' : '');
+      total.setAttribute('data-over', text.length > max ? 'true' : 'false');
+    };
+    ids.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) { el.addEventListener('input', refreshTotal); }
+    });
+    refreshTotal();
+  }
+
+  /* ---- copy to clipboard ---- */
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-copy]');
+    if (!button) { return; }
+    var source = document.getElementById(button.getAttribute('data-copy'));
+    var status = $('[data-copy-status]');
+    if (!source || !navigator.clipboard) { return; }
+    var text = source.value !== undefined && source.tagName !== 'DIV' ? source.value : source.textContent;
+    navigator.clipboard.writeText(text).then(
+      function () { if (status) { status.textContent = 'Copied to clipboard'; } },
+      function () { if (status) { status.textContent = 'Could not copy'; } }
+    );
+  });
+
+  /* ---- copy a poster as an image, to paste straight into a WhatsApp chat ---- */
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-copy-image]');
+    if (!button) { return; }
+    var status = $('[data-copy-status]');
+    var say = function (text) { if (status) { status.textContent = text; } };
+    if (!navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem === 'undefined') {
+      say('This browser cannot copy images. Use Download instead.');
+      return;
+    }
+    fetch(button.getAttribute('data-copy-image'), { credentials: 'same-origin' })
+      .then(function (response) {
+        if (!response.ok) { throw new Error('poster not found'); }
+        return response.blob();
+      })
+      .then(function (blob) { return navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); })
+      .then(
+        function () { say('Poster copied. Paste it into WhatsApp with Cmd or Ctrl + V.'); },
+        function () { say('Could not copy the image. Use Download instead.'); }
+      );
+  });
+
+  /* ---- WhatsApp link: keep the QR code fresh, and reload once the connection state changes ---- */
+  var linkPanel = $('[data-wa-live]');
+  if (linkPanel) {
+    var shownState = linkPanel.getAttribute('data-state');
+    var checks = 0;
+    var check = function () {
+      fetch(linkPanel.getAttribute('data-wa-live'), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+        .then(function (response) { return response.ok ? response.json() : Promise.reject(new Error('status')); })
+        .then(function (status) {
+          if (status.state !== shownState) { window.location.reload(); return; }
+          var qr = $('[data-wa-qr]', linkPanel);
+          if (qr && status.qr) { qr.src = status.qr; }
+          if (++checks < 90) { window.setTimeout(check, 3000); }
+        })
+        .catch(function () { if (++checks < 90) { window.setTimeout(check, 6000); } });
+    };
+    window.setTimeout(check, 3000);
+  }
+
+  /* ---- keyboard shortcuts (single keys; can be switched off in Settings) ---- */
+  document.addEventListener('keydown', function (event) {
+    if (prefs().shortcuts === 'off' || event.ctrlKey || event.metaKey || event.altKey) { return; }
+    if (event.target.closest && event.target.closest('input, textarea, select, [contenteditable], dialog[open]')) { return; }
+    if (event.key === '/') {
+      var search = $('[data-search]') || $('[data-header-search]');
+      if (search) { event.preventDefault(); search.focus(); }
+    } else if (event.key === 'n') {
+      var add = $('[data-open-dialog="add-dialog"]');
+      if (add) { event.preventDefault(); add.click(); }
+    }
+  });
+
+  /* ---- design page: apply layout/colour/font picks immediately (announced beside the controls) ---- */
+  var instantForm = $('[data-instant-form]');
+  if (instantForm) {
+    $$('input[data-instant]', instantForm).forEach(function (radio) {
+      radio.addEventListener('change', function () {
+        if (prefs().instant !== 'off') { instantForm.requestSubmit($('[data-update-button]', instantForm)); }
+      });
+    });
+  }
+
+  /* ---- sign-in page: show or hide the password, and a Caps Lock warning; the preview's form does nothing ---- */
+  $$('[data-toggle-password]').forEach(function (button) {
+    var input = document.getElementById(button.getAttribute('data-toggle-password'));
+    if (!input) { return; }
+    button.addEventListener('click', function () {
+      var reveal = input.type === 'password';
+      input.type = reveal ? 'text' : 'password';
+      button.textContent = reveal ? 'Hide' : 'Show';
+      button.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
+    });
+    var caps = $('[data-caps]', input.closest('.field') || document);
+    if (caps) {
+      var check = function (event) {
+        if (event.getModifierState) { caps.hidden = !event.getModifierState('CapsLock'); }
+      };
+      input.addEventListener('keydown', check);
+      input.addEventListener('keyup', check);
+      input.addEventListener('blur', function () { caps.hidden = true; });
+    }
+  });
+  $$('[data-preview-form]').forEach(function (form) {
+    form.addEventListener('submit', function (event) { event.preventDefault(); });
+  });
+
+  /* ---- header: one-click light/dark switch ---- */
+  var themeToggle = $('[data-toggle-theme]');
+  if (themeToggle && window.spPrefs) {
+    var effectiveTheme = function () {
+      var chosen = window.spPrefs.read().theme;
+      if (chosen === 'light' || chosen === 'dark') { return chosen; }
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    };
+    var paintToggle = function () {
+      var dark = effectiveTheme() === 'dark';
+      themeToggle.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      themeToggle.querySelector('use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
+    };
+    themeToggle.addEventListener('click', function () {
+      var current = window.spPrefs.read();
+      current.theme = effectiveTheme() === 'dark' ? 'light' : 'dark';
+      window.spPrefs.write(current);
+      window.spPrefs.apply(current);
+      paintToggle();
+    });
+    paintToggle();
+  }
+
+  /* ---- settings: preferences apply as you choose them ---- */
+  var prefInputs = $$('[data-pref]');
+  if (prefInputs.length && window.spPrefs) {
+    var status = $('[data-pref-status]');
+    var sync = function () {
+      var current = window.spPrefs.read();
+      prefInputs.forEach(function (input) { input.checked = input.value === current[input.getAttribute('data-pref')]; });
+    };
+    sync();
+    prefInputs.forEach(function (input) {
+      input.addEventListener('change', function () {
+        var current = window.spPrefs.read();
+        current[input.getAttribute('data-pref')] = input.value;
+        window.spPrefs.write(current);
+        window.spPrefs.apply(current);
+        if (status) { status.textContent = 'Preference saved'; }
+      });
+    });
+    var reset = $('[data-reset-prefs]');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        window.spPrefs.write(window.spPrefs.defaults);
+        window.spPrefs.apply(window.spPrefs.defaults);
+        sync();
+        if (status) { status.textContent = 'Preferences reset to defaults'; }
+      });
+    }
+  }
+})();

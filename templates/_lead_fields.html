@@ -1,0 +1,61 @@
+{# The fields of a lead, shared by the New lead page and the edit form. Needs: values, posts, lead_meta (orphan_post optional). #}
+<div class="field">
+  <label for="lead-name">Name</label>
+  <input id="lead-name" type="text" name="name" value="{{ values.get('name', '') }}" maxlength="80" required autocomplete="off">
+</div>
+<div class="grid-2">
+  <div class="field">
+    <label for="lead-phone">Phone or WhatsApp</label>
+    <input id="lead-phone" type="tel" name="phone" value="{{ values.get('phone', '') }}" placeholder="+971 55 123 4567" autocomplete="off" aria-describedby="lead-phone-hint">
+    <span class="hint" id="lead-phone-hint">UAE numbers like 055 123 4567 are fine.</span>
+  </div>
+  <div class="field">
+    <label for="lead-email">Email</label>
+    <input id="lead-email" type="email" name="email" value="{{ values.get('email', '') }}" maxlength="120" autocomplete="off">
+  </div>
+</div>
+<div class="grid-2">
+  <div class="field">
+    <label for="lead-interest">They want to</label>
+    <select id="lead-interest" name="interest">
+      {% for key, label in lead_meta.interests.items() %}<option value="{{ key }}"{% if values.get('interest', 'rent') == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="lead-language">Language</label>
+    <select id="lead-language" name="language">
+      {% for key, label in lead_meta.languages.items() %}<option value="{{ key }}"{% if values.get('language', '') == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+</div>
+<div class="grid-2">
+  <div class="field">
+    <label for="lead-source">Where they came from</label>
+    <select id="lead-source" name="source">
+      {% for key, label in lead_meta.sources.items() %}<option value="{{ key }}"{% if values.get('source', 'other') == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="lead-post">Which post brought them (optional)</label>
+    <select id="lead-post" name="post_id">
+      <option value="">Not from a post, or not sure</option>
+      {% if orphan_post %}<option value="{{ orphan_post }}" selected>{{ orphan_post }} (removed)</option>{% endif %}
+      {% for p in posts %}<option value="{{ p.id }}"{% if values.get('post_id', '') == p.id %} selected{% endif %}>{{ p.title }}{% if p.status %} ({{ p.status }}){% endif %}</option>{% endfor %}
+    </select>
+  </div>
+</div>
+<div class="field">
+  <label for="lead-details">What are they looking for?</label>
+  <textarea id="lead-details" name="details" rows="3" maxlength="500" aria-describedby="lead-details-hint">{{ values.get('details', '') }}</textarea>
+  <span class="hint" id="lead-details-hint">Area, bedrooms, budget, move-in date: anything worth remembering. Up to 500 characters.</span>
+</div>
+<div class="grid-2">
+  <div class="field">
+    <label for="lead-follow-up">Follow up on (optional)</label>
+    <input id="lead-follow-up" type="date" name="follow_up" value="{{ values.get('follow_up', '') }}">
+  </div>
+</div>
+<div class="field-check">
+  <input id="lead-consent" type="checkbox" name="consent"{% if values.get('consent') %} checked{% endif %}>
+  <label for="lead-consent">They agreed to be contacted (for example, they messaged or filled in a form asking us to reply)</label>
+</div>

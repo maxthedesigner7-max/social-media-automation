@@ -1,0 +1,479 @@
+# Swiss Properties LLC — Facebook Auto-Poster
+
+Generates on-brand posters (logo + contact details, composed locally with
+Pillow — no AI image generation) and captions in English and Arabic (via the
+Claude API), then posts them to the Swiss Properties LLC Facebook Page — and the
+linked Instagram account — on a schedule. By default there is no approval step
+(every post is logged so you can review it afterwards, and `undo_last_post.py`
+pulls one down if something's wrong); switch on *Approval before posting* if you
+would rather look first, or give any post its own date and time.
+
+Around that, a local dashboard runs the whole thing: the queue and a poster
+editor, a schedule, a marketing CRM for leads (including a triage inbox for
+Facebook comments, messages and lead forms), sharing to WhatsApp groups,
+performance numbers, and a setup check that says what is still missing.
+
+## 1. Install
+
+Needs **Python 3.10 or newer** (3.12+ recommended). The Mac's built-in
+`/usr/bin/python3` is 3.9, which is end-of-life and can't install the patched
+Pillow — use a virtual environment:
+
+```bash
+/opt/homebrew/bin/python3 -m venv .venv          # any Python 3.10+ works
+.venv/bin/pip install -r requirements.txt
+cp .env.example .env
+```
+
+From here on, run everything with `.venv/bin/python` (or `source .venv/bin/activate` first).
+
+Fill in `.env` yourself (don't paste these values into a chat with anyone,
+including an AI assistant):
+
+- `ANTHROPIC_API_KEY` — from [console.anthropic.com](https://console.anthropic.com)
+- `FB_PAGE_ID` / `FB_PAGE_ACCESS_TOKEN` — see below
+
+Then make the file private to you (`chmod 600 .env`) and run
+`.venv/bin/python setup_check.py` (or open **Settings, Check my whole setup** in
+the dashboard): it lists exactly what is still missing, without ever showing a key.
+
+## 2. Get a Facebook Page access token
+
+You said you already have a Meta Developer App. To post automatically you need
+a **long-lived Page access token** (not a short-lived user token, which expires
+in ~1-2 hours):
+
+1. In [Meta Business Suite](https://business.facebook.com), under **Business Settings → Users → System Users**, create a System User (or use an existing one) and assign it the Page with **Content Creator** or **Manage Page** access.
+2. Generate a token for that System User with `pages_manage_posts`, `pages_read_engagement`, `instagram_basic`, and `instagram_content_publish` — the last two are for the Instagram cross-posting below; skip them if you don't want that. Scope the token to your Page. Tokens generated this way for System Users don't expire.
+3. Your `FB_PAGE_ID` is visible in **Page Settings → About**, or via `GET /me/accounts` in the [Graph API Explorer](https://developers.facebook.com/tools/explorer/).
+
+If your Page has a small following and you're an admin of both the app and the
+Page, this works in the app's **Development Mode** without needing full Meta
+App Review. If you outgrow that, Meta will prompt you to submit for review.
+
+## 3. Instagram (automatic, no extra setup beyond the token above)
+
+Since your Page already has an Instagram professional account linked, every
+photo-based post (tips, awareness, promotions, listings) automatically also
+posts to Instagram, right after the Facebook post succeeds - using the same
+`FB_PAGE_ACCESS_TOKEN`, no separate Instagram login or credentials needed.
+
+- Instagram is treated as a bonus, not a second critical path: if it fails
+  (wrong token scopes, account unlinked, temporary API issue), the Facebook
+  post still stands and the item is still marked posted - the failure is
+  shown on the item in the dashboard, not thrown away silently.
+- Instagram only accepts JPEG, so the poster is converted from PNG on the way
+  out, and captions are trimmed to Instagram's 2,200-character limit.
+- **Scope limits:** Instagram always gets a single image (never a carousel,
+  even if Facebook got one) and never video/Reels - both are separate, more
+  involved Instagram API flows not built here. Video-type items post to
+  Facebook only. Instagram allows 100 API-published posts per 24 hours, far
+  above what this uses.
+- Click **Test Instagram connection** on the dashboard's Settings page any time
+  to check it without waiting for a real post.
+- `undo_last_post.py` (and the dashboard's Undo button) delete the Instagram
+  post too when there is one.
+
+## 4. Test locally before posting anything
+
+```bash
+# Automated tests (no network, no credentials, never touches your real queue)
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest
+
+# Generate a sample poster only - no API calls at all, just verifies the design
+.venv/bin/python poster_generator.py
+
+# What is set up and what is still missing (offline; --connect also tests Facebook and Claude, read-only)
+.venv/bin/python setup_check.py
+
+# Generate real copy + poster for the next queued item, but skip the actual Facebook post
+.venv/bin/python run_cycle.py --dry-run
+
+# Or make (and review) posters for every pending post ahead of time - needs ANTHROPIC_API_KEY, posts nothing
+.venv/bin/python generate_posters.py --limit 3
+```
+
+Open the PNG it saves under `output/posters/` and check it looks right before
+you ever let it post live.
+
+## 5. Content queue
+
+`content/content_queue.json` is the only place content comes from. Five types:
+
+- `tip` / `awareness` — just needs a `topic`; Claude writes safe, general content around it. Ships with 17 ready to go (`status: "pending"`), and auto-refills itself when it runs low (see below).
+- `listing` / `promotion` — needs **real facts** (price, beds, location, offer terms). Claude is instructed to never invent numbers — and the result is checked: a listing/promotion caption containing a number that isn't in the facts you gave is rejected, not posted. The two examples ship with `status: "draft"` on purpose — **the automation only ever posts items with `status: "pending"`**, so a fabricated example can't accidentally go out as a real listing. Fill in real data and flip the status yourself when it's ready.
+  - A listing can have one photo (`"photo": "path.jpg"`) or several (`"photos": ["cover.jpg", "extra1.jpg", "extra2.jpg"]`) — the first photo becomes the poster's cover background; any additional ones post alongside it as a Facebook carousel (multi-photo post). Phone photos are rotated upright automatically. Photo paths are relative to the project folder.
+- `video` — `{"title": "...", "video_path": "content/videos/walkthrough.mp4"}`. Posts as a native Page video (not a Reel — see `facebook_poster.py`'s docstring for that distinction). No poster is generated for this type; the video is the visual.
+
+Every caption is written bilingually — English, then a natural (not literal) Arabic translation — since that's standard practice for a UAE audience. Both come from the same Claude call, using the same fact-only constraint. (The text *on the poster image* is English unless you choose Arabic posters: see *Arabic posters* below.)
+
+### Item statuses
+
+| Status | Meaning |
+| --- | --- |
+| `draft` | Parked — never posted. Listings/promotions start here. |
+| `pending` | Will be posted, in queue order (or at its scheduled time, if it has one). |
+| `posting` | A run has picked it up right now. If it stays like this for 15+ minutes the dashboard flags it "stuck" (see below). |
+| `posted` | Done. |
+| `failed` | Failed 3 times in a row and was parked so it can't hold up the queue. The error is shown on the card. Fix the cause, set it back to `pending`. |
+
+### How a run stays safe
+
+- The next item is **claimed** (`posting`) before anything goes out, so two overlapping runs — the schedule plus a dashboard click, say — can never post the same item.
+- A failed item goes to the back of the line (fewest attempts first), so one bad item can't block everything behind it.
+- A missing setting stops a run **before** it claims anything: without `FB_PAGE_ID` and `FB_PAGE_ACCESS_TOKEN` (or, for a post with no saved text, `ANTHROPIC_API_KEY`) the run reports the error and leaves the queue exactly as it was. Otherwise every scheduled run would count as a failed attempt against a post, and three of those park it as `failed`.
+- The Facebook result is written to disk the moment Facebook accepts the post — before the Instagram attempt — so a later hiccup can't cause a repeat post.
+- If the connection drops *while Facebook may already have accepted* a post, the item is deliberately left as `posting` and the run reports it. Check the Page: if the post is there set the item to `posted`, if not set it back to `pending`. It is never retried automatically, because that could post it twice.
+- The queue and log are written atomically and under a file lock, so the dashboard, a scheduled run and "Refresh engagement" can all run at once without clobbering each other or leaving a half-written file.
+
+Keep adding new items to the queue as your inventory/promotions change.
+
+### The dashboard
+
+```bash
+.venv/bin/python dashboard_app.py
+```
+
+Open [http://localhost:5055](http://localhost:5055). Every page has a **header** (brand, a search box that jumps to the queue, "Claude" and "Facebook" connection chips, a red "needs attention" link when a post failed, a **New post** button, and a one-click light/dark switch) and a slim **footer** fixed to the bottom of the window (the last live run's result). Pages (the sidebar - labelled on wide screens, icons only on medium ones - or the bar along the bottom on a phone):
+
+- **Overview** - the next post to go out (with Preview and Post now), tiles for pending/draft/posted/needs-attention that link into the queue, the run controls (Dry run, Run live now, Undo last post, PMS sync), the last live run's result, a setup checklist that says exactly which `.env` value is missing, and your recent posters.
+- **Queue** - every post as a poster card (with badges for its schedule, approval and permit state, and a **Schedule** button; see *Scheduling posts*). Click a card to see it in the inspector on the right: the full poster (downloadable), saved caption (with a Copy button), what went wrong if it failed, and all actions - Design, Preview, Post now, **Move to front** (make it the next post without posting it), **Duplicate** (a draft copy of a listing or promotion, e.g. for next month's offer), Delete, and a form to edit its details and status.
+  - Filter by status (All / Pending / Drafts / Posted / Failed / Posting), by type, or by searching title, topic and location; sort by "needs attention first", type or title. Filters live in the address, so you can bookmark a view. 24 posts per page.
+  - **Select several cards** (checkbox on each) for bulk actions: set to pending, set to draft, or delete. Bulk "pending" deliberately skips posts that were already posted, are being posted right now, or are missing required fields, and tells you which and why.
+  - **Make posters** - a panel appears when pending posts have no reviewed poster yet. It asks Claude to write each post's headline and caption, saves them on the post, and draws the poster, so you can look at (and edit) every one before it goes out. Up to 10 per click, one Claude request each; nothing is posted. The saved copy is what gets posted, so the scheduled run won't ask Claude again. The same thing from the terminal: `.venv/bin/python generate_posters.py` (`--limit 5`, `--id tip-004`).
+  - **New post** opens a form for the five types. If something is missing you get the form back with what you typed kept and the problems listed.
+- **Styles** - browse every poster layout in any colour theme and font (see *Poster styles* below).
+- **Leads** - the marketing CRM: everyone who enquires, and where they are in the pipeline (see *Leads* below), plus the **Facebook inbox** for comments, messages and lead forms waiting to be looked at (see *Facebook lead capture*).
+- **WhatsApp** - keep your WhatsApp groups and share posters to them (see *WhatsApp groups* below).
+- **History** - two tabs. **Posts**: every post with its poster, likes, comments and shares, links to the Facebook post, totals, **Refresh engagement**, and **Export CSV** (formulas in captions are defused so a spreadsheet can't execute them). **Performance**: what is working (see *Performance*).
+- **Settings** - display and accessibility options (below), approval before posting, poster language and style, the property ad permit rule, connection status with an Instagram test, a link to the **Setup check** (see *Setup check*), the brand details used on posters, and where your data lives.
+
+The **poster editor** (Design on any post) has the same look: layout, colour theme and font as radio choices that re-draw the poster as soon as you pick one (switchable in Settings), headline, supporting line, English and Arabic captions, hashtags, and a live count of the full post text against Instagram's 2,200-character limit. **Regenerate with AI** asks before replacing your text.
+
+Once you change anything, it's saved to that post as a `copy_override` plus its own `template`/`theme`/`font`; posting (scheduled, `Post now`, or the CLI) then uses exactly what you approved instead of asking Claude for new text. An override with no headline or caption is ignored. Only the newest 5 renders per post are kept on disk, and the grid uses small thumbnails (`output/posters/thumbs/`) so it stays fast.
+
+### Approval before posting
+
+By default posts go out on their own and you review them afterwards. Turn on **Settings, Approval before posting** and a pending post waits until you approve it:
+
+- **Approve property ads first**: listings and promotions need approval; tips and awareness posts still go out on their own.
+- **Approve every post first**: everything waits for you.
+- **Posts go out on their own** (the default): nothing changes.
+
+How it works:
+- **Approving.** Open a post in the Queue, look at the poster and text, then choose **Approve** (or tick several and use **Approve** in the bar above the posters). A post needs its saved text and poster first (Make posters, or Design), so there is something real to approve; text that is only written at the moment of posting can't have been reviewed. Videos are the exception.
+- **An approval covers exactly what you saw**: the saved text, the poster's design and language, the facts, photos and permit. Change any of it (even a Settings change that alters how the poster would be drawn) and the post shows **Approve again**. **Take back approval** undoes one.
+- **Held back, not lost.** A scheduled run skips unapproved posts and posts the next approved one; if only unapproved ones are left it posts nothing and says so ("2 pending posts are waiting for your approval"), which also appears in the run's notification. The Queue, Overview and the post itself show what is waiting. The WhatsApp automation skips them too. Posts already posted never need approval again.
+- **Post now is your own decision**, so it doesn't need a separate approval (it still respects the ad-permit rule).
+- Turning approval on doesn't approve anything for you: posts already in the queue wait like any other.
+
+### Scheduling posts
+
+A post can carry a date and time (**UAE time**), for "this one on Thursday at 6 pm". Set it in **New post**, under **Edit details** on a post, or use the **Schedule** page (Queue, Schedule) to plan many at once: tick the posts, choose when the first goes out and how far apart the rest are (every day, every 2 days, every week…). The page lists what is coming up by day, and starts a new batch the day after your last scheduled post so days don't double up.
+
+- **"Not before", not "exactly at".** Nothing runs by itself: a scheduled post goes out when the posting job next runs after its time. With the usual twice-a-day job that can be hours late. For on-time posts add a second job every 15 minutes that posts only what is due (see step 7, "Scheduled posts on time"). It is cheap: it does nothing else (no PMS sync, no topic top-up) and doesn't touch the dashboard's "last run" chip when nothing was due.
+- **Due posts go first**, earliest first, ahead of posts with no time. Posts with no time behave exactly as before, and a post whose time hasn't come is skipped like any held-back post ("2 pending posts are scheduled for later (next: Tomorrow, 18:00, UAE time)"). The WhatsApp automation skips it too.
+- **Late is held, not posted.** If a post missed its time by more than 24 hours (the Mac was off, a run failed), it is *not* posted late: a "today only" post on the wrong day is worse than a gap. The Queue, Overview and Schedule page flag it; give it a new time, remove the schedule, or use Post now.
+- **Post now ignores the schedule** (your own decision). Once a post has gone out, or is taken down with Undo, its schedule is cleared. Duplicates start unscheduled. A draft can hold a time but won't post until it is set to pending.
+- Changing a time doesn't take back an approval, and the permit and approval rules still apply when the time comes.
+
+### Arabic posters
+
+Captions come in English and Arabic; posters can too. An Arabic poster is the same design with an Arabic headline and supporting line, right-aligned, an Arabic label ("نصيحة عقارية", "عرض خاص", "هل تعلم؟") and, on ads, the permit line in Arabic. English stays the default, so nothing you have reviewed changes until you choose otherwise.
+
+- **Choosing.** In the **poster editor**, pick the poster language (English or Arabic) per post; **Settings, Poster language** sets what posts without a choice get: English, Arabic, or **Mix** (alternates by post, the same way every time for a given post). Changing the setting leaves posts you have already reviewed in the language they were reviewed in, and bulk *Make posters* pins the language it drew, so what you reviewed is what posts.
+- **The text.** Claude now writes an Arabic headline and supporting line with each post's copy; they are two more fields in the poster editor (right-to-left) that you can edit. A post with no Arabic headline stays English, and the editor says so.
+- **What is covered.** Tips, awareness posts and promotions, in the **Glass, Classic and Bold** layouts (the newer layouts draw letter-spaced text piece by piece, which would break Arabic joining, so they stay English), drawn in Arial. Listings stay English: they are a sheet of facts (price, place, rooms).
+- **How it works.** This Pillow build can't shape Arabic, so two small libraries do it: `arabic-reshaper` (joins the letters) and `python-bidi` (right-to-left line order, keeping Latin words and numbers such as "AED 40,000" readable). The font is checked for real Arabic letters, so a machine without one falls back to English instead of drawing boxes; the Linux runner uses DejaVu Sans.
+- The Arabic poster text for the 17 reviewed posts was hand-written for you to check. Please have someone who reads Arabic go through it, as with the Arabic captions.
+
+### Property ad permits
+
+Ajman has a **Real Estate Advertising Permit** for real estate professionals ([Department of Digital Ajman](https://www.ajman.ae/en/servicecatalog/services/3221): applied for through UAE Pass, valid for 3 months, fees by type). Listings and promotions are property ads; tips, awareness posts and videos are never affected. That page doesn't say whether the number must be printed on the ad, and which of your posts need a permit is for you to confirm with Ajman, so the dashboard makes it a setting instead of guessing.
+
+- **Entering it.** Listings and promotions have **Ad permit number** and **Permit valid until** fields (when you add one, and under *Edit details*). The queue shows a red **No permit** / **Permit expired** badge, an amber **Permit ends soon** (within 7 days) or **No permit end date**, and the inspector says exactly what is wrong.
+- **The rule** (Settings, *Property ad permits*):
+  - **Don't post property ads without a valid permit** (the default, because it fails safe): a pending ad with no number, or with an expired permit, is skipped when the next post is picked. The scheduled run posts the next allowed post instead; if only held-back ads are left it posts nothing and says so in the log and on the dashboard ("2 pending property ads are waiting for a valid ad permit"). *Post now* isn't offered for a held-back ad, and the WhatsApp automation skips them too.
+  - **Warn me, but post anyway**: flagged everywhere, never blocked.
+  - **Ignore permits**: no flags, no blocking.
+- **Checked when it goes out.** A permit can lapse between saving and posting, so validity is judged at the moment a post is picked, not when it's saved. Expiry is judged in **UAE time** and the last day counts as valid.
+- **Printing.** By default the number is printed in the poster's footer (**Ad permit no. ...**) and at the end of the caption in English and Arabic (`رقم تصريح الإعلان`), on Facebook, Instagram and WhatsApp. Choose *No, keep it for my records* in Settings to keep it off the ad. Please have someone who reads Arabic check that wording.
+- A listing that is set to pending without a permit is saved, with a note that it won't post until it has one.
+
+### Leads (the marketing CRM)
+
+Posts bring in enquiries; the **Leads** page is where you keep track of them so none is forgotten and you can see which posts actually work. It never contacts anyone: it records people and what happened.
+
+- **Adding leads.** **New lead** (only a name is required), **Import** a CSV (a portal export or your own sheet; download the template for the columns), or, from a posted post in the queue, **Log a lead** (the post is pre-selected). Phone numbers are understood UAE-style (`055 123 4567` becomes `+971551234567`); a phone number or email that is already a lead is refused (or skipped on import), so nobody is added twice and re-importing a file is safe.
+- **Board.** New, Contacted, Viewing and Negotiating as columns, each lead a card with what they want, where they came from, the post that brought them, a follow-up chip, a **WhatsApp** button (opens a chat with a greeting in their language ready to send) and a one-click move to the next stage. Won and Lost live in the list. On a phone the columns stack.
+- **Follow-ups.** Give a lead a date (or tomorrow / 3 days / a week). A lead **needs attention** when it is new and nobody has answered, or its follow-up is today or overdue; that count shows on the sidebar and the Overview. Logging a call, WhatsApp or email on a new lead moves it to Contacted; a viewing moves it to Viewing.
+- **The lead page.** Move it through the pipeline (Lost needs a reason, so you can see why you lose people), set follow-ups, log calls and notes, and read the full history. **Delete** removes a lead and everything about them for good.
+- **Which posts work.** Choose the post that brought a lead and the page shows where leads come from and which posts bring the most (and how many were won). The queue inspector shows how many leads a post brought.
+- **Search and export.** Search by name, phone, email or what they want; filter by source or stage; **Export CSV** (spreadsheet formulas in names and notes are defused).
+
+Leads hold names, phone numbers and emails, so `content/leads.json` is **git-ignored** and never leaves this computer. Only log people who contacted you, and keep the "OK to message" tick honest: it records that they agreed to be contacted. What isn't built yet: enquiries arriving by themselves. That needs Facebook (and WhatsApp Business) webhooks on a public HTTPS address plus a Meta app review; when it exists it will simply call `leads.add_lead(..., source="facebook_message", post_id=...)`, so everything here already works with it.
+
+### Facebook lead capture
+
+People who comment on a post, message the Page or fill in a lead form can show up on **Leads, Facebook inbox** by themselves. **Nothing becomes a lead on its own**: a comment like "thanks!" isn't an enquiry and one person may write five. Each item waits for you to choose **Add as lead** (or **Dismiss**, or **Dismiss all new comments**). A comment knows which post it is on, so the lead is credited to that post (it then counts in Performance); a person added twice becomes a note on their existing lead. Lead forms arrive with name, phone and email filled in; comments and messages are a name and what they wrote, and you reply on Facebook.
+
+This is built from Meta's documentation and tested here with simulated deliveries; it has **not** been tried against the live Meta service (nothing can be until your Meta app exists), so use Meta's own Test button (step 5) before relying on it.
+
+**How it is kept safe.** Facebook needs a public HTTPS address to send to, and the dashboard must never be that address. So there is a separate, tiny receiver, `fb_webhook.py`, with one route. It listens on `127.0.0.1` only (it refuses any other address), answers Facebook's handshake only with your verify token, and accepts a delivery only if its `X-Hub-Signature-256` matches your app secret over the exact bytes received; anything else is refused before it is parsed. It writes to the inbox and does nothing else: it never posts, sends, replies or creates a lead, so even a leaked app secret could only add junk to an inbox a person reads. The inbox is capped at 2,000 items, and `content/fb_inbox.json` (names and messages) is git-ignored like the leads.
+
+**What you set up** (this is your Meta account, so I can't do it for you; Meta changes these screens and rules often, so check their current docs):
+
+1. **A Meta app** for the same Page you post to (developers.facebook.com, app type Business). Add the **Webhooks** product. Under **App settings, Basic**, copy the **App Secret**.
+2. **`.env`** (fill these in yourself; never paste them into a chat): `FB_APP_SECRET` = that App Secret, and `FB_WEBHOOK_VERIFY_TOKEN` = any long random string you make up (for example `python3 -c "import secrets; print(secrets.token_urlsafe(24))"`). The receiver refuses to start without both. Lead-form answers and the names of people who message you are fetched with `FB_PAGE_ACCESS_TOKEN`, which must also have the permissions below.
+3. **Start the receiver** and keep it running: `.venv/bin/python fb_webhook.py` (port 5060; `FB_WEBHOOK_PORT` changes it). Then make `https://<your-host>/webhook` reach it. A tunnel is the usual way (for example a *named* Cloudflare Tunnel on a hostname of your own; a "quick" tunnel's address changes every time it starts, which breaks a webhook). Point the tunnel at port 5060 only, never at the dashboard. The Mac must be on: Facebook retries missed deliveries for about 36 hours, and repeats are recognised and ignored.
+4. **In the Meta app, Webhooks, Page**: set the callback URL to that address and the verify token to your `FB_WEBHOOK_VERIFY_TOKEN`, then subscribe to the fields `feed` (comments), `messages` (Messenger) and `leadgen` (lead forms; only if you run Lead Ads). **Then subscribe the Page itself**: Facebook only sends fields subscribed at both the app and the Page, with `POST /<page id>/subscribed_apps` and `subscribed_fields=feed,messages,leadgen` using a Page access token that has `pages_manage_metadata` (the Graph API Explorer can do this).
+5. **Try it**: use the Test button beside a field in the Webhooks screen, then comment on one of your posts from another account. The Facebook inbox page says when Facebook last sent something.
+
+Permissions Meta asks for: comments need `pages_manage_metadata` and `pages_read_engagement`; Messenger needs `pages_messaging`; lead forms need `leads_retrieval` (plus `pages_show_list`, `pages_read_engagement` and `ads_management`). While the app is in development mode it only sees activity from people with a role on the app; real customers need **Advanced Access** through Meta's App Review (and business verification for some of these). Not covered: Instagram comments and WhatsApp messages (WhatsApp enquiries you log by hand or by CSV as before).
+
+### WhatsApp groups
+
+The **WhatsApp** page has two ways to get a poster into your groups.
+
+**Automatic (posts and ads into your groups on their own).** A small local helper (`wa_bridge/`, Node + the Baileys library) links **one WhatsApp number** by QR code and posts the poster with its caption into the groups you choose. One-time install (needs Node 20+): `cd wa_bridge && npm ci --ignore-scripts`. Then, on the page:
+
+1. **Start the WhatsApp link** and scan the QR code with the phone that has the number (WhatsApp, Settings, Linked devices, Link a device).
+2. **Choose groups** - the groups that number belongs to are listed; tick the ones that should get posters. Each group has its own caption language (English, Arabic or both).
+3. **Preview what would be sent** (sends nothing), then **Switch on**. **Pause** stops it at once, even mid-run.
+
+Conservative defaults you can change on the page: at most **1 post per group per day**, only between **9:00 and 20:00**, one group at a time with a **45-90 second pause**, one post per group per run, and never the same post to the same group twice. Pending posts go first, in queue order; only posts with a saved poster and caption are sent (drafts, failed posts and videos never are). A caption over ~1,000 characters goes as the picture with the headline, then the full text.
+
+To send on a schedule, run it from cron on this Mac (it starts the helper itself if needed and keeps to your hours and daily limit, so running it often is safe):
+
+```bash
+*/30 9-19 * * * cd /path/to/Swiss-Properties-Social-Automation && .venv/bin/python whatsapp_auto.py --run >> logs/whatsapp_auto.log 2>&1
+```
+
+`.venv/bin/python whatsapp_auto.py --dry-run` shows what a run would send. The Mac must be on and awake: the WhatsApp login lives on this computer, so GitHub Actions can't do this part.
+
+**The risk, plainly.** Automating a WhatsApp number breaks WhatsApp's terms of service, and numbers that do it get banned. If the linked number is banned, WhatsApp contact on that number stops working. Automatic sending is **off until you switch it on**, and it stops at the first problem: a clear refusal stops the run and shows why; an unclear result (timeout, dropped connection) stops it **and switches it off** until you have checked the group in WhatsApp. Nothing is retried automatically, because a message can't be unsent.
+
+How the helper is locked down: it listens on `127.0.0.1` only, every call needs a secret kept in `.wa_bridge_token` (owner-only), it refuses requests from web pages, it can message **groups only** (never individuals) and attach only images from the posters folder, and it is started with a minimal environment so it never sees your API keys. Its WhatsApp login (`wa_bridge/auth/`) works like a password and is git-ignored; **Unlink** deletes it. Its dependencies are pinned exactly (`package-lock.json`) and install without running any install scripts. `WA_BRIDGE_URL` in `.env` changes the port; blank switches the link off.
+
+**By hand (assisted).** Works with or without the above and needs nothing installed: it keeps your groups (name, optional invite link, caption language) and a record of what went where, and you press Send in WhatsApp yourself. Pick a poster under **Share a poster yourself**: **Copy poster image** puts the picture on your clipboard to paste into the chat (or use Download), **Copy** takes the caption, **Open group** opens the chat, **Mark as sent** records it (undoable).
+
+The group list, settings and send record live in `content/whatsapp.json`, which is git-ignored because an invite link lets anyone join the group.
+
+### Poster styles
+
+Posters come in a wide range of looks, all with the logo and contact footer:
+
+- **Text posts** (tips, awareness, promotions) - 8 layouts: *Glass* (default), *Classic*, *Bold*, *Editorial* (paper look, big type), *Quote* (big quotation mark), *Blueprint* (dark drafting grid), *Split* (colour block over dark), *Aurora* (vivid colour, text on top).
+- **Listings** - 6 layouts: *Glass* (default), *Classic*, *Magazine*, *Frame* (tilted photo print), *Band* (colour bar with a big price), *Tiles* (price, rooms and location tiles).
+- **10 colour themes** - Swiss Orange, Navy & Gold, Emerald, Charcoal Mono, Royal Violet, Ocean Blue, Sunset Rose, Midnight Indigo, Terracotta, Fresh Lime.
+- **9 fonts** - Arial, Georgia, Trebuchet, Futura, Avenir, Didot, Baskerville, Rockwell, Impact (these use the fonts installed on your Mac; on GitHub Actions they fall back to look-alike sans/serif fonts).
+
+Ways to choose:
+- **Automatically.** By default, posts you haven't styled get a look from a curated set, chosen the same way every time for a given post (so the preview is exactly what posts) - your feed won't look like one poster repeated. Turn that off on the **Settings** page (or set `POSTER_STYLE=brand` in `.env`) to always use the brand look: Glass, Swiss Orange, Arial.
+- **Per post.** In the poster editor, pick a layout, colour and font - or press **Browse all styles** to see them all as pictures and click **Use for this post**. A style saved on a post always wins.
+- **Browse.** The **Styles** page shows every layout for a colour and font you choose (previews use sample text and are cached in `output/styles/`).
+
+All layouts fit long text by shrinking it (never cutting it off silently) and stay legible on every theme - tests check the contrast. The layouts live in `poster_generator.py` (engine, first three layouts, themes, fonts) and `poster_designs.py` (the rest); adding a layout is one function plus one line to register it.
+
+### Performance (what is working)
+
+**History, Performance** shows what your posts have earned and which kinds of post, days and times do best. It uses only what the system already keeps: the posting log (likes, comments and shares, fetched by **Refresh engagement**), what each post was, and the leads you logged against posts. Reach and impressions are not included: Facebook only gives them out with extra permissions that can only be tried with a real Page token.
+
+- **Engagement = likes + comments + shares.** A post whose numbers haven't been fetched is "not measured", which is *not* zero: it is left out of every average and counted in a note at the top. Engagement takes a couple of days to arrive, so posts under 2 days old count in the totals but aren't compared with older ones.
+- **Small numbers are labelled as small.** A group (a kind of post, a weekday, an hour of the day, Arabic against English posters) is only ranked once it has 3 posts with numbers, and "What stands out" always says how many posts each figure rests on ("Tips average 12 (6 posts), against 4 for awareness posts (5 posts)"). Treat it as a hint until each group has about ten posts. Times are UAE time. The poster-language comparison appears only after an Arabic poster has gone out.
+- **Also here:** week by week (the current week is marked "so far"), your best posts and (with 8 or more) the least engaging ones, each with a link to the Facebook post and the leads it brought, and where leads came from in the period. Choose 7, 30, 90 days or all time.
+- Read-only: it never changes the queue, the log or the leads. **Refresh engagement** fetches numbers for the last 50 posts and needs the Facebook connection; the page shows when it last ran. Nothing has been posted yet, so it is empty until the first posts are out.
+
+### Accessibility and display options
+
+The dashboard aims for WCAG 2.2 AA and is checked by automated tests (`tests/test_accessibility.py`: every colour pair's contrast in light, dark and high-contrast, plus page structure - landmarks, headings, labels, names, unique ids). Automated checks don't replace trying it with a keyboard or screen reader, so please report anything that gets in your way.
+
+- Works entirely from the keyboard, with a "Skip to main content" link, visible focus rings, and native dialogs that trap focus and close with Esc. The default button in every confirmation is Cancel.
+- Messages appear at the top of the page, are announced by screen readers, get keyboard focus, and stay until you dismiss them (they never time out).
+- Status is always shown as text plus an icon, never colour alone.
+- **Settings** lets you choose: light / dark / follow your device; text size (standard, large, extra large - the whole layout scales); high contrast; compact spacing; reduced motion; single-key shortcuts on/off (`/` search, `n` new post); and whether poster-editor changes apply instantly. These are saved in your browser only.
+- Reflows down to phone width with no sideways scrolling, and respects your system's dark-mode, reduced-motion and forced-colours settings. No fonts, icons or scripts are loaded from other websites.
+
+### Dashboard security
+
+The dashboard is built for your own machine, and can post to a real Page, so it
+protects itself even there:
+
+- It listens on `127.0.0.1` only and answers only to `localhost`/`127.0.0.1`/`[::1]` Host headers (defeats DNS-rebinding).
+- Every form carries a CSRF token and is checked against the request's Origin, so a web page you happen to visit can't click "Run live now" behind your back.
+- A strict Content-Security-Policy: scripts only from the dashboard itself (no inline script, nothing from other sites), and the page can't be framed.
+- Uploads are checked by content, not filename: real JPEG/PNG/WebP images, real MP4/MOV videos, size-limited (512 MB).
+- Debug mode is off (it would allow remote code execution). Set `DASHBOARD_DEBUG=1` only while developing the dashboard itself.
+- The session secret is generated randomly on first start and kept in `.dashboard_secret` (gitignored) - or set `DASHBOARD_SECRET_KEY`.
+- Keys live in `.env`, which the setup check flags if other users on the computer can read it (`chmod 600 .env`). The dashboard and the setup check never show a key, only whether it is set.
+- The only part of this project meant to be reached from the internet is the separate Facebook webhook receiver (`fb_webhook.py`, see *Facebook lead capture*): one route, signed requests only, listens on `127.0.0.1`. Never point a tunnel or proxy at the dashboard itself. The WhatsApp helper is local-only as well.
+
+If you ever want to reach it from elsewhere, set `DASHBOARD_USERNAME` and
+`DASHBOARD_PASSWORD` in `.env`, put it behind an HTTPS reverse proxy, and list
+the domain in `DASHBOARD_ALLOWED_HOSTS`. Never expose it over plain HTTP - the
+password would travel in the clear either way it's sent.
+
+Once both are set, a browser is sent to a sign-in page (`/login`) instead of
+the old browser-native prompt; a script (curl, the setup check's `--test`,
+etc.) still gets a plain HTTP Basic challenge, so nothing that already
+authenticates that way needs to change. Either way, 5 wrong attempts in 5
+minutes lock that IP address out for 5 minutes - the lock applies to both at
+once. "Keep me signed in" on the sign-in page issues a 30-day cookie; without
+it, the session ends when the browser is closed. Changing `DASHBOARD_USERNAME`
+or `DASHBOARD_PASSWORD` signs every open session out immediately. Turning
+login off again (unsetting both) goes back to no prompt at all.
+
+### Changing how it looks
+
+All styling is in one file, `static/css/studio.css`; the colours are CSS variables at the top (light, dark and high-contrast sets). Page markup is in `templates/`. After changing a colour, run the tests - they fail if a text colour drops below WCAG AA contrast. A copy of the previous templates is kept in `.design-backup/` until you're happy with the current design.
+
+### Setup check (what is left to do)
+
+**Settings, Check my whole setup** (or the Overview's Setup panel) lists everything that stands between you and the first real post, in plain words with the fix: keys in `.env`, whether anything would actually post (and, if not, why: a permit, an approval, a scheduled time), whether the schedule is switched on, WhatsApp, lead capture, and the Arabic text review. The same check runs from a terminal:
+
+```bash
+.venv/bin/python setup_check.py             # offline; exits 1 until a post could go out
+.venv/bin/python setup_check.py --connect   # also test the connections
+```
+
+- **It never shows a secret.** It says whether a key is *set*, by name. Anything that comes back from Facebook or Claude is scrubbed of every configured secret before it is kept or shown.
+- **Offline by default.** The page and the command only read: your `.env` file's permissions (never its contents), the queue, this Mac's schedule (`crontab -l`, read-only; it never changes cron), whether the local helpers are running, and how the last PMS listing sync went (`logs/pms_sync.json`, written by every sync - so the row says what the PMS actually answered, not just that `PMS_API_URL` is filled in). **Test connections** is the one thing that goes online, and only when you press it: it asks Facebook which Page the token belongs to, whether an Instagram account is linked, and asks Claude whether the key and model are accepted. Nothing is posted, no text is written, nothing is changed. The last result is kept in `logs/setup_check.json` (git-ignored, no secrets).
+- **"Ready" means a post could go out**: keys set (and accepted, once tested), something pending that isn't held back. A missing schedule, a readable `.env`, one ad without a permit or unchecked Arabic text are listed as things to do but don't block the rest.
+- The Arabic review can't be detected, so it is a tick you set yourself ("Mark as done") once someone who reads Arabic has checked the captions and poster text.
+
+## 6. Run it for real
+
+```bash
+.venv/bin/python run_cycle.py
+```
+
+This posts to the live Page. Do one manual run like this first and check the
+Page before turning on a schedule.
+
+## 7. Turn on the schedule
+
+Two options — pick one:
+
+### Option A: cron on this Mac (simplest, but only runs while this Mac is on and awake)
+
+```bash
+crontab -e
+```
+
+Add a line (adjust the path and time; this runs at 11:00 and 16:00 local time):
+
+```
+0 11,16 * * * cd "/Users/maxthedesigner/Desktop/Swiss-Properties-Social-Automation" && .venv/bin/python run_cycle.py >> logs/cron.log 2>&1
+```
+
+(macOS may need to be told that `cron` may access the Desktop folder — System Settings → Privacy & Security → Full Disk Access. Moving the project out of `~/Desktop` avoids that.)
+
+**Scheduled posts on time (optional).** Posts you gave a time to (see "Scheduling posts") go out at the next run after that time. To have them go out within about 15 minutes of it, add one more line that runs only when something is due and otherwise does nothing:
+
+```
+3-59/15 * * * * cd "/Users/maxthedesigner/Desktop/Swiss-Properties-Social-Automation" && .venv/bin/python run_cycle.py --scheduled-only >> logs/cron-scheduled.log 2>&1
+```
+
+(`3-59/15` means minutes 3, 18, 33 and 48: it deliberately avoids :00, so it never fires at the same moment as the 11:00 and 16:00 posting runs and can't post two things at once.) It needs the Mac to be on and awake at that time, like the rest of Option A. `--scheduled-only` also works with `--dry-run` to see what would go out.
+
+### Option B: GitHub Actions (actual 24/7 — runs on GitHub's servers regardless of your Mac)
+
+`.github/workflows/post.yml` is already set up to run twice a day. To activate it:
+
+1. Push this folder to a **private** GitHub repo (the queue and posting log are committed back to it, so it must not be public). Commit your listing photos too — the runner can only use files that are in the repo.
+2. In the repo's Settings → Secrets and variables → Actions, add `ANTHROPIC_API_KEY`, `FB_PAGE_ID`, `FB_PAGE_ACCESS_TOKEN` as secrets.
+3. That's it — it'll run on the cron schedule in the workflow file, and you can also trigger it manually from the Actions tab to test.
+
+The workflow never runs two jobs at once, times out after 15 minutes, installs the poster fonts, and commits the queue/log back even when the posting step fails (so the failure is recorded). Optional `PMS_API_URL` / `PMS_API_KEY` secrets enable listing sync, but only work if your PMS is reachable from the internet — a PMS running on `localhost` isn't.
+
+The workflow runs at 11:00 and 16:00 Gulf time, so a scheduled post goes out at the first of those after its time. Running it every 15 minutes for exact timing means about 96 runs a day, which would use up the free GitHub Actions minutes on a private repo (roughly 2,000 a month on the free plan); the Mac cron line above (or a small always-on machine) is the cheaper way to keep scheduled posts on time.
+
+**Don't just add a `*/15` line to the workflow's `schedule:`.** Its one run step is `python run_cycle.py`, so every trigger would run a *normal* cycle and post an ordinary queued item every 15 minutes. If you want it anyway, the step has to pass the flag for that trigger only, for example `run: python run_cycle.py ${{ github.event.schedule == '*/15 * * * *' && '--scheduled-only' || '' }}` (not tried here, since nothing has been pushed).
+
+Nothing has been pushed to GitHub — this is ready whenever you want to turn it on.
+
+## 8. If a post shouldn't have gone out
+
+```bash
+.venv/bin/python undo_last_post.py
+```
+
+Shows you the most recent live post and asks for confirmation before deleting
+it from the Page (and Instagram). Already deleted it by hand on Facebook? Run it
+with `--already-deleted` to just mark it removed in the log.
+
+## 9. Engagement tracking
+
+```bash
+.venv/bin/python refresh_metrics.py
+```
+
+Pulls current like/comment/share counts for the 50 most recent posts in
+`logs/posted_log.csv` and updates the file (same thing the dashboard's
+**Refresh engagement** button does). It stops early if several requests in a
+row fail (an expired token, say). Nothing calls this automatically.
+
+## 10. Real listings from your property management system
+
+If `PMS_API_URL` and `PMS_API_KEY` are set in `.env`, every cycle also syncs
+vacant, priced units in from `Swiss-Property_Management_System`:
+
+- New vacant units (with a listing price set in the PMS) get added as `listing`
+  items, `status: "pending"`, `"source": "pms"` — price, size, location, and
+  notes come straight from that system, never invented here.
+- Still vacant and not posted yet: the item is refreshed **only when the PMS
+  itself changed** (so highlights you tweaked by hand, and copy you approved,
+  survive ordinary syncs). If a fact changed after you approved copy, that saved
+  copy is discarded — it would quote the old price — and gets regenerated.
+- If a unit stops being vacant/priced before its post went out, the item is
+  parked as `draft` with a note. If the unit comes back, it re-activates by
+  itself; a draft you parked by hand never does.
+- A unit that was posted, rented out, and later vacated again is advertised
+  again as a new item.
+- Units with incomplete data are skipped and counted, not fatal.
+- Photos aren't part of this feed (the PMS keeps property images behind a
+  login) — attach one manually via the dashboard if you want a real photo
+  instead of the gradient placeholder.
+
+Run `.venv/bin/python sync_listings.py` standalone to sync without posting, or
+use the dashboard's **Sync listings now** button. The PMS side is a single
+read-only endpoint, `GET /api/marketing/vacant-units`, scoped to the Swiss
+Properties brand only and to marketing-safe fields only (see that route's
+docstring for the full contract).
+
+## Keeping the queue alive + knowing when something breaks
+
+Two things run automatically now, no setup needed:
+
+- **Auto-refill.** Tip/awareness topics get consumed permanently once posted. Every cycle checks the
+  pending count first, and if it's below 3, asks Claude for more evergreen topics (skipping anything
+  that duplicates or closely paraphrases an existing topic) before picking what to post.
+  `topic_refill.py` can also be run standalone to top up the queue without posting anything.
+- **Last-run status.** Every live run (success or failure) writes `logs/last_run.json`, shown as a status
+  chip at the top of the dashboard's Overview tab (a dry run never overwrites it, so a successful test
+  can't hide a real failure). On a local run, a failure also fires a macOS notification. On GitHub
+  Actions, a failed run shows up as a failed workflow run and GitHub emails you about it by default.
+
+## Notes / limits
+
+- Posting is **fully autonomous** once the schedule is on, by default: no
+  approval step before a post goes live, only the review-and-undo step above.
+  If you'd rather look at posts first, switch on *Approval before posting*
+  (Settings; see below).
+- Facebook's Graph API version is pinned in `config.py` (`FB_GRAPH_API_VERSION`)
+  — Meta deprecates old versions roughly every 2 years, so check
+  [developers.facebook.com/docs/graph-api/changelog](https://developers.facebook.com/docs/graph-api/changelog)
+  if posting ever starts failing with a version error.
+- Caption generation defaults to `claude-sonnet-5` (Anthropic's documented
+  choice for high-volume production workloads like this). Set
+  `CAPTION_MODEL=claude-opus-5` in `.env` for higher-quality copy at higher
+  cost per post.
+- Posters are English by default; Arabic posters are an option (see *Arabic
+  posters*). Arabic always appears in the captions.
+- Real-estate advertising in the UAE can carry regulatory requirements. Ajman has
+  an advertising permit service for real estate professionals; *Property ad
+  permits* holds property ads back until they have a valid permit number (the
+  default) and prints it on the poster and caption. Whether the number must
+  appear in the ad, and which posts need one, is for you to confirm; this
+  project only enforces the rule you choose in Settings.

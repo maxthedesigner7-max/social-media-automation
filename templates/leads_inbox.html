@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% set active = "leads" %}
+{% block title %}Facebook inbox{% endblock %}
+
+{# One small form per action. It remembers which tab and filter you were on, so you land back in the same place. #}
+{% macro act(endpoint, item, label, glyph, kind_class='', aria='') -%}
+<form method="post" action="{{ url_for(endpoint, item_id=item.id) }}" class="inline">
+  {{ csrf_input() }}<input type="hidden" name="status" value="{{ status }}"><input type="hidden" name="kind" value="{{ kind }}">
+  <button type="submit" class="btn btn-sm {{ kind_class }}"{% if aria %} aria-label="{{ aria }}"{% endif %}>{{ icon(glyph) }}{{ label }}</button>
+</form>
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Facebook inbox</h1>
+  <p class="lead">Comments on your posts, Messenger messages and lead-form submissions. Nothing here becomes a lead until you add it.</p>
+  <span class="spacer"></span>
+  <a class="btn" href="{{ url_for('leads_page') }}">{{ icon('users') }}Back to leads</a>
+</div>
+
+{% if missing %}
+<div class="notice notice-info" role="note" style="margin-bottom:1.25rem">{{ icon('info') }}<div class="notice-body"><strong>Not connected yet.</strong> To receive Facebook activity here, add {{ missing|join(' and ') }} to <code>.env</code>, start the receiver (<code>python fb_webhook.py</code>) and connect it in your Meta app. The steps are in the README, "Facebook lead capture". Until then this stays empty.</div></div>
+{% else %}
+<p class="muted" style="margin-bottom:1.25rem">{% if last_delivery %}Facebook last sent something {{ last_delivery }}.{% else %}The receiver is configured, but Facebook hasn't sent anything yet.{% endif %}{% if token_missing %} Lead-form answers and the names of people who message you also need {{ token_missing|join(' and ') }} in <code>.env</code>.{% endif %}</p>
+{% endif %}
+
+<div class="row" style="margin-bottom:1rem;gap:.75rem 1.25rem">
+  <nav class="segs" aria-label="Show">
+    {% for key, label in tabs %}
+    <a href="{{ url_for('leads_inbox', status=(key if key != 'new' else None), kind=(kind or None)) }}"{% if status == key %} aria-current="true"{% endif %}>{{ label }} <span>{{ counts[key] }}</span></a>
+    {% endfor %}
+  </nav>
+  <nav class="segs" aria-label="Kind of activity">
+    <a href="{{ url_for('leads_inbox', status=(status if status != 'new' else None)) }}"{% if not kind %} aria-current="true"{% endif %}>Everything</a>
+    {% for key, label in kinds.items() %}
+    <a href="{{ url_for('leads_inbox', status=(status if status != 'new' else None), kind=key) }}"{% if kind == key %} aria-current="true"{% endif %}>{{ label }}s</a>
+    {% endfor %}
+  </nav>
+  {% if status == 'new' and counts.new_by_kind.comment %}
+  <span class="spacer"></span>
+  <form method="post" action="{{ url_for('inbox_dismiss_comments') }}" class="inline">
+    {{ csrf_input() }}<input type="hidden" name="status" value="{{ status }}"><input type="hidden" name="kind" value="{{ kind }}">
+    <button type="submit" class="btn btn-sm" data-confirm="Dismiss all {{ counts.new_by_kind.comment }} new comment{{ '' if counts.new_by_kind.comment == 1 else 's' }}? Most are thanks and tags. Messages and lead forms stay. You can put any of them back from the Dismissed tab." data-confirm-label="Dismiss comments">{{ icon('x') }}Dismiss all {{ counts.new_by_kind.comment }} new comment{{ '' if counts.new_by_kind.comment == 1 else 's' }}</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if cards %}
+<ul class="inbox-list">
+  {% for c in cards %}
+  <li class="inbox-item">
+    <div class="inbox-main">
+      <div class="inbox-head">
+        <strong>{{ c._name }}</strong>
+        <span class="badge">{{ c._kind_label }}</span>
+        {% if c._post_title %}<a class="badge badge-info" href="{{ url_for('queue_page', item=c.post_item) }}">{{ icon('image') }}{{ c._post_title|truncate(40) }}</a>{% endif %}
+        <span class="muted">{{ c._when }}</span>
+      </div>
+      {% if c.text %}<blockquote class="inbox-text" dir="auto">{{ c.text }}</blockquote>{% elif c.kind == 'comment' %}<p class="muted">No text (a photo or a sticker).</p>{% endif %}
+      {% if c._fields %}
+      <dl class="inbox-fields">
+        {% for label, value in c._fields %}<dt>{{ label }}</dt><dd dir="auto">{{ value }}</dd>{% endfor %}
+      </dl>
+      {% elif c.kind == 'leadform' and c.needs_details %}
+      <p class="muted">Facebook hasn't given this form's answers yet. Choose Fetch answers to ask again (this needs the Facebook connection in <code>.env</code>).</p>
+      {% endif %}
+      {% if c._fb_url %}<p style="margin:0"><a href="{{ c._fb_url }}" target="_blank" rel="noopener noreferrer">View on Facebook<span class="sr-only"> (comment by {{ c._name }}, opens in a new tab)</span> {{ icon('external') }}</a></p>{% endif %}
+    </div>
+    <div class="inbox-actions">
+      {% if c.status == 'new' %}
+        {% if c.kind == 'leadform' and c.needs_details %}
+        {{ act('inbox_fetch', c, 'Fetch answers', 'refresh', 'btn-primary', 'Fetch the answers for this lead form') }}
+        {% else %}
+        {{ act('inbox_add', c, 'Add as lead', 'plus', 'btn-primary', 'Add ' ~ c._name ~ ' as a lead') }}
+        {% endif %}
+        {{ act('inbox_dismiss', c, 'Dismiss', 'x', '', 'Dismiss ' ~ c._name) }}
+      {% elif c.status == 'added' %}
+        {% if c._lead %}<a class="btn btn-sm" href="{{ url_for('lead_detail', lead_id=c._lead.id) }}">{{ icon('users') }}Open lead<span class="sr-only"> {{ c._lead.name }}</span></a>{% else %}<span class="muted">The lead was deleted.</span>{% endif %}
+      {% else %}
+        {{ act('inbox_reopen', c, 'Put back', 'undo', '', 'Put ' ~ c._name ~ ' back among the new items') }}
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% if total_shown > limit %}<p class="muted" style="margin-top:.75rem">Showing the newest {{ limit }} of {{ total_shown }}. Older ones appear as you handle these.</p>{% endif %}
+{% else %}
+<div class="empty-state">
+  {{ icon('message') }}
+  <h2>{% if status == 'new' %}Nothing new from Facebook{% elif status == 'added' %}Nothing added yet{% else %}Nothing dismissed{% endif %}</h2>
+  <p>{% if status == 'new' %}When someone comments on a post, messages the Page or fills in a lead form it shows up here, and you choose what becomes a lead.{% elif status == 'added' %}Items you add as leads are listed here with a link to the lead.{% else %}Items you dismiss are kept here in case you change your mind.{% endif %}</p>
+</div>
+{% endif %}
+{% endblock %}

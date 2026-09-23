@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, item_action, run_action %}
+{% set active = "overview" %}
+{% block title %}Overview{% endblock %}
+
+{% macro to(x) %}{{ url_for(x.endpoint, **x.args) }}{% endmacro %}
+
+{% macro spark(s) -%}
+<svg class="spark" viewBox="0 0 {{ s.width }} {{ s.height }}" aria-hidden="true" focusable="false">
+  {% if s.points %}<path class="spark-area" d="{{ s.area }}"/><polyline class="spark-line" points="{{ s.points }}"/><circle class="spark-dot" cx="{{ s.end[0] }}" cy="{{ s.end[1] }}" r="2.5"/>{% endif %}
+</svg>
+{%- endmacro %}
+
+{% macro axes(c) -%}
+{% for t in c.ticks %}<line class="gridline" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ t.y }}" y2="{{ t.y }}"/><text class="axis" x="{{ c.left - 6 }}" y="{{ t.y + 4 }}" text-anchor="end">{{ t.label }}</text>{% endfor %}
+{% for x in c.xlabels %}<text class="axis" x="{{ x.x }}" y="{{ c.bottom + 16 }}" text-anchor="{{ x.anchor }}">{{ x.text }}</text>{% endfor %}
+{%- endmacro %}
+
+{% macro thumb_or_blank(name, size=48) -%}
+{% if name %}<img class="dash-thumb" src="{{ url_for('thumb_file', filename=name) }}" alt="" width="{{ size }}" height="{{ size }}" loading="lazy">{% else %}<span class="dash-thumb is-blank" aria-hidden="true">{{ icon('image') }}</span>{% endif %}
+{%- endmacro %}
+
+{% block content %}
+<div class="dash-head">
+  <div>
+    <h1>Overview</h1>
+    <p class="lead">{{ d.first }} to {{ d.last }}, compared with the {{ d.days }} days before.</p>
+  </div>
+  <nav class="segs" aria-label="Period">
+    {% for key, label in periods %}<a href="{{ url_for('index', period=key, demo=('1' if demo else None)) }}"{% if period == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+</div>
+
+{% if demo %}
+<div class="notice notice-error" role="status" style="margin-bottom:1rem">{{ icon('alert') }}<div class="notice-body"><strong>Sample data.</strong> The posts, numbers, people and Facebook items below are invented, apart from your real pending posts and settings. Nothing here is saved, posted or sent. <a href="{{ url_for('index', period=period) }}">Show my real data</a>.</div></div>
+{% elif not d.has_posts and not d.has_leads %}
+<div class="notice notice-info" role="note" style="margin-bottom:1rem">{{ icon('layout') }}<div class="notice-body">Nothing has posted or come in as a lead yet, so most of this page is still empty. <a href="{{ url_for('index', period=period, demo='1') }}">Fill it with sample data</a> to see what it looks like once there is history.</div></div>
+{% endif %}
+
+<section class="kpis" aria-label="Key numbers">
+  {% for k in d.kpis %}
+  <a class="kpi" href="{{ to(k) }}">
+    <span class="kpi-label">{{ icon(k.glyph) }}{{ k.label }}</span>
+    <span class="kpi-main"><span class="kpi-value">{{ k.value }}</span><span class="delta delta-{{ k.delta.tone }}" title="{{ k.delta.title }}">{{ k.delta.text }}<span class="sr-only"> compared with the previous {{ d.days }} days</span></span></span>
+    <span class="kpi-foot"><span class="kpi-hint">{{ k.hint }}</span>{{ spark(k.spark) }}</span>
+  </a>
+  {% endfor %}
+</section>
+
+<div class="dash-grid">
+  <section class="panel col-8" aria-labelledby="trend-h">
+    <div class="card-head"><h2 id="trend-h">Engagement and leads</h2><a href="{{ url_for('analytics_page', period=period) }}">Open Performance</a></div>
+    <p class="muted chart-sub">Likes, comments and shares per day, and new leads per day, {{ d.first }} to {{ d.last }}.</p>
+    {% set c = d.chart.engagement %}
+    <svg class="chart" viewBox="0 0 {{ c.width }} {{ c.height }}" role="img" aria-labelledby="eng-title">
+      <title id="eng-title">{{ d.chart.summary }}</title>
+      {{ axes(c) }}
+      {% if c.empty %}<text class="chart-empty" x="{{ (c.left + c.right) / 2 }}" y="{{ c.height / 2 - 6 }}" text-anchor="middle">Engagement appears here once posts have their numbers.</text>
+      {% else %}<path class="area" d="{{ c.area }}"/><polyline class="line" points="{{ c.line }}"/>{% for dot in c.dots %}<circle class="dot" cx="{{ dot.x }}" cy="{{ dot.y }}" r="3"><title>{{ dot.label }}: {{ dot.value }}</title></circle>{% endfor %}{% endif %}
+    </svg>
+    {% set b = d.chart.leads %}
+    <p class="chart-legend"><span class="key key-bar"></span>New leads per day ({{ d.chart.new_leads }} in all)</p>
+    <svg class="chart" viewBox="0 0 {{ b.width }} {{ b.height }}" role="img" aria-labelledby="lead-title">
+      <title id="lead-title">New leads per day: {{ d.chart.new_leads }} in this period.</title>
+      {{ axes(b) }}
+      {% if b.empty %}<text class="chart-empty" x="{{ (b.left + b.right) / 2 }}" y="{{ b.height / 2 - 6 }}" text-anchor="middle">New leads appear here as you log them.</text>
+      {% else %}{% for bar in b.bars %}<rect class="bar" x="{{ bar.x }}" y="{{ bar.y }}" width="{{ bar.w }}" height="{{ bar.h }}" rx="2"><title>{{ bar.label }}: {{ bar.value|int }}</title></rect>{% endfor %}{% endif %}
+    </svg>
+    {% if d.chart.pending_days %}<p class="hint" style="margin-top:.5rem">{{ d.chart.pending_days }} recent day{{ '' if d.chart.pending_days == 1 else 's' }} with posts {{ 'is' if d.chart.pending_days == 1 else 'are' }} left out of the line: their numbers haven't been fetched yet, and drawing them as zero would be wrong.</p>{% endif %}
+    {% if d.chart.table %}
+    {# the wrapper does the hiding: a <table> ignores the visually-hidden clip and would widen the page on a phone #}
+    <div class="sr-only"><table><caption>The numbers behind the charts, for each day that had anything</caption>
+      <thead><tr><th scope="col">Day</th><th scope="col">Posts</th><th scope="col">Engagement</th><th scope="col">New leads</th></tr></thead>
+      <tbody>{% for r in d.chart.table %}<tr><th scope="row">{{ r.label }}</th><td>{{ r.posts }}</td><td>{{ r.engagement if r.engagement is not none else 'not measured yet' }}</td><td>{{ r.leads }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+  </section>
+
+  <section class="panel col-4" aria-labelledby="attn-h">
+    <div class="card-head"><h2 id="attn-h">Needs your attention</h2>{% if d.attention %}<span class="badge badge-posting">{{ d.attention|length }}</span>{% endif %}</div>
+    {% if d.attention %}
+    <ul class="attn">
+      {% for a in d.attention %}
+      <li><a class="attn-{{ a.tone }}" href="{{ to(a) }}"><span class="attn-icon">{{ icon(a.glyph) }}</span><span>{{ a.text }}</span>{{ icon('chevron-right') }}</a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="all-clear">{{ icon('check-circle') }}<span><strong>All clear.</strong> No failed posts, no leads waiting, nothing held back.</span></p>
+    {% endif %}
+    {% if d.pipeline.follow_ups %}
+    <h3 class="sub-h">Follow-ups due</h3>
+    <ul class="followups">
+      {% for f in d.pipeline.follow_ups %}
+      <li><a href="{{ to(f) }}">{{ f.name }}</a><span class="muted {{ 'late' if f.state == 'overdue' else '' }}">{{ f.text }}</span>{% if f.wa %}<a class="btn btn-sm" href="{{ f.wa }}" target="_blank" rel="noopener noreferrer">{{ icon('message') }}WhatsApp<span class="sr-only"> {{ f.name }} (opens in a new tab)</span></a>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% if d.pipeline.more_follow_ups %}<p class="hint" style="margin-top:.4rem"><a href="{{ url_for('leads_page', filter='due') }}">and {{ d.pipeline.more_follow_ups }} more</a></p>{% endif %}
+    {% endif %}
+  </section>
+
+  <section class="panel col-4" aria-labelledby="pipe-h">
+    <div class="card-head"><h2 id="pipe-h">Lead pipeline</h2><a href="{{ url_for('leads_page') }}">Open leads</a></div>
+    {% if d.pipeline.total %}
+    <ul class="bars bars-stacked">
+      {% for s in d.pipeline.stages %}
+      <li class="bar-row{% if not s.count %} is-empty{% endif %}"><span>{{ s.label }}</span><span class="bar-track" aria-hidden="true"><span class="bar-fill stage-{{ s.key }}" style="width:{{ s.pct }}%"></span></span><span class="bar-num">{{ s.count }}</span></li>
+      {% endfor %}
+    </ul>
+    <p class="hint" style="margin-top:.6rem">{{ d.pipeline.open }} open, {{ d.pipeline.total }} in all{% if d.pipeline.win_rate is not none %}. Of the {{ d.pipeline.won + d.pipeline.lost }} closed, {{ d.pipeline.won }} won ({{ d.pipeline.win_rate }}%){% endif %}.</p>
+    {% else %}
+    <p class="muted">No leads yet. Log an enquiry, import a spreadsheet, or let the Facebook inbox bring them in, and the pipeline fills in here.</p>
+    <a class="btn btn-sm" href="{{ url_for('lead_new') }}" style="margin-top:.6rem">{{ icon('plus') }}New lead</a>
+    {% endif %}
+  </section>
+
+  <section class="panel col-4" aria-labelledby="src-h">
+    <div class="card-head"><h2 id="src-h">Where leads come from</h2></div>
+    {% if d.sources %}
+    <ul class="bars bars-stacked">
+      {% for s in d.sources %}<li class="bar-row"><a href="{{ url_for('leads_page', source=s.key) }}">{{ s.label }}</a><span class="bar-track" aria-hidden="true"><span class="bar-fill" style="width:{{ s.pct }}%"></span></span><span class="bar-num">{{ s.total }}{% if s.won %} <span class="muted">({{ s.won }} won)</span>{% endif %}</span></li>{% endfor %}
+    </ul>
+    <p class="hint" style="margin-top:.6rem">Leads added in the last {{ d.days }} days.</p>
+    {% else %}<p class="muted">No leads in the last {{ d.days }} days.</p>{% endif %}
+  </section>
+
+  <section class="panel col-4" aria-labelledby="top-h">
+    <div class="card-head"><h2 id="top-h">Best posts, last {{ d.days }} days</h2><a href="{{ url_for('analytics_page', period=period) }}">See all</a></div>
+    {% if d.top_posts %}
+    <ol class="toplist">
+      {% for p in d.top_posts %}
+      <li>{{ thumb_or_blank(p.poster) }}<span class="top-text"><a href="{{ to(p) }}">{{ p.title }}</a><span class="muted">{{ type_labels.get(p.type, p.type|capitalize) }} · {{ p.when }}</span></span><span class="top-num"><strong>{{ p.engagement }}</strong><span class="muted">{% if p.leads %}{{ p.leads }} lead{{ '' if p.leads == 1 else 's' }}{% else %}engagement{% endif %}</span></span></li>
+      {% endfor %}
+    </ol>
+    {% else %}<p class="muted">Your best posts show up here once they have been out for a couple of days and their numbers are fetched.</p>{% endif %}
+  </section>
+
+  <section class="panel col-7" aria-labelledby="next-h">
+    <div class="card-head"><h2 id="next-h">Up next</h2><a href="{{ url_for('schedule_page') }}">Schedule</a></div>
+    <p class="muted chart-sub">{{ d.up_next.pending }} pending{% if d.up_next.drafts %}, {{ d.up_next.drafts }} draft{{ '' if d.up_next.drafts == 1 else 's' }}{% endif %}. {% if d.up_next.ready %}{{ d.up_next.ready }} ready with saved text and a poster: about {{ d.up_next.runway_days }} day{{ '' if d.up_next.runway_days == 1 else 's' }} of posts at two a day.{% else %}None are ready with saved text and a poster yet.{% endif %}</p>
+    {% if d.up_next.rows %}
+    <ul class="upnext">
+      {% for r in d.up_next.rows %}
+      <li class="{{ 'is-first' if r.kind == 'next' else '' }}">
+        {{ thumb_or_blank(r.poster, 56 if r.kind == 'next' else 40) }}
+        <span class="top-text"><a href="{{ to(r) }}">{{ r.title }}</a><span class="muted">{{ icon('clock' if r.kind == 'next' else 'calendar') }}{{ r.when }} · {{ type_labels.get(r.type, r.type|capitalize) }}</span></span>
+        {% if r.kind == 'next' %}<span class="upnext-actions">
+          {% if not r.video %}<a class="btn btn-sm" href="{{ url_for('queue_design', item_id=r.id) }}">{{ icon('sliders') }}Design</a>{% endif %}
+          {{ item_action('queue_preview', r.id, 'Preview', 'eye', next='overview') }}
+          {{ item_action('queue_post_now', r.id, 'Post now', 'send', 'btn-primary', 'Post "' ~ r.title ~ '" to Facebook and Instagram right now?', 'Post now', 'overview') }}
+        </span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">Nothing can go out right now. Add a post, or set a draft to pending.</p>
+    <a class="btn btn-sm" href="{{ url_for('queue_page') }}" style="margin-top:.6rem">{{ icon('image') }}Open the queue</a>
+    {% endif %}
+  </section>
+
+  <section class="panel col-5" aria-labelledby="feed-h">
+    <div class="card-head"><h2 id="feed-h">Recent activity</h2></div>
+    {% if d.feed %}
+    <ul class="feed">
+      {% for e in d.feed %}
+      <li class="feed-{{ e.kind }}"><span class="feed-icon">{{ icon(e.glyph) }}</span><a href="{{ to(e) }}">{{ e.text }}</a><span class="muted">{{ e.ago }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted">Posts, new leads and Facebook messages appear here as they happen.</p>{% endif %}
+  </section>
+
+  <section class="panel col-7" aria-labelledby="conn-h">
+    <div class="card-head"><h2 id="conn-h">Connections</h2><a href="{{ url_for('setup_page') }}">Setup check</a></div>
+    <ul class="dash-conn">
+      {% for c in d.connections %}<li><span class="conn-name">{{ c.label }}</span><span class="state {{ c.state }}">{{ c.word }}</span></li>{% endfor %}
+    </ul>
+    <p class="hint" style="margin-top:.75rem">{% if d.setup.ready %}A post can go out when the posting job runs.{% else %}Not ready to post: {{ d.setup.blocking|join('; ') }}.{% endif %}</p>
+  </section>
+
+  <section class="panel col-5" aria-labelledby="run-h">
+    <div class="card-head"><h2 id="run-h">Run a cycle</h2></div>
+    {% if last_run %}
+    <p class="last-run"><span class="badge {{ 'badge-posted' if last_run.status == 'success' else 'badge-failed' }}">{{ icon('check' if last_run.status == 'success' else 'alert') }}{{ 'OK' if last_run.status == 'success' else 'Failed' }}</span><span>Last live run {{ last_run.relative }}: {{ last_run.message }}</span></p>
+    {% else %}<p class="muted">No live run recorded yet.</p>{% endif %}
+    <div class="actions" style="margin-top:.85rem">
+      {{ run_action('run_dry', 'Dry run', 'check-circle', 'btn-primary', next='overview') }}
+      {{ run_action('run_live', 'Run live now', 'zap', '', 'This posts the next pending item to your live Facebook Page (and Instagram) right now.', 'Post live', 'overview') }}
+      {{ run_action('run_undo', 'Undo last post', 'undo', 'btn-danger', 'Delete the most recent post from Facebook (and its Instagram copy)? This can\'t be undone.', 'Delete post', 'overview') }}
+    </div>
+    {% if status.pms %}<div style="margin-top:.75rem">{{ run_action('run_sync_listings', 'Sync listings now', 'refresh', '', next='overview') }}</div>{% endif %}
+  </section>
+</div>
+{% endblock %}

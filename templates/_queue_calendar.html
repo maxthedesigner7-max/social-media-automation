@@ -1,0 +1,43 @@
+{% from "_macros.html" import icon %}
+{% set cal = calendar %}
+<section class="panel" aria-labelledby="cal-h">
+  <div class="card-head"><h2 id="cal-h">What goes out when</h2><span class="muted">{{ cal.first }} to {{ cal.last }}</span></div>
+  <p class="hint cal-note">A forecast, not a promise. Posts take the next run in queue order ({{ cal.slots|join(' and ') }}{% if cal.assumed %}, assumed because no schedule was found on this Mac{% endif %}); a post with its own time sits at that time. Held-back posts are listed below the calendar, not placed.</p>
+  <table class="cal">
+    <caption class="sr-only">Posts by day for the next four weeks</caption>
+    <thead><tr>{% for w in cal.weeks[0] %}<th scope="col">{{ w.weekday }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for week in cal.weeks %}
+      <tr>
+        {% for day in week %}
+        <td class="cal-cell{% if day.today %} is-today{% endif %}{% if day.past %} is-past{% endif %}">
+          <span class="cal-num"><span class="cal-dow" aria-hidden="true">{{ day.weekday }} </span>{{ day.num }}{% if day.show_month %} <span class="cal-month">{{ day.month }}</span>{% endif %}<span class="sr-only"> {{ day.long }}{% if day.today %}, today{% endif %}</span></span>
+          {% if day.posts %}
+          <ul class="cal-chips">
+            {% for c in day.shown %}
+            <li class="pchip pchip-{{ c.kind }}"><a href="{{ url_for('queue_page', item=c.id) }}" title="{{ c.title }}">{% if c.poster %}<img src="{{ url_for('thumb_file', filename=c.poster) }}" alt="" width="28" height="28" loading="lazy">{% else %}<span class="pchip-blank" aria-hidden="true"></span>{% endif %}<span class="pchip-text"><span class="pchip-time">{{ c.time }}</span><span class="pchip-title">{{ c.title }}</span></span><span class="sr-only"> ({{ {'posted': 'posted', 'scheduled': 'scheduled', 'queue': 'expected in queue order'}[c.kind] }})</span></a></li>
+            {% endfor %}
+            {% if day.more %}<li class="pchip-more muted">+{{ day.more }} more</li>{% endif %}
+          </ul>
+          {% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="cal-key"><span class="pchip pchip-posted"><span class="pchip-time">{{ icon('check') }}</span>posted</span> <span class="pchip pchip-scheduled"><span class="pchip-time">{{ icon('calendar') }}</span>has its own time</span> <span class="pchip pchip-queue"><span class="pchip-time">{{ icon('clock') }}</span>expected, in queue order</span></p>
+  {% if cal.beyond %}<p class="hint">{{ cal.beyond }} more pending post{{ '' if cal.beyond == 1 else 's' }} come after these four weeks.</p>{% endif %}
+</section>
+
+{% if cal.held %}
+<section class="panel" aria-labelledby="held-h" style="margin-top:1rem">
+  <div class="card-head"><h2 id="held-h">Held back ({{ cal.held|length }})</h2></div>
+  <p class="hint">These are skipped by the posting job until the reason is fixed, so they are not on the calendar.</p>
+  <ul class="held-list">
+    {% for h in cal.held %}
+    <li><a href="{{ url_for('queue_page', item=h.item.id) }}">{{ h.title }}</a><span class="badge {{ 'badge-failed' if h.reason == 'permit' else 'badge-posting' }}">{{ {'permit': 'Permit', 'approval': 'Approval', 'schedule': 'Schedule'}[h.reason] }}</span><span class="muted">{{ h.why }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}

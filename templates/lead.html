@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% set active = "leads" %}
+{% block title %}{{ lead.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ lead.name }}</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="{{ url_for('leads_page') }}">{{ icon('chevron-left') }}All leads</a>
+  <div class="badges" style="flex-basis:100%">
+    <span class="badge {{ {'won': 'badge-posted', 'lost': 'badge-failed'}.get(lead.stage, 'badge-pending') }}">{{ lead._stage_label }}</span>
+    <span class="badge">{{ lead._source_label }}</span>
+    {% if lead._interest_label %}<span class="badge">{{ lead._interest_label }}</span>{% endif %}
+    {% if lead._language_label and lead.language %}<span class="badge">{{ lead._language_label }}</span>{% endif %}
+    {% if lead._post_title %}<a class="badge badge-info" href="{{ url_for('leads_page', post=lead.post_id) }}">{{ icon('image') }}{{ lead._post_title|truncate(48) }}</a>{% endif %}
+    {% if lead.consent %}<span class="badge badge-posted">{{ icon('check') }}OK to message</span>{% endif %}
+  </div>
+</div>
+
+{% if preview %}
+<div class="notice notice-info">{{ icon('info') }}<div class="notice-body">Preview: the Contact panel now shows how fast this lead has moved. <a href="{{ request.path }}">Turn off preview</a></div></div>
+{% endif %}
+
+<div class="lead-layout">
+  <div class="stack">
+    <section class="panel" aria-labelledby="stage-h">
+      <h2 id="stage-h">Pipeline</h2>
+      <p class="muted" style="margin-bottom:.75rem">Now: <strong>{{ lead._stage_label }}</strong>{% if lead.stage == 'lost' and lead.lost_reason %} ({{ lead.lost_reason }}){% endif %}. Move the lead when something changes.</p>
+      <div class="row" role="group" aria-label="Move to a stage">
+        {% for key in lead_meta.open_stages %}
+        <form method="post" action="{{ url_for('lead_stage', lead_id=lead.id) }}" class="inline">
+          {{ csrf_input() }}<input type="hidden" name="stage" value="{{ key }}">
+          <button type="submit" class="btn btn-sm{% if lead.stage == key %} btn-ink{% endif %}"{% if lead.stage == key %} aria-current="true"{% endif %}>{{ lead_meta.stages[key] }}</button>
+        </form>
+        {% endfor %}
+        <form method="post" action="{{ url_for('lead_stage', lead_id=lead.id) }}" class="inline">
+          {{ csrf_input() }}<input type="hidden" name="stage" value="won">
+          <button type="submit" class="btn btn-sm{% if lead.stage == 'won' %} btn-ink{% endif %}"{% if lead.stage == 'won' %} aria-current="true"{% endif %}>Won</button>
+        </form>
+      </div>
+      <form method="post" action="{{ url_for('lead_stage', lead_id=lead.id) }}" class="row" style="margin-top:.85rem">
+        {{ csrf_input() }}<input type="hidden" name="stage" value="lost">
+        <label for="lost-reason" class="sr-only">Why it was lost</label>
+        <select id="lost-reason" name="reason" style="width:auto;min-width:12rem">
+          {% for reason in lead_meta.lost_reasons %}<option value="{{ reason }}"{% if lead.lost_reason == reason %} selected{% endif %}>{{ reason }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="btn btn-sm btn-danger"{% if lead.stage == 'lost' %} aria-current="true"{% endif %}>Mark as lost</button>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="follow-h">
+      <h2 id="follow-h">Follow-up</h2>
+      {% if lead.stage in ('won', 'lost') %}
+      <p class="muted">A closed lead has nothing to follow up. Move it back into the pipeline to set a reminder.</p>
+      {% else %}
+      <p style="margin-bottom:.75rem">
+        {% if lead.follow_up %}<span class="chip {{ 'chip-danger' if lead._follow_state in ('overdue', 'today') else 'chip-ok' }}">{{ icon('clock') }}{{ lead._follow_text }} ({{ lead.follow_up }})</span>{% else %}<span class="muted">No follow-up set.</span>{% endif %}
+      </p>
+      <div class="row" role="group" aria-label="Set a follow-up">
+        {% for days in follow_days %}
+        <form method="post" action="{{ url_for('lead_follow_up', lead_id=lead.id) }}" class="inline">
+          {{ csrf_input() }}<input type="hidden" name="days" value="{{ days }}">
+          <button type="submit" class="btn btn-sm">{{ 'Tomorrow' if days == 1 else ('In a week' if days == 7 else 'In ' ~ days ~ ' days') }}</button>
+        </form>
+        {% endfor %}
+      </div>
+      <form method="post" action="{{ url_for('lead_follow_up', lead_id=lead.id) }}" class="row" style="margin-top:.75rem">
+        {{ csrf_input() }}
+        <label for="follow-date" class="sr-only">Pick a follow-up date</label>
+        <input id="follow-date" type="date" name="date" value="{{ lead.follow_up }}" style="width:auto" required>
+        <button type="submit" class="btn btn-sm">Set date</button>
+        {% if lead.follow_up %}<button type="submit" name="clear" value="1" class="btn btn-sm" formnovalidate>Clear</button>{% endif %}
+      </form>
+      {% endif %}
+    </section>
+
+    <section class="panel" aria-labelledby="note-h">
+      <h2 id="note-h">Log contact or add a note</h2>
+      <form method="post" action="{{ url_for('lead_note', lead_id=lead.id) }}" class="design-form" style="margin-top:.5rem">
+        {{ csrf_input() }}
+        <div class="grid-2">
+          <div class="field">
+            <label for="note-kind">What happened</label>
+            <select id="note-kind" name="kind">
+              {% for key, label in lead_meta.note_kinds.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          {% if lead.stage not in ('won', 'lost') %}
+          <div class="field">
+            <label for="note-follow">Next follow-up (optional)</label>
+            <input id="note-follow" type="date" name="follow_up">
+          </div>
+          {% endif %}
+        </div>
+        <div class="field">
+          <label for="note-text">Details</label>
+          <textarea id="note-text" name="text" rows="3" maxlength="1000" required></textarea>
+          <span class="hint">A call, WhatsApp or email moves a new lead to Contacted; a viewing moves it to Viewing.</span>
+        </div>
+        <div class="row"><button type="submit" class="btn btn-ink">{{ icon('check') }}Add to history</button></div>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="history-h">
+      <h2 id="history-h">History</h2>
+      <ol class="timeline">
+        {% for e in history %}
+        <li>
+          <span class="badge">{{ e._label }}</span>
+          <span class="tl-text">{{ e.text }}</span>
+          <span class="muted tl-when">{{ e._ago }}</span>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="panel" aria-labelledby="contact-h">
+      <h2 id="contact-h">Contact</h2>
+      {% if lead.phone or lead.email %}
+      <dl class="kv" style="margin:.5rem 0 .85rem">
+        {% if lead.phone %}<dt>Phone</dt><dd class="mono">{{ lead.phone }}</dd>{% endif %}
+        {% if lead.email %}<dt>Email</dt><dd>{{ lead.email }}</dd>{% endif %}
+      </dl>
+      <div class="row">
+        {% if lead._wa %}<a class="btn btn-sm btn-ink" href="{{ lead._wa }}" target="_blank" rel="noopener noreferrer">{{ icon('message') }}WhatsApp<span class="sr-only"> {{ lead.name }} (opens in a new tab)</span></a>{% endif %}
+        {% if lead.phone %}<a class="btn btn-sm" href="tel:{{ lead.phone }}">{{ icon('send') }}Call<span class="sr-only"> {{ lead.name }}</span></a>{% endif %}
+        {% if lead.email %}<a class="btn btn-sm" href="mailto:{{ lead.email }}">{{ icon('file') }}Email<span class="sr-only"> {{ lead.name }}</span></a>{% endif %}
+      </div>
+      {% else %}
+      <p class="muted">No phone or email saved. Add one in the details below.</p>
+      {% endif %}
+      <p class="hint" style="margin-top:.85rem">Added {{ lead._added }}{% if lead._last_contact %}. Last in touch {{ lead._last_contact }}{% else %}. Not contacted yet{% endif %}.</p>
+      {% if preview %}
+      <dl class="kv" style="margin-top:.85rem">
+        <dt>First reply</dt><dd>{{ lead._contact_text }}</dd>
+        <dt>{{ lead._age_label }}</dt><dd>{{ lead._age_text }}</dd>
+      </dl>
+      {% endif %}
+    </section>
+
+    <section class="panel" aria-labelledby="edit-h">
+      <h2 id="edit-h">Details</h2>
+      {% if error %}
+      <div class="notice notice-error" role="alert" style="margin:.5rem 0 .85rem">{{ icon('alert') }}<div class="notice-body">{{ error }}{% if duplicate %} <a href="{{ url_for('lead_detail', lead_id=duplicate) }}">Open that lead</a>{% endif %}</div></div>
+      {% endif %}
+      <form method="post" action="{{ url_for('lead_edit', lead_id=lead.id) }}" class="design-form" style="margin-top:.5rem">
+        {{ csrf_input() }}
+        {% include "_lead_fields.html" %}
+        <div class="row"><button type="submit" class="btn btn-ink">{{ icon('check') }}Save details</button></div>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="delete-h">
+      <h2 id="delete-h">Delete</h2>
+      <p class="muted" style="margin-bottom:.75rem">Removes this lead and everything recorded about them, for good. Use it if they ask to be forgotten.</p>
+      <form method="post" action="{{ url_for('lead_delete', lead_id=lead.id) }}">
+        {{ csrf_input() }}
+        <button type="submit" class="btn btn-danger" data-confirm="Delete {{ lead.name }}? Everything recorded about them is removed and this can't be undone." data-confirm-label="Delete lead">{{ icon('trash') }}Delete lead</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

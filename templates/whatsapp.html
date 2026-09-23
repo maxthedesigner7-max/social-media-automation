@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, status_badge %}
+{% set active = "whatsapp" %}
+{% block title %}WhatsApp{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>WhatsApp</h1>
+  <p class="lead">Post your posters into your WhatsApp groups automatically, or share them yourself.</p>
+</div>
+
+<section class="kpis" style="margin-top:0;margin-bottom:1.25rem" aria-label="Key numbers">
+  <div class="kpi">
+    <span class="kpi-label">{{ icon('check-circle' if link.state == 'connected' else 'alert') }}Linked</span>
+    <span class="kpi-main"><span class="kpi-value">{{ 'Yes' if link.state == 'connected' else 'No' }}</span></span>
+    <span class="kpi-foot"><span class="kpi-hint">{% if link.me %}as +{{ link.me }}{% else %}{{ link_label }}{% endif %}</span></span>
+  </div>
+  <div class="kpi">
+    <span class="kpi-label">{{ icon('zap') }}Automatic sending</span>
+    <span class="kpi-main"><span class="kpi-value">{{ 'On' if auto.enabled else 'Off' }}</span></span>
+    <span class="kpi-foot"><span class="kpi-hint">{% if auto.enabled %}{{ auto_groups }} group{{ '' if auto_groups == 1 else 's' }} chosen{% elif auto.note %}paused: {{ auto.note }}{% else %}switched off{% endif %}</span></span>
+  </div>
+  <div class="kpi">
+    <span class="kpi-label">{{ icon('users') }}Groups</span>
+    <span class="kpi-main"><span class="kpi-value">{{ groups|length }}</span></span>
+    <span class="kpi-foot"><span class="kpi-hint">{{ auto_groups }} set up for automatic sending</span></span>
+  </div>
+  <div class="kpi">
+    <span class="kpi-label">{{ icon('send') }}Shared so far</span>
+    <span class="kpi-main"><span class="kpi-value">{{ sent_total }}</span></span>
+    <span class="kpi-foot"><span class="kpi-hint">{% if sent_total %}{{ sent_manual }} by hand, {{ sent_auto }} automatic{% else %}nothing sent yet{% endif %}</span></span>
+  </div>
+</section>
+
+<section class="panel" id="link" aria-labelledby="wa-link-h"{% if poll %} data-wa-live="{{ url_for('whatsapp_link_status') }}"{% endif %} data-state="{{ link.state }}">
+  <h2 id="wa-link-h">1. Link your WhatsApp number</h2>
+  <div class="row" style="margin:.6rem 0 .85rem">
+    <span class="badge {{ 'badge-posted' if link.state == 'connected' else ('badge-failed' if link.state == 'error' else '') }}">{{ link_label }}</span>
+    {% if link.me %}<span>Linked as <span class="mono">+{{ link.me }}</span></span>{% endif %}
+  </div>
+  {% if link.state == 'off' %}
+  <p class="muted">The WhatsApp link is switched off in this setup (<span class="mono">WA_BRIDGE_URL</span> is blank in <span class="mono">.env</span>). You can still share posters by hand, below.</p>
+  {% elif link.state == 'connected' %}
+  <div class="row">
+    <a class="btn btn-ink" href="{{ url_for('whatsapp_import') }}">{{ icon('users') }}Choose groups</a>
+    <form method="post" action="{{ url_for('whatsapp_link_logout') }}" class="inline">
+      {{ csrf_input() }}
+      <button type="submit" class="btn btn-danger" data-confirm="Unlink WhatsApp? Automatic sending switches off and the saved login is deleted." data-confirm-label="Unlink">{{ icon('x') }}Unlink</button>
+    </form>
+  </div>
+  {% elif link.state == 'qr' %}
+  <div class="wa-link">
+    <div class="wa-qr">{% if qr_uri %}<img data-wa-qr src="{{ qr_uri }}" alt="WhatsApp pairing QR code" width="220" height="220">{% endif %}</div>
+    <ol class="steps">
+      <li>On the phone that has this WhatsApp number, open WhatsApp.</li>
+      <li>Go to Settings, then Linked devices, then Link a device.</li>
+      <li>Point the phone at this code. It refreshes itself, and this page updates once you are linked.</li>
+    </ol>
+  </div>
+  {% elif link.state in ('connecting', 'disconnected') %}
+  <p class="muted" role="status">Getting ready&hellip; this page updates by itself.</p>
+  {% else %}
+  {% if link.error %}<p class="muted" style="margin-bottom:.75rem">{{ link.error }}</p>{% endif %}
+  {% if install_problem %}
+  <div class="notice notice-info">{{ icon('info') }}<div class="notice-body">{{ install_problem }}</div></div>
+  {% else %}
+  <form method="post" action="{{ url_for('whatsapp_link_start') }}">
+    {{ csrf_input() }}
+    <button type="submit" class="btn btn-ink">{{ icon('zap') }}Start the WhatsApp link</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</section>
+
+{% if link.state != 'off' %}
+<section class="panel" id="auto" aria-labelledby="wa-auto-h" style="margin-top:1rem">
+  <h2 id="wa-auto-h">2. Automatic sending</h2>
+  <div class="row" style="margin:.6rem 0 .85rem">
+    <span class="badge {{ 'badge-posted' if auto.enabled else 'badge-draft' }}">{{ 'On' if auto.enabled else 'Off' }}</span>
+    <span>{{ auto_groups }} group{{ '' if auto_groups == 1 else 's' }} chosen</span>
+  </div>
+  {% if auto.note and not auto.enabled %}
+  <div class="notice notice-error" role="alert" style="margin-bottom:.85rem">{{ icon('alert') }}<div class="notice-body">Paused: {{ auto.note }}</div></div>
+  {% endif %}
+  <div class="notice notice-info" style="margin-bottom:.85rem">{{ icon('info') }}<div class="notice-body">Automatic sending breaks WhatsApp's terms of service, so the linked number can be banned. Posts go only to the groups you choose: at most {{ auto.per_day }} per group per day, between {{ auto.hour_from }}:00 and {{ auto.hour_to }}:00, one at a time with pauses. It stops at the first sign of trouble.</div></div>
+  <div class="row">
+    {% if auto.enabled %}
+    <form method="post" action="{{ url_for('whatsapp_auto_switch') }}" class="inline">
+      {{ csrf_input() }}<input type="hidden" name="state" value="off">
+      <button type="submit" class="btn btn-primary">{{ icon('x') }}Pause automatic sending</button>
+    </form>
+    <form method="post" action="{{ url_for('whatsapp_auto_run') }}" class="inline">
+      {{ csrf_input() }}<input type="hidden" name="mode" value="live">
+      <button type="submit" class="btn" data-confirm="Send the next posts to the chosen groups now? They go out one group at a time, with pauses." data-confirm-label="Send now">{{ icon('send') }}Send now</button>
+    </form>
+    {% else %}
+    <form method="post" action="{{ url_for('whatsapp_auto_switch') }}" class="inline">
+      {{ csrf_input() }}<input type="hidden" name="state" value="on">
+      <button type="submit" class="btn btn-primary" data-confirm="Switch on automatic sending? Posters and captions are posted into the chosen groups from {{ '+' ~ link.me if link.me else 'the linked number' }}. Messages can't be unsent, and WhatsApp can ban a number that automates. Check the preview first." data-confirm-label="Switch on">{{ icon('zap') }}Switch on</button>
+    </form>
+    {% endif %}
+    <form method="post" action="{{ url_for('whatsapp_auto_run') }}" class="inline">
+      {{ csrf_input() }}<input type="hidden" name="mode" value="dry">
+      <button type="submit" class="btn">{{ icon('eye') }}Preview what would be sent</button>
+    </form>
+  </div>
+
+  <form method="post" action="{{ url_for('whatsapp_auto_settings') }}" style="margin-top:1.1rem">
+    {{ csrf_input() }}
+    <fieldset>
+      <legend class="label">Limits</legend>
+      <div class="grid-2" style="margin-top:.5rem">
+        <div class="field"><label for="wa-per-day">Posts per group per day</label><input id="wa-per-day" type="number" name="per_day" value="{{ auto.per_day }}" min="{{ limits.per_day[0] }}" max="{{ limits.per_day[1] }}" required></div>
+        <div class="field"><label for="wa-from">Send from (hour, 0 to 23)</label><input id="wa-from" type="number" name="hour_from" value="{{ auto.hour_from }}" min="{{ limits.hour_from[0] }}" max="{{ limits.hour_from[1] }}" required></div>
+        <div class="field"><label for="wa-to">Send until (hour, 1 to 24)</label><input id="wa-to" type="number" name="hour_to" value="{{ auto.hour_to }}" min="{{ limits.hour_to[0] }}" max="{{ limits.hour_to[1] }}" required></div>
+        <div class="field"><label for="wa-pmin">Shortest pause between groups (seconds)</label><input id="wa-pmin" type="number" name="pause_min" value="{{ auto.pause_min }}" min="{{ limits.pause_min[0] }}" max="{{ limits.pause_min[1] }}" required></div>
+        <div class="field"><label for="wa-pmax">Longest pause between groups (seconds)</label><input id="wa-pmax" type="number" name="pause_max" value="{{ auto.pause_max }}" min="{{ limits.pause_max[0] }}" max="{{ limits.pause_max[1] }}" required></div>
+      </div>
+    </fieldset>
+    <div class="row" style="margin-top:.85rem"><button type="submit" class="btn">{{ icon('check') }}Save limits</button></div>
+  </form>
+  {% if auto.last_run %}
+  <p class="hint" style="margin-top:.85rem">Last run {{ auto.last_run.relative }}: {{ auto.last_run.message }}</p>
+  {% endif %}
+  <p class="hint" style="margin-top:.5rem">To run it on a schedule, add <span class="mono">whatsapp_auto.py --run</span> to cron (see the README). Each run sends at most one post per group.</p>
+</section>
+{% endif %}
+
+<h2 class="section" id="groups">3. Your groups</h2>
+<div class="wa-layout">
+  <div>
+    {% if groups %}
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Your WhatsApp groups (scrolls sideways on small screens)">
+      <table>
+        <caption class="sr-only">WhatsApp groups you share posters to</caption>
+        <thead>
+          <tr>
+            <th scope="col">Group</th>
+            <th scope="col">Captions</th>
+            <th scope="col">Automatic</th>
+            <th scope="col">Last poster</th>
+            <th scope="col"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for g in groups %}
+          <tr>
+            <td class="cap-cell"><strong>{{ g.name }}</strong>{% if g.notes %}<br><span class="muted">{{ g.notes }}</span>{% endif %}</td>
+            <td><span class="badge">{{ g._language }}</span></td>
+            <td>
+              {% if g.jid %}
+              <form method="post" action="{{ url_for('whatsapp_group_auto', group_id=g.id) }}" class="inline">
+                {{ csrf_input() }}<input type="hidden" name="state" value="{{ 'off' if g.auto else 'on' }}">
+                {% if g.auto %}<span class="badge badge-posted">{{ icon('check') }}On</span> <button type="submit" class="btn btn-sm">Turn off<span class="sr-only"> for {{ g.name }}</span></button>
+                {% else %}<span class="badge">Off</span> <button type="submit" class="btn btn-sm">Turn on<span class="sr-only"> for {{ g.name }}</span></button>{% endif %}
+              </form>
+              {% else %}<span class="muted">Not imported</span>{% endif %}
+            </td>
+            <td>{{ g._last or 'Not sent yet' }}</td>
+            <td>
+              <div class="row">
+                {% if g.invite %}<a class="btn btn-sm" href="{{ g.invite }}" target="_blank" rel="noopener noreferrer">{{ icon('external') }}Open<span class="sr-only"> {{ g.name }} (opens in a new tab)</span></a>{% endif %}
+                <a class="btn btn-sm" href="{{ url_for('whatsapp_page', edit=g.id) }}#group-form">{{ icon('edit') }}Edit<span class="sr-only"> {{ g.name }}</span></a>
+                <form method="post" action="{{ url_for('whatsapp_delete_group', group_id=g.id) }}" class="inline">
+                  {{ csrf_input() }}
+                  <button type="submit" class="btn btn-sm btn-danger" data-confirm="Remove &quot;{{ g.name }}&quot; from this list? Nothing changes in WhatsApp itself." data-confirm-label="Remove group">{{ icon('trash') }}Remove<span class="sr-only"> {{ g.name }}</span></button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      {{ icon('users') }}
+      <h3>No groups yet</h3>
+      <p>Use Choose groups above to pick your real WhatsApp groups for automatic sending, or add one by hand for sharing yourself: only the name is needed, and an invite link opens the group in one click.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <section class="panel" id="group-form" aria-labelledby="group-form-h">
+    <h2 id="group-form-h">{{ 'Edit group' if editing else 'Add a group' }}</h2>
+    {% if error %}<div class="notice notice-error" role="alert" style="margin:.5rem 0 .75rem">{{ icon('alert') }}<div class="notice-body">{{ error }}</div></div>{% endif %}
+    <form method="post" action="{{ url_for('whatsapp_edit_group', group_id=editing.id) if editing else url_for('whatsapp_add_group') }}" class="design-form" style="margin-top:.75rem">
+      {{ csrf_input() }}
+      <div class="field">
+        <label for="wa-name">Group name</label>
+        <input id="wa-name" type="text" name="name" value="{{ values.get('name', '') }}" maxlength="{{ name_max }}" required autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="wa-invite">Invite link (optional)</label>
+        <input id="wa-invite" type="text" inputmode="url" name="invite" value="{{ values.get('invite', '') }}" placeholder="https://chat.whatsapp.com/..." autocomplete="off" aria-describedby="wa-invite-hint">
+        <span class="hint" id="wa-invite-hint">In WhatsApp: group info, then Invite via link. Only chat.whatsapp.com links are accepted.</span>
+      </div>
+      <div class="field">
+        <label for="wa-language">Captions in</label>
+        <select id="wa-language" name="language">
+          {% for key, label in languages.items() %}<option value="{{ key }}"{% if values.get('language', 'both') == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="wa-notes">Note (optional)</label>
+        <input id="wa-notes" type="text" name="notes" value="{{ values.get('notes', '') }}" maxlength="{{ notes_max }}" autocomplete="off">
+      </div>
+      <div class="row">
+        <button type="submit" class="btn btn-ink">{{ icon('check' if editing else 'plus') }}{{ 'Save group' if editing else 'Add group' }}</button>
+        {% if editing %}<a class="btn" href="{{ url_for('whatsapp_page') }}#groups">Cancel</a>{% endif %}
+      </div>
+    </form>
+    {% if not editing and groups|length >= max_groups %}<p class="hint">The list is full ({{ max_groups }} groups). Remove one to add another.</p>{% endif %}
+  </section>
+</div>
+
+<h2 class="section" id="posters">4. Share a poster yourself</h2>
+<p class="muted" style="margin-bottom:.75rem">Sharing by hand is <strong>assisted</strong>: the dashboard never sends anything, you press Send yourself. It works with or without the automatic link, and needs nothing installed.</p>
+<ol class="steps" style="margin-bottom:1rem">
+  <li>Open WhatsApp Web and link it to your phone (Settings, then Linked devices).
+    <a class="btn btn-sm" href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer">{{ icon('external') }}Open WhatsApp Web<span class="sr-only"> (opens in a new tab)</span></a></li>
+  <li>Choose a poster below, then copy the poster and its caption into each group and mark it as sent.</li>
+</ol>
+{% if posters %}
+<p class="result-line">{{ poster_total }} poster{{ '' if poster_total == 1 else 's' }} ready to share{% if poster_total > posters|length %}; showing the first {{ posters|length }}{% endif %}. Pending posts come first.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Posters ready to share (scrolls sideways on small screens)">
+  <table>
+    <caption class="sr-only">Posters ready to share on WhatsApp</caption>
+    <thead>
+      <tr>
+        <th scope="col"><span class="sr-only">Poster</span></th>
+        <th scope="col">Post</th>
+        <th scope="col">Status</th>
+        <th scope="col">Shared to</th>
+        <th scope="col"><span class="sr-only">Action</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for it in posters %}
+      <tr>
+        <td><img class="thumb-sm" src="{{ url_for('thumb_file', filename=it._poster) }}" alt="{{ it._alt }}" width="48" height="48" loading="lazy"></td>
+        <td class="cap-cell">{{ it._title }}</td>
+        <td>{{ status_badge(it) }}</td>
+        <td>{% if it._sent_to %}{{ it._sent_to }} group{{ '' if it._sent_to == 1 else 's' }}{% else %}<span class="muted">Not yet</span>{% endif %}</td>
+        <td><a class="btn btn-sm btn-ink" href="{{ url_for('whatsapp_send', item_id=it.id) }}">{{ icon('message') }}Share<span class="sr-only"> {{ it._title }} to groups</span></a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state">
+  {{ icon('image') }}
+  <h3>No posters to share yet</h3>
+  <p>Make a poster first: use Make posters on the Queue page, or open a post and choose Design.</p>
+  <a class="btn btn-ink" href="{{ url_for('queue_page') }}">Go to the queue</a>
+</div>
+{% endif %}
+{% endblock %}

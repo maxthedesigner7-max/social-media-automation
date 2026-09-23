@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% set active = "leads" %}
+{% block title %}Import leads{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Import leads</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="{{ url_for('leads_page') }}">{{ icon('chevron-left') }}All leads</a>
+  <p class="lead">Bring in enquiries from a spreadsheet: a property portal export, a contact list, or your own sheet.</p>
+</div>
+
+<section class="panel" style="max-width:46rem" aria-labelledby="import-h">
+  <h2 id="import-h">Upload a CSV file</h2>
+  <p class="muted" style="margin:.35rem 0 .85rem">The first row must be headings. Only <span class="mono">name</span> is required. Save the sheet as CSV (UTF-8) from Excel or Numbers.</p>
+  <form method="post" action="{{ url_for('leads_import') }}" enctype="multipart/form-data" class="design-form">
+    {{ csrf_input() }}
+    <div class="field">
+      <label for="import-file">CSV file</label>
+      <input id="import-file" type="file" name="file" accept=".csv,text/csv" required>
+    </div>
+    <div class="row">
+      <button type="submit" class="btn btn-ink">{{ icon('file') }}Import</button>
+      <a class="btn" href="{{ url_for('leads_template') }}" download>{{ icon('download') }}Download the template</a>
+    </div>
+  </form>
+</section>
+
+<section class="panel" style="max-width:46rem;margin-top:1rem" aria-labelledby="cols-h">
+  <h2 id="cols-h">What the columns mean</h2>
+  <dl class="kv" style="margin-top:.6rem">
+    <dt>name</dt><dd>Required.</dd>
+    <dt>phone</dt><dd>UAE style is fine (055 123 4567). A row whose phone number or email is already a lead is skipped, so importing the same file twice is safe. Rows with neither can't be matched and are added again.</dd>
+    <dt>email</dt><dd>Optional. Also used to spot people who are already leads.</dd>
+    <dt>source</dt><dd>{% for label in lead_meta.sources.values() %}{{ label }}{{ ', ' if not loop.last }}{% endfor %}. Anything else becomes Other.</dd>
+    <dt>interest</dt><dd>rent, buy, owner or other.</dd>
+    <dt>language</dt><dd>English, Arabic or other.</dd>
+    <dt>details</dt><dd>What they are looking for.</dd>
+    <dt>post</dt><dd>The id of the post that brought them, if you know it (for example <span class="mono">tip-004</span>).</dd>
+    <dt>stage</dt><dd>new, contacted, viewing, negotiating, won or lost. Blank means new.</dd>
+    <dt>follow_up</dt><dd>A date like 2026-10-01.</dd>
+    <dt>consent</dt><dd>yes if they agreed to be contacted.</dd>
+  </dl>
+  <p class="hint" style="margin-top:.75rem">Up to {{ max_rows }} rows at a time. Rows with a problem are skipped and listed with the line number so you can fix them.</p>
+</section>
+{% endblock %}

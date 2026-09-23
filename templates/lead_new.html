@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% set active = "leads" %}
+{% block title %}New lead{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>New lead</h1>
+  <span class="spacer"></span>
+  <a class="btn" href="{{ url_for('leads_page') }}">{{ icon('chevron-left') }}All leads</a>
+  <p class="lead">Log someone who enquired, however they got in touch. Only a name is needed.</p>
+</div>
+
+<section class="panel" style="max-width:46rem" aria-labelledby="new-lead-h">
+  <h2 id="new-lead-h" class="sr-only">Lead details</h2>
+  {% if error %}
+  <div class="notice notice-error" role="alert" style="margin-bottom:1rem">{{ icon('alert') }}<div class="notice-body">{{ error }}{% if duplicate %} <a href="{{ url_for('lead_detail', lead_id=duplicate) }}">Open that lead</a>{% endif %}</div></div>
+  {% endif %}
+  <form method="post" action="{{ url_for('lead_new') }}" class="design-form">
+    {{ csrf_input() }}
+    {% include "_lead_fields.html" %}
+    <div class="row">
+      <button type="submit" class="btn btn-ink">{{ icon('plus') }}Add lead</button>
+      <a class="btn" href="{{ url_for('leads_page') }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

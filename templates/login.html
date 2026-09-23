@@ -1,0 +1,60 @@
+{% from "_macros.html" import icon %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Sign in · {{ brand }}</title>
+<link rel="icon" href="{{ url_for('static_logo') }}">
+<link rel="stylesheet" href="{{ asset('css/studio.css') }}">
+<script src="{{ asset('js/theme.js') }}"></script>
+<script src="{{ asset('js/app.js') }}" defer></script>
+</head>
+<body class="login-body">
+<a class="skip" href="#main">Skip to main content</a>
+{% include "_sprite.html" %}
+<main id="main" class="login">
+  <button type="button" class="icon-btn login-theme" data-toggle-theme aria-label="Switch to dark theme"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-moon"></use></svg></button>
+  <div class="login-card">
+    <img class="login-logo" src="{{ url_for('static_logo') }}" alt="{{ brand }}" height="48">
+    <h1>Sign in</h1>
+    <p class="login-lead">to the {{ brand.replace(' LLC', '') }} dashboard</p>
+
+    {% if preview %}
+    <div class="notice notice-info" role="note">{{ icon('info') }}<div class="notice-body"><strong>Preview.</strong> Nobody is asked for a password yet, so this page is not in use and its button does nothing. Set <code>DASHBOARD_USERNAME</code> and <code>DASHBOARD_PASSWORD</code> in <code>.env</code> and restart the dashboard to switch it on.</div></div>
+    {% endif %}
+    {% if error %}
+    <div class="notice notice-error" role="alert" id="login-error">{{ icon('alert') }}<div class="notice-body">{{ error }}</div></div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('login') }}" class="login-form"{% if preview %} data-preview-form{% endif %}>
+      {{ csrf_input() }}<input type="hidden" name="next" value="{{ next }}">
+      <div class="field">
+        <label for="login-user">Username</label>
+        <input id="login-user" class="login-input" name="username" type="text" value="{{ username }}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required{% if not locked %} autofocus{% endif %}{% if error and not locked %} aria-describedby="login-error"{% endif %}>
+      </div>
+      <div class="field">
+        <label for="login-pass">Password</label>
+        <div class="login-pass">
+          <input id="login-pass" class="login-input" name="password" type="password" autocomplete="current-password" required{% if error and not locked %} aria-describedby="login-error"{% endif %}>
+          <button type="button" class="btn btn-sm login-reveal" data-toggle-password="login-pass" aria-controls="login-pass" aria-label="Show password">Show</button>
+        </div>
+        <span class="hint login-caps" data-caps hidden role="status">Caps Lock is on.</span>
+      </div>
+      <div class="field-check">
+        <input id="login-remember" type="checkbox" name="remember" value="1">
+        <label for="login-remember">Keep me signed in on this computer for {{ remember_days }} days</label>
+      </div>
+      <button type="submit" class="btn btn-primary login-submit"{% if locked %} disabled{% endif %}>Sign in</button>
+    </form>
+
+    <details class="login-help">
+      <summary>Forgot the password?</summary>
+      <p>It is set in the <code>.env</code> file on the computer that runs this dashboard (<code>DASHBOARD_PASSWORD</code>). Change it there and restart the dashboard; everyone is signed out when it changes.</p>
+    </details>
+  </div>
+  <p class="login-foot">Your password is only ever checked by this dashboard.</p>
+</main>
+</body>
+</html>

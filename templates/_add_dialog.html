@@ -1,0 +1,73 @@
+{% from "_macros.html" import icon %}
+<dialog id="add-dialog" aria-labelledby="add-heading"{% if open_add %} data-open-on-load{% endif %}>
+  <form method="post" action="{{ url_for('queue_add') }}" enctype="multipart/form-data" class="dlg-body">
+    {{ csrf_input() }}
+    <div class="dlg-head">
+      <h2 id="add-heading">New post</h2>
+      <button type="button" class="icon-btn" data-close-dialog aria-label="Close without saving">{{ icon('x') }}</button>
+    </div>
+
+    {% if add_errors %}
+    <div class="notice notice-error" role="alert">
+      <div class="notice-body"><strong>Please fix this first:</strong>
+        <ul>{% for error in add_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      </div>
+    </div>
+    {% endif %}
+
+    <fieldset>
+      <legend class="label">What kind of post is it?</legend>
+      <div class="pills" style="margin-top:.35rem">
+        {% for key, label in type_labels.items() %}
+        <label class="pill"><input type="radio" name="type" value="{{ key }}" data-type-radio{% if add_values.get('type', 'tip') == key %} checked{% endif %}><span>{{ label }}</span></label>
+        {% endfor %}
+      </div>
+      <p class="hint" style="margin-top:.5rem">Tips and awareness posts go straight into the queue. Listings and promotions start as drafts so you can check every fact first.</p>
+    </fieldset>
+
+    <div class="grid-2" data-type-group="tip awareness">
+      <div class="field span-all">
+        <label for="add-topic">Topic</label>
+        <input id="add-topic" type="text" name="topic" value="{{ add_values.get('topic', '') }}" data-required autocomplete="off" aria-describedby="add-topic-hint">
+        <span class="hint" id="add-topic-hint">For example: How to spot a good landlord in Ajman. Claude writes the post from this.</span>
+      </div>
+    </div>
+
+    <div class="grid-2" data-type-group="listing">
+      <div class="field span-all"><label for="add-l-title">Title</label><input id="add-l-title" type="text" name="title" value="{{ add_values.get('title', '') }}" data-required autocomplete="off" placeholder="2BHK apartment in Al Rashidiya"></div>
+      <div class="field"><label for="add-price">Price</label><input id="add-price" type="text" name="price" value="{{ add_values.get('price', '') }}" data-required autocomplete="off" placeholder="AED 45,000/year"></div>
+      <div class="field"><label for="add-location">Location</label><input id="add-location" type="text" name="location" value="{{ add_values.get('location', '') }}" data-required autocomplete="off" placeholder="Al Rashidiya, Ajman"></div>
+      <div class="field"><label for="add-bedrooms">Bedrooms</label><input id="add-bedrooms" type="text" inputmode="numeric" maxlength="2" name="bedrooms" value="{{ add_values.get('bedrooms', '') }}" autocomplete="off"></div>
+      <div class="field"><label for="add-bathrooms">Bathrooms</label><input id="add-bathrooms" type="text" inputmode="numeric" maxlength="2" name="bathrooms" value="{{ add_values.get('bathrooms', '') }}" autocomplete="off"></div>
+      <div class="field span-all"><label for="add-highlights">Highlights</label><input id="add-highlights" type="text" name="highlights" value="{{ add_values.get('highlights', '') }}" autocomplete="off" placeholder="Covered parking, Sea view" aria-describedby="add-highlights-hint"><span class="hint" id="add-highlights-hint">Separate with commas.</span></div>
+      <div class="field span-all"><label for="add-photos">Photos</label><input id="add-photos" type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="add-photos-hint"><span class="hint" id="add-photos-hint">JPEG, PNG or WebP. The first is the poster background; two or more post as a Facebook carousel.</span></div>
+    </div>
+
+    <div class="grid-2" data-type-group="promotion">
+      <div class="field span-all"><label for="add-p-title">Title</label><input id="add-p-title" type="text" name="title" value="{{ add_values.get('title', '') }}" data-required autocomplete="off" placeholder="Zero commission this month"></div>
+      <div class="field span-all"><label for="add-details">Details</label><textarea id="add-details" name="details" aria-describedby="add-details-hint">{{ add_values.get('details', '') }}</textarea><span class="hint" id="add-details-hint">Only real, currently running offers. Claude may not add anything you don't write here.</span></div>
+    </div>
+
+    <div class="grid-2" data-type-group="listing promotion">
+      <div class="field"><label for="add-permit">Ad permit number</label><input id="add-permit" type="text" name="permit_number" value="{{ add_values.get('permit_number', '') }}" maxlength="40" autocomplete="off" aria-describedby="add-permit-hint"></div>
+      <div class="field"><label for="add-permit-expires">Permit valid until</label><input id="add-permit-expires" type="date" name="permit_expires" value="{{ add_values.get('permit_expires', '') }}"></div>
+      <span class="hint span-all" id="add-permit-hint">Property ads need an advertising permit. You can add it later, but the post won't go out without a valid one (change this in Settings).</span>
+    </div>
+
+    <div class="grid-2" data-type-group="video">
+      <div class="field span-all"><label for="add-v-title">Title</label><input id="add-v-title" type="text" name="title" value="{{ add_values.get('title', '') }}" data-required autocomplete="off" placeholder="Walkthrough of our new Al Rashidiya listing" aria-describedby="add-v-title-hint"><span class="hint" id="add-v-title-hint">Context for the caption.</span></div>
+      <div class="field span-all"><label for="add-video">Video file</label><input id="add-video" type="file" name="video" accept="video/mp4,video/quicktime" data-required aria-describedby="add-video-hint"><span class="hint" id="add-video-hint">MP4 or MOV, up to {{ max_upload_mb }} MB.</span></div>
+    </div>
+
+    <div class="field">
+      <label for="add-scheduled">Post at (UAE time, optional)</label>
+      <input id="add-scheduled" type="datetime-local" name="scheduled_for" value="{{ add_values.get('scheduled_for', '') }}" aria-describedby="add-scheduled-hint">
+      <span class="hint" id="add-scheduled-hint">Leave empty to post in the normal order. Listings and promotions start as drafts, and a draft doesn't post until you set it to pending.</span>
+    </div>
+
+    <div class="dlg-foot">
+      <button type="button" class="btn" data-close-dialog>Cancel</button>
+      <button type="submit" class="btn btn-primary">{{ icon('plus') }}Add to queue</button>
+    </div>
+  </form>
+</dialog>

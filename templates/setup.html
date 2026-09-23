@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, run_action %}
+{% set active = "settings" %}
+{% block title %}Setup check{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Setup check</h1>
+  <p class="lead">What is ready, and what still stands between you and the first real post. Keys are never shown here, only whether they are set.</p>
+  <span class="spacer"></span>
+  <a class="btn" href="{{ url_for('settings_page') }}">{{ icon('settings') }}Settings</a>
+  <form method="post" action="{{ url_for('setup_test') }}" class="inline">
+    {{ csrf_input() }}
+    <button type="submit" class="btn btn-ink"{% if not can_test %} disabled aria-describedby="test-hint"{% else %} aria-describedby="test-hint"{% endif %}>{{ icon('refresh') }}Test connections</button>
+  </form>
+</div>
+
+<section class="kpis" style="margin-top:0;margin-bottom:1.25rem" aria-label="Key numbers">
+  <div class="kpi">
+    <span class="kpi-label">{{ icon('check-circle' if summary.ready else 'alert') }}Ready to post</span>
+    <span class="kpi-main"><span class="kpi-value">{{ 'Yes' if summary.ready else 'Not yet' }}</span></span>
+    <span class="kpi-foot"><span class="kpi-hint">{% if summary.ready %}the posting job can pick something up{% else %}{{ summary.blocking|length }} thing{{ '' if summary.blocking|length == 1 else 's' }} in the way{% endif %}</span></span>
+  </div>
+  <div class="kpi">
+    <span class="kpi-label">{{ icon('clock') }}To do</span>
+    <span class="kpi-main"><span class="kpi-value">{{ summary.todo }}</span></span>
+    <span class="kpi-foot"><span class="kpi-hint">needs a step before it's ready</span></span>
+  </div>
+  <div class="kpi">
+    <span class="kpi-label">{{ icon('alert') }}Needs a look</span>
+    <span class="kpi-main"><span class="kpi-value">{{ summary.attention }}</span></span>
+    <span class="kpi-foot"><span class="kpi-hint">something looks off</span></span>
+  </div>
+  <div class="kpi">
+    <span class="kpi-label">{{ icon('check') }}Done</span>
+    <span class="kpi-main"><span class="kpi-value">{{ summary.done }}</span></span>
+    <span class="kpi-foot"><span class="kpi-hint">of {{ summary.total }} checks</span></span>
+  </div>
+</section>
+
+{% if summary.ready %}
+<div class="notice notice-success" role="status" style="margin-bottom:1.25rem">{{ icon('check-circle') }}<div class="notice-body"><strong>The essentials are in place.</strong> A post can go out when the posting job runs.{% if summary.todo or summary.attention %} A few other things below still want a look.{% endif %}</div></div>
+{% else %}
+<div class="notice notice-info" role="status" style="margin-bottom:1.25rem">{{ icon('info') }}<div class="notice-body"><strong>Not ready to post yet.</strong> Still to sort out: {{ summary.blocking|join('; ') }}.</div></div>
+{% endif %}
+<p class="hint" id="test-hint" style="margin:-.5rem 0 1.25rem">Test connections asks Facebook and Claude one read-only question each (which Page is this token for, is this key accepted). Nothing is posted, no text is written and nothing is changed.{% if tested %} Last tested {{ tested }}.{% endif %}{% if not can_test %} Add a key to <code class="mono">.env</code> first.{% endif %}</p>
+
+{% for group in groups %}
+<section class="panel" aria-labelledby="group-{{ group.key }}" style="margin-bottom:1rem">
+  <h2 id="group-{{ group.key }}">{{ group.label }} <span class="badge{% if group.done == group.total %} badge-posted{% endif %}">{{ group.done }}/{{ group.total }}</span></h2>
+  <ul class="checklist setup-list">
+    {% for r in group.rows %}
+    <li>
+      <span class="state {{ r.state }}">{{ r.label }}</span>
+      <span class="setup-body">
+        <span><strong>{{ r.title }}.</strong> {{ r.detail }}</span>
+        {% if r.fix %}<span class="setup-fix">{{ r.fix }}</span>{% endif %}
+        {% if r.command %}<code class="mono">{{ r.command }}</code>{% endif %}
+        {% if r.manual %}
+        <form method="post" action="{{ url_for('setup_tick', key=r.manual) }}" class="inline">
+          {{ csrf_input() }}<input type="hidden" name="done" value="{{ '0' if r.state == 'done' else '1' }}">
+          <button type="submit" class="btn btn-sm" aria-label="{{ 'Mark as not done yet: ' if r.state == 'done' else 'Mark as done: ' }}{{ r.title }}">{{ icon('undo' if r.state == 'done' else 'check') }}{{ 'Undo' if r.state == 'done' else 'Mark as done' }}</button>
+        </form>
+        {% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+
+<p class="hint">The same check runs from a terminal: <code class="mono">.venv/bin/python setup_check.py</code> (add <code class="mono">--connect</code> to test the connections).</p>
+{% endblock %}

@@ -1,0 +1,466 @@
+[
+  {
+    "id": "awareness-001",
+    "type": "awareness",
+    "status": "pending",
+    "topic": "Why Al Rashidiya is one of Ajman's most convenient neighborhoods to rent in",
+    "template": "aurora",
+    "theme": "royal",
+    "font": "arial",
+    "copy_override": {
+      "headline": "Why Al Rashidiya is a convenient place to rent in Ajman",
+      "body": "Everyday services, a good mix of apartments and easy road access in an established neighbourhood.",
+      "caption": "Al Rashidiya is an established residential neighbourhood in Ajman, popular with tenants who want everyday convenience. There is a good mix of apartment buildings, and shops, services and main roads are typically close by. Convenience can vary from street to street though, so always check the building and its surroundings in person. To find a place that suits you, message us on WhatsApp: https://wa.me/971551872442 or visit swissproperties.ae",
+      "caption_ar": "الراشدية حيّ سكني معروف في عجمان، ويفضّله كثير من المستأجرين لسهولة تفاصيل الحياة اليومية فيه. تتنوع فيه المباني السكنية، وغالبًا ما تكون المحلات والخدمات والطرق الرئيسية قريبة. ومع ذلك، ننصحك بمعاينة المبنى والشارع بنفسك، فمستوى القرب والراحة قد يختلف من شارع لآخر. لمساعدتك في إيجاد سكن مناسب، راسلنا عبر واتساب: https://wa.me/971551872442 أو زوروا swissproperties.ae",
+      "hashtags": [
+        "ajman",
+        "alrashidiya",
+        "ajmanproperty",
+        "ajmanrentals",
+        "uaerealestate",
+        "renting",
+        "swissproperties"
+      ],
+      "headline_ar": "لماذا الراشدية خيار مريح للإيجار في عجمان",
+      "body_ar": "خدمات يومية وتنوع في الشقق وسهولة الوصول إلى الطرق في حي راسخ."
+    },
+    "attempts": 1,
+    "last_error": "Missing required environment variable(s): ANTHROPIC_API_KEY. Copy .env.example to .env and fill them in."
+  },
+  {
+    "id": "tip-002",
+    "type": "tip",
+    "status": "pending",
+    "topic": "The difference between a real estate agent and a property manager, and why it matters for landlords",
+    "template": "classic",
+    "theme": "charcoal",
+    "font": "impact",
+    "copy_override": {
+      "headline": "Agent or property manager? Know the difference",
+      "body": "An agent finds you a tenant. A property manager looks after the property long after the lease is signed.",
+      "caption": "Many landlords use the two terms interchangeably, but the roles are different. A real estate agent typically helps you market the property and find a tenant, and their work largely ends when the lease is signed. A property manager takes care of what comes next: collecting rent, coordinating maintenance, inspecting the property and answering tenant questions. To work out what suits your property, message us on WhatsApp: https://wa.me/971551872442",
+      "caption_ar": "يستخدم كثير من الملّاك مصطلحي «الوسيط العقاري» و«مدير العقار» وكأنهما شيء واحد، لكن لكل منهما دورًا مختلفًا. الوسيط العقاري يساعدك عادةً في تسويق العقار وإيجاد مستأجر، وينتهي دوره غالبًا عند توقيع العقد. أما مدير العقار فيتولى ما بعد ذلك: تحصيل الإيجار، ومتابعة الصيانة، وفحص العقار، والرد على استفسارات المستأجرين. ولتحديد ما يناسب عقارك، راسلنا عبر واتساب: https://wa.me/971551872442",
+      "hashtags": [
+        "propertymanagement",
+        "landlords",
+        "realestate",
+        "ajman",
+        "uaerealestate",
+        "propertytips"
+      ],
+      "headline_ar": "وسيط عقاري أم مدير عقار؟ اعرف الفرق",
+      "body_ar": "الوسيط يجد لك مستأجرا، أما مدير العقار فيرعى عقارك بعد توقيع العقد بوقت طويل."
+    },
+    "poster_language": "en",
+    "attempts": 1,
+    "last_error": "Missing required environment variable(s): FB_PAGE_ID, FB_PAGE_ACCESS_TOKEN. Copy .env.example to .env and fill them in."
+  },
+  {
+    "id": "awareness-002",
+    "type": "awareness",
+    "status": "pending",
+    "topic": "How WhatsApp made property viewings faster for tenants in the UAE",
+    "copy_override": {
+      "headline": "WhatsApp is making property viewings faster",
+      "body": "Photos, questions and viewing times sorted in one chat, without long back-and-forth calls.",
+      "caption": "Finding a home used to mean a lot of phone calls and waiting. Today, many tenants in the UAE start on WhatsApp: they ask questions, receive photos and videos, and agree a viewing time in a single conversation. It saves time and gives you a clearer picture before you visit in person. Have a question about a property? Message us on WhatsApp: https://wa.me/971551872442",
+      "caption_ar": "كان البحث عن سكن يعني الكثير من المكالمات والانتظار. أما اليوم، فيبدأ كثير من المستأجرين في الإمارات عبر واتساب: يسألون، ويستلمون الصور ومقاطع الفيديو، ويتفقون على موعد المعاينة في محادثة واحدة. وهذا يوفّر الوقت ويعطيك صورة أوضح قبل زيارة العقار. لأي سؤال عن عقار، راسلنا عبر واتساب: https://wa.me/971551872442",
+      "hashtags": [
+        "whatsapp",
+        "propertyviewing",
+        "uaerealestate",
+        "ajman",
+        "renting",
+        "tenants"
+      ],
+      "headline_ar": "واتساب يجعل معاينة العقارات أسرع",
+      "body_ar": "الصور والأسئلة وموعد المعاينة في محادثة واحدة، بلا مكالمات طويلة."
+    },
+    "template": "aurora",
+    "theme": "orange",
+    "font": "arial",
+    "poster_language": "en"
+  },
+  {
+    "id": "tip-003",
+    "type": "tip",
+    "status": "pending",
+    "topic": "What documents you need as a tenant to rent an apartment in Ajman",
+    "copy_override": {
+      "headline": "Documents to have ready before you rent in Ajman",
+      "body": "Typically your Emirates ID, passport and visa copies. Ask for the exact list before you view.",
+      "caption": "Being prepared makes renting faster. Landlords and agents typically ask for a copy of your Emirates ID, passport and UAE residence visa, and some also ask for proof of employment or income. Companies renting for their staff usually need to provide a trade licence. Requirements can vary between landlords and buildings, so ask for the exact list before you start. Not sure what you need? Message us on WhatsApp: https://wa.me/971551872442",
+      "caption_ar": "التجهيز المسبق يجعل عملية الإيجار أسرع. عادةً ما يطلب الملّاك والوسطاء نسخة من الهوية الإماراتية وجواز السفر وإقامة سارية في الدولة، وقد يطلب بعضهم إثبات عمل أو دخل. أما الشركات التي تستأجر لموظفيها فتحتاج عادةً إلى تقديم الرخصة التجارية. وقد تختلف المتطلبات من مالك لآخر ومن مبنى لآخر، لذا اسأل عن القائمة الدقيقة قبل البدء. ولأي استفسار، راسلنا عبر واتساب: https://wa.me/971551872442",
+      "hashtags": [
+        "ajman",
+        "renting",
+        "tenants",
+        "rentalguide",
+        "uaerealestate",
+        "ajmanproperty"
+      ],
+      "headline_ar": "المستندات المطلوبة قبل استئجار شقة في عجمان",
+      "body_ar": "عادة الهوية الإماراتية ونسخة من الجواز والإقامة. اسأل عن القائمة الدقيقة قبل المعاينة."
+    },
+    "template": "split",
+    "theme": "orange",
+    "font": "impact"
+  },
+  {
+    "id": "tip-004",
+    "type": "tip",
+    "status": "pending",
+    "topic": "How Ejari registration works and why it matters for UAE tenants",
+    "copy_override": {
+      "headline": "Ejari: why registering your tenancy contract matters",
+      "body": "Registration links your contract to an official record. Each emirate has its own process, so check yours.",
+      "caption": "Ejari is Dubai's system for registering tenancy contracts, and other emirates run their own registration processes. Registering your contract creates an official record of the agreement, which is often requested for things like utility connections and residency paperwork, and can help if a dispute comes up. Ask your landlord or agent who registers the contract, what it costs and when you will receive the certificate. Want help understanding the process? Message us on WhatsApp: https://wa.me/971551872442",
+      "caption_ar": "«إيجاري» هو نظام دبي لتسجيل عقود الإيجار، أما الإمارات الأخرى فلكل منها إجراءاتها الخاصة في تسجيل العقود. تسجيل العقد يوفّر سجلًا رسميًا للاتفاق، وغالبًا ما يُطلب في إجراءات مثل توصيل الخدمات والإقامة، كما يساعد عند حدوث أي خلاف. اسأل المالك أو الوسيط: من يتولى تسجيل العقد؟ وما تكلفته؟ ومتى ستستلم شهادة التسجيل؟ إن أردت مساعدة في فهم الإجراءات، راسلنا عبر واتساب: https://wa.me/971551872442",
+      "hashtags": [
+        "ejari",
+        "tenancycontract",
+        "uaerealestate",
+        "renting",
+        "tenants",
+        "ajman",
+        "rentalguide"
+      ],
+      "headline_ar": "إيجاري: لماذا يهم تسجيل عقد الإيجار؟",
+      "body_ar": "التسجيل يربط عقدك بسجل رسمي، ولكل إمارة إجراءاتها، فتحقق من إجراءات إمارتك."
+    },
+    "template": "aurora",
+    "theme": "sunset",
+    "font": "futura"
+  },
+  {
+    "id": "tip-005",
+    "type": "tip",
+    "status": "pending",
+    "topic": "Questions worth asking before renting a furnished apartment",
+    "copy_override": {
+      "headline": "Renting furnished? Ask these questions first",
+      "body": "What's included, what condition it's in, and who pays to fix or replace items when they break.",
+      "caption": "A furnished apartment can save you time and effort, but it helps to know exactly what you are getting. Ask for an inventory of everything included, and check the condition of the furniture and appliances before you move in. Confirm who is responsible for repairs or replacements, and whether utilities, internet and cooling are part of the rent. Get the answers in writing, and if you have questions about a furnished unit, message us on WhatsApp: https://wa.me/971551872442",
+      "caption_ar": "قد توفر لك الشقة المفروشة الوقت والجهد، لكن من المهم أن تعرف بالضبط ما الذي ستحصل عليه. اطلب قائمة بجميع محتويات الشقة، وافحص حالة الأثاث والأجهزة قبل الانتقال. تأكد ممن يتحمل مسؤولية الإصلاح أو الاستبدال، وهل الخدمات والإنترنت والتبريد مشمولة في الإيجار. واحرص على توثيق الإجابات كتابةً، ولأي استفسار عن شقة مفروشة راسلنا عبر واتساب: https://wa.me/971551872442",
+      "hashtags": [
+        "furnishedapartment",
+        "renting",
+        "ajman",
+        "uaerealestate",
+        "tenants",
+        "propertytips"
+      ],
+      "headline_ar": "تستأجر شقة مفروشة؟ اسأل هذه الأسئلة أولا",
+      "body_ar": "ما المشمول، وما حالته، ومن يتحمل إصلاح الأغراض أو استبدالها عند تعطلها."
+    },
+    "template": "glass",
+    "theme": "orange",
+    "font": "arial"
+  },
+  {
+    "id": "tip-006",
+    "type": "tip",
+    "status": "pending",
+    "topic": "How to spot a well-run building during a property viewing",
+    "copy_override": {
+      "headline": "How to spot a well-run building at a viewing",
+      "body": "Look beyond the apartment: clean common areas, working lifts and responsive staff say a lot.",
+      "caption": "The apartment is only part of the picture. At your viewing, check that the lobby, lifts and corridors are clean and in good repair, that security and lighting work, and ask a resident or staff member how quickly problems get fixed. A well-run building usually shows it in the small details. Need help choosing? Message us on WhatsApp: https://wa.me/971551872442",
+      "caption_ar": "الشقة ليست سوى جزء من الصورة. أثناء المعاينة، تأكد من نظافة المدخل والمصاعد والممرات وحسن صيانتها، ومن عمل الأمن والإضاءة، واسأل أحد السكان أو موظفي المبنى عن سرعة معالجة المشكلات. فالمبنى الذي تُدار شؤونه بشكل جيد يظهر ذلك في التفاصيل الصغيرة. تحتاج مساعدة في الاختيار؟ راسلنا عبر واتساب: https://wa.me/971551872442",
+      "hashtags": [
+        "propertyviewing",
+        "buildingmanagement",
+        "renting",
+        "ajman",
+        "uaerealestate",
+        "propertytips"
+      ],
+      "headline_ar": "كيف تعرف أن المبنى يدار جيدا أثناء المعاينة",
+      "body_ar": "انظر إلى ما وراء الشقة: مناطق مشتركة نظيفة، ومصاعد تعمل، وموظفون متعاونون."
+    },
+    "template": "aurora",
+    "theme": "midnight",
+    "font": "avenir"
+  },
+  {
+    "id": "tip-007",
+    "type": "tip",
+    "status": "pending",
+    "topic": "What a security deposit typically covers and how to get it back in full",
+    "copy_override": {
+      "headline": "Get your security deposit back in full",
+      "body": "Document the condition on move-in, report issues early and agree the move-out inspection in writing.",
+      "caption": "A security deposit is typically held to cover unpaid rent, unpaid bills or damage beyond normal wear and tear. To get it back in full, take dated photos and note any existing damage when you move in, and report problems as soon as they appear. Before you leave, settle your bills, clean the unit and do a walk-through with the landlord or agent. Keep everything in writing, and if you have questions about your tenancy, message us on WhatsApp: https://wa.me/971551872442",
+      "caption_ar": "يُحتجز مبلغ التأمين عادةً لتغطية الإيجار غير المسدد أو الفواتير المتأخرة أو الأضرار التي تتجاوز الاستخدام العادي. ولاسترداده كاملًا، صوّر الوحدة بصور مؤرخة ودوّن أي أضرار موجودة عند الانتقال، وأبلغ عن أي مشكلة فور ظهورها. وقبل المغادرة، سدّد فواتيرك ونظّف الوحدة وقم بجولة معاينة مع المالك أو الوسيط. وثّق كل شيء كتابةً، وإن كانت لديك أسئلة عن عقد إيجارك فراسلنا عبر واتساب: https://wa.me/971551872442",
+      "hashtags": [
+        "securitydeposit",
+        "renting",
+        "tenants",
+        "uaerealestate",
+        "ajman",
+        "rentalguide"
+      ],
+      "headline_ar": "استرد مبلغ التأمين بالكامل",
+      "body_ar": "وثق حالة الشقة عند الانتقال، واتفق كتابة على معاينة الخروج."
+    },
+    "template": "split",
+    "theme": "sunset",
+    "font": "avenir"
+  },
+  {
+    "id": "tip-008",
+    "type": "tip",
+    "status": "pending",
+    "topic": "Chiller-free vs non-chiller-free rentals in the UAE, explained",
+    "copy_override": {
+      "headline": "Chiller-free vs non-chiller-free: what's the difference?",
+      "body": "Chiller-free rent includes cooling. Otherwise cooling is billed separately, so ask before you sign.",
+      "caption": "Cooling is a big part of life in the UAE, and how it is charged can change the real cost of a rental. In a chiller-free apartment, cooling is included in the rent; in a non-chiller-free one, the cooling provider bills it separately on top of the rent. Before you sign, ask how cooling is charged, who bills it, and whether there are any set-up fees or deposits. Not sure which suits you? Message us on WhatsApp: https://wa.me/971551872442",
+      "caption_ar": "التبريد جزء كبير من الحياة في الإمارات، وطريقة احتسابه قد تغيّر التكلفة الحقيقية للإيجار. في الشقق «شيلر فري» يكون التبريد مشمولًا في الإيجار، أما في الشقق غير الشاملة فيصدر مزوّد التبريد المركزي فاتورة منفصلة فوق الإيجار. قبل التوقيع، اسأل كيف يُحتسب التبريد ومن يصدر الفاتورة، وهل توجد رسوم تشغيل أو تأمين. وإن لم تكن متأكدًا أيهما يناسبك، راسلنا عبر واتساب: https://wa.me/971551872442",
+      "hashtags": [
+        "chillerfree",
+        "ajman",
+        "uaerealestate",
+        "renting",
+        "tenants",
+        "rentalguide"
+      ],
+      "headline_ar": "شيلر فري أم غير شيلر فري: ما الفرق؟",
+      "body_ar": "في الأول يشمل الإيجار التبريد، وفي الثاني تحتسب رسومه منفصلة، فاسأل قبل التوقيع."
+    },
+    "template": "editorial",
+    "theme": "orange",
+    "font": "georgia"
+  },
+  {
+    "id": "tip-009",
+    "type": "tip",
+    "status": "pending",
+    "topic": "Five things people forget to check during a property viewing",
+    "copy_override": {
+      "headline": "Five things people forget to check at a viewing",
+      "body": "Water pressure, AC, mobile signal, noise and storage: small checks that prevent big headaches.",
+      "caption": "Beyond the layout and the view, a few practical things are easy to miss. Turn on the taps to check water pressure and hot water, test the AC, and check your mobile and internet signal inside the unit. Visit at a different time of day if you can, to get a sense of noise, traffic and parking, and look at the storage space you will really have. Questions after a viewing? Message us on WhatsApp: https://wa.me/971551872442",
+      "caption_ar": "إلى جانب التصميم والإطلالة، هناك أمور عملية يسهل نسيانها. افتح الحنفيات لتتأكد من ضغط المياه والماء الساخن، وجرّب التكييف، وتحقق من إشارة الهاتف والإنترنت داخل الوحدة. وإن أمكن، زر المكان في وقت مختلف من اليوم لتتعرّف على مستوى الضجيج والازدحام ومواقف السيارات، وانتبه إلى مساحة التخزين المتاحة فعلًا. لأي أسئلة بعد المعاينة، راسلنا عبر واتساب: https://wa.me/971551872442",
+      "hashtags": [
+        "propertyviewing",
+        "renting",
+        "apartmenthunting",
+        "uaerealestate",
+        "ajman",
+        "propertytips"
+      ],
+      "headline_ar": "خمسة أمور ينساها كثيرون عند معاينة الشقة",
+      "body_ar": "ضغط الماء والتكييف وإشارة الجوال والضجيج والتخزين: فحوصات بسيطة تجنبك متاعب كبيرة."
+    },
+    "template": "blueprint",
+    "theme": "lime",
+    "font": "rockwell"
+  },
+  {
+    "id": "tip-010",
+    "type": "tip",
+    "status": "pending",
+    "topic": "How rent renewal notices work in the UAE and what tenants should know",
+    "copy_override": {
+      "headline": "Rent renewal: what tenants should know",
+      "body": "Check your contract, watch the dates, and get any change in rent or terms confirmed in writing.",
+      "caption": "As your lease nears its end, your landlord may propose renewing on the same terms, on new terms or with a different rent. The notice required for changes is set by the tenancy law of your emirate and by your contract, so read those clauses early and note the dates. If a change is proposed, ask for it in writing and give yourself time to compare your options. Not sure where you stand? Message us on WhatsApp: https://wa.me/971551872442",
+      "caption_ar": "مع اقتراب نهاية عقد الإيجار، قد يقترح المالك التجديد بنفس الشروط أو بشروط جديدة أو بقيمة إيجار مختلفة. مدة الإشعار المطلوبة لأي تغيير يحددها قانون الإيجار المطبّق في إمارتك وبنود عقدك، لذا اقرأ هذه البنود مبكرًا ودوّن التواريخ. وإذا اقترح المالك أي تعديل، فاطلب ذلك كتابةً وامنح نفسك وقتًا لمقارنة خياراتك. لست متأكدًا من موقفك؟ راسلنا عبر واتساب: https://wa.me/971551872442",
+      "hashtags": [
+        "rentrenewal",
+        "tenancy",
+        "uaerealestate",
+        "renting",
+        "tenants",
+        "ajman"
+      ],
+      "headline_ar": "تجديد الإيجار: ما يجب أن يعرفه المستأجر",
+      "body_ar": "راجع عقدك وتواريخه، واطلب تأكيد أي تغيير في الإيجار أو الشروط كتابة."
+    },
+    "template": "bold",
+    "theme": "emerald",
+    "font": "trebuchet"
+  },
+  {
+    "id": "awareness-003",
+    "type": "awareness",
+    "status": "pending",
+    "topic": "Why more tenants are choosing professionally managed buildings over individual landlords",
+    "copy_override": {
+      "headline": "Why tenants value professionally managed buildings",
+      "body": "A dedicated team means one point of contact, organised maintenance and clear paperwork.",
+      "caption": "For many tenants, who manages the building matters as much as the apartment itself. A professional management team typically means a clear point of contact, an organised process for maintenance requests, consistent standards in shared areas, and proper paperwork for payments and renewals. That makes renting feel far more predictable. Questions about renting? Message us on WhatsApp: https://wa.me/971551872442",
+      "caption_ar": "بالنسبة لكثير من المستأجرين، لا تقل هوية من يدير المبنى أهمية عن الشقة نفسها. فوجود فريق إدارة محترف يعني عادةً جهة اتصال واضحة، وآلية منظمة لطلبات الصيانة، ومعايير ثابتة في الأماكن المشتركة، وأوراقًا مرتبة للدفعات والتجديدات. وهذا يجعل تجربة الإيجار أكثر وضوحًا وثباتًا. لأي أسئلة عن الإيجار، راسلنا عبر واتساب: https://wa.me/971551872442",
+      "hashtags": [
+        "propertymanagement",
+        "buildingmanagement",
+        "tenants",
+        "uaerealestate",
+        "ajman",
+        "renting"
+      ],
+      "headline_ar": "لماذا يفضل المستأجرون المباني ذات الإدارة المحترفة",
+      "body_ar": "فريق مختص يعني جهة اتصال واحدة وصيانة منظمة وأوراقا واضحة."
+    },
+    "template": "glass",
+    "theme": "royal",
+    "font": "baskerville",
+    "poster_language": "en"
+  },
+  {
+    "id": "awareness-004",
+    "type": "awareness",
+    "status": "pending",
+    "topic": "What makes Ajman an increasingly practical base for people working in Dubai or Sharjah",
+    "copy_override": {
+      "headline": "Ajman: a practical base for Dubai and Sharjah workers",
+      "body": "Often more affordable rents, a calmer pace and road links to the neighbouring emirates.",
+      "caption": "Ajman borders Sharjah and is within reach of Dubai, which is why many people who work in those emirates choose to live here. Rents in Ajman are often more affordable than in its larger neighbours, and the pace of life can feel calmer. Your daily commute will depend on your workplace and the time of day, so it is worth testing the route before you commit. Thinking about a move? Message us on WhatsApp: https://wa.me/971551872442",
+      "caption_ar": "تجاور عجمان الشارقة وتقع على مسافة قريبة من دبي، ولهذا يختار كثير من العاملين في هاتين الإمارتين السكن فيها. وغالبًا ما تكون الإيجارات في عجمان أقل تكلفة من جاراتها الأكبر، كما يتميز إيقاع الحياة فيها بالهدوء. يعتمد وقت تنقلك اليومي على مكان عملك ووقت الذهاب، لذا يُستحسن تجربة الطريق قبل أن تقرر. تفكر في الانتقال؟ راسلنا عبر واتساب: https://wa.me/971551872442",
+      "hashtags": [
+        "ajman",
+        "ajmanliving",
+        "dubai",
+        "sharjah",
+        "uaerealestate",
+        "renting",
+        "ajmanproperty"
+      ],
+      "headline_ar": "عجمان: قاعدة عملية لمن يعمل في دبي أو الشارقة",
+      "body_ar": "إيجارات غالبا أقل تكلفة، وإيقاع أهدأ، وطرق تربطك بالإمارات المجاورة."
+    },
+    "template": "bold",
+    "theme": "emerald",
+    "font": "trebuchet"
+  },
+  {
+    "id": "awareness-005",
+    "type": "awareness",
+    "status": "pending",
+    "topic": "What a property management company actually does beyond collecting rent",
+    "copy_override": {
+      "headline": "What a property manager does beyond collecting rent",
+      "body": "Screening, maintenance, inspections, paperwork and reporting all help protect an investment.",
+      "caption": "Collecting rent is only the visible part of property management. Behind it, a good manager markets the unit and screens tenants, arranges repairs and routine maintenance, carries out inspections, keeps contracts and paperwork in order, and reports back to the owner. The aim is to protect the property and keep it earning, with less day-to-day work for the owner. Have a question about managing your property? Message us on WhatsApp: https://wa.me/971551872442",
+      "caption_ar": "تحصيل الإيجار ليس سوى الجزء الظاهر من إدارة العقارات. فخلف ذلك، يقوم المدير الجيد بتسويق الوحدة وفحص المستأجرين، وترتيب الإصلاحات والصيانة الدورية، وإجراء المعاينات، وتنظيم العقود والأوراق، ورفع التقارير للمالك. والهدف هو الحفاظ على حالة العقار وعوائده مع تقليل العبء اليومي على المالك. لأي سؤال عن إدارة عقارك، راسلنا عبر واتساب: https://wa.me/971551872442",
+      "hashtags": [
+        "propertymanagement",
+        "landlords",
+        "realestate",
+        "ajman",
+        "uaerealestate",
+        "propertyinvestment"
+      ],
+      "headline_ar": "ماذا يفعل مدير العقار غير تحصيل الإيجار؟",
+      "body_ar": "فحص المستأجرين والصيانة والمعاينات والأوراق والتقارير: كلها تحمي استثمارك."
+    },
+    "template": "glass",
+    "theme": "orange",
+    "font": "arial"
+  },
+  {
+    "id": "awareness-006",
+    "type": "awareness",
+    "status": "pending",
+    "topic": "Why maintenance response time is worth asking about before you rent",
+    "copy_override": {
+      "headline": "Ask about maintenance response time before you rent",
+      "body": "How problems are reported and how fast they get fixed shapes daily life more than you might think.",
+      "caption": "Everyone asks about rent and location, but it is easy to overlook what happens when something breaks. In a UAE summer, a broken AC is not a small problem. Before you rent, ask how maintenance requests are made, who handles urgent issues, and how quickly the team usually responds. A clear, reliable process is a good sign of a well-managed building. Questions? Message us on WhatsApp: https://wa.me/971551872442",
+      "caption_ar": "الجميع يسأل عن الإيجار والموقع، لكن يسهل إغفال السؤال عمّا يحدث عندما يتعطل شيء ما. وفي صيف الإمارات، عطل التكييف ليس أمرًا بسيطًا. قبل الإيجار، اسأل كيف تُقدَّم طلبات الصيانة، ومن يتولى الحالات العاجلة، وما مدى سرعة استجابة الفريق عادةً. فوجود آلية واضحة وموثوقة علامة جيدة على حسن إدارة المبنى. لأي استفسار، راسلنا عبر واتساب: https://wa.me/971551872442",
+      "hashtags": [
+        "maintenance",
+        "renting",
+        "tenants",
+        "propertymanagement",
+        "uaerealestate",
+        "ajman"
+      ],
+      "headline_ar": "اسأل عن سرعة الصيانة قبل أن تستأجر",
+      "body_ar": "طريقة الإبلاغ عن الأعطال وسرعة إصلاحها تؤثران في حياتك اليومية أكثر مما تتوقع."
+    },
+    "template": "aurora",
+    "theme": "sunset",
+    "font": "futura"
+  },
+  {
+    "id": "awareness-007",
+    "type": "awareness",
+    "status": "pending",
+    "topic": "How online rent payment options are changing the tenant experience in the UAE",
+    "copy_override": {
+      "headline": "Online rent payments are changing the tenant experience",
+      "body": "Digital receipts, reminders and a clear payment history make renting simpler for everyone.",
+      "caption": "Alongside the traditional cheque, more landlords and property managers now offer online options for paying rent. Paying digitally can mean quicker confirmation, a clear payment history and less paperwork to keep track of. If you are renting, ask which payment methods are accepted and how you will receive your receipt. Curious how it could work for you? Message us on WhatsApp: https://wa.me/971551872442",
+      "caption_ar": "إلى جانب الشيك التقليدي، أصبح عدد أكبر من الملّاك ومديري العقارات يوفّرون خيارات لدفع الإيجار عبر الإنترنت. ويعني الدفع الرقمي تأكيدًا أسرع للدفعة وسجلًا واضحًا للمدفوعات وأوراقًا أقل. إذا كنت مستأجرًا، فاسأل عن طرق الدفع المقبولة وكيف ستستلم الإيصال. هل تود معرفة كيف يمكن أن يناسبك ذلك؟ راسلنا عبر واتساب: https://wa.me/971551872442",
+      "hashtags": [
+        "onlinepayments",
+        "rentpayment",
+        "proptech",
+        "uaerealestate",
+        "renting",
+        "tenants"
+      ],
+      "headline_ar": "الدفع الإلكتروني للإيجار يغير تجربة المستأجر",
+      "body_ar": "إيصالات رقمية وتذكيرات وسجل واضح للمدفوعات تجعل الإيجار أسهل للجميع."
+    },
+    "template": "split",
+    "theme": "sunset",
+    "font": "avenir"
+  },
+  {
+    "id": "awareness-008",
+    "type": "awareness",
+    "status": "pending",
+    "topic": "What to know before moving between emirates within the UAE",
+    "copy_override": {
+      "headline": "Moving to another emirate? What to know first",
+      "body": "Tenancy registration, utilities and your address details can differ from one emirate to the next.",
+      "caption": "The UAE is small, but moving between emirates still comes with its own checklist. Tenancy registration and rental rules are handled emirate by emirate, and utility providers differ too, so plan for new accounts and closing the old ones. Remember to update your address details, and test the commute to work and school before you commit. Considering Ajman? Message us on WhatsApp: https://wa.me/971551872442",
+      "caption_ar": "الإمارات دولة صغيرة، لكن الانتقال بين إمارتين له قائمة مهامه الخاصة. فتسجيل عقود الإيجار والقواعد المنظمة لها تختلف من إمارة لأخرى، وكذلك مزوّدو الخدمات، لذا خطّط لفتح حسابات جديدة وإغلاق القديمة. لا تنسَ تحديث بيانات عنوانك، وجرّب طريقك إلى العمل والمدرسة قبل أن تقرر. وإن كنت تفكر في عجمان، فراسلنا عبر واتساب: https://wa.me/971551872442",
+      "hashtags": [
+        "movingtouae",
+        "uaerealestate",
+        "ajman",
+        "renting",
+        "relocation",
+        "tenants"
+      ],
+      "headline_ar": "تنتقل إلى إمارة أخرى؟ اعرف هذه الأمور أولا",
+      "body_ar": "تسجيل الإيجار والخدمات وبيانات العنوان قد تختلف من إمارة إلى أخرى."
+    },
+    "template": "split",
+    "theme": "orange",
+    "font": "impact"
+  },
+  {
+    "id": "listing-392a1b82",
+    "type": "listing",
+    "status": "pending",
+    "title": "Studio apartment in Ajman",
+    "price": "45000/year",
+    "location": "Al Rashidiya, Ajman",
+    "bedrooms": 1,
+    "bathrooms": 1,
+    "highlights": [
+      "Covered parking",
+      "swimming pool"
+    ],
+    "photos": [
+      "content/photos/listing-392a1b82_99df15.jpg"
+    ],
+    "template": "glass",
+    "theme": "orange",
+    "font": "baskerville",
+    "copy_override": {
+      "headline": "Studio in Ajman",
+      "body": "",
+      "caption": "Studio Ajman",
+      "caption_ar": "",
+      "hashtags": [
+        "studio #Ajman"
+      ]
+    }
+  }
+]

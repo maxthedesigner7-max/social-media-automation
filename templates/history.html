@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, run_action %}
+{% set active = "history" %}
+{% block title %}History{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>History</h1>
+  <nav class="segs" aria-label="History views">
+    <a href="{{ url_for('history_page') }}" aria-current="true">Posts</a>
+    <a href="{{ url_for('analytics_page') }}">Performance</a>
+  </nav>
+  <p class="lead">Every post the automation has published, newest first.</p>
+  <span class="spacer"></span>
+  {{ run_action('run_refresh_metrics', 'Refresh engagement', 'refresh', next='history') }}
+  <a class="btn" href="{{ url_for('history_export') }}" download>{{ icon('download') }}Export CSV</a>
+</div>
+
+<div class="tiles" style="margin-top:0;margin-bottom:1.25rem">
+  <div class="tile"><span class="num">{{ totals.posts }}</span><span class="lbl">Live posts</span></div>
+  <div class="tile"><span class="num">{{ totals.likes }}</span><span class="lbl">Likes</span></div>
+  <div class="tile"><span class="num">{{ totals.comments }}</span><span class="lbl">Comments</span></div>
+  <div class="tile"><span class="num">{{ totals.shares }}</span><span class="lbl">Shares</span></div>
+</div>
+
+{% if rows %}
+<div class="table-wrap" tabindex="0" role="region" aria-label="Posted history table (scrolls sideways on small screens)">
+  <table>
+    <caption class="sr-only">Posts published by the automation, newest first</caption>
+    <thead>
+      <tr>
+        <th scope="col"><span class="sr-only">Poster</span></th>
+        <th scope="col">Post</th>
+        <th scope="col">Posted (UTC)</th>
+        <th scope="col" class="num">Likes</th>
+        <th scope="col" class="num">Comments</th>
+        <th scope="col" class="num">Shares</th>
+        <th scope="col">Links</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{% if row._poster %}<img class="thumb-sm" src="{{ url_for('thumb_file', filename=row._poster) }}" alt="Poster for {{ row.id }}" width="48" height="48" loading="lazy">{% else %}<span class="sr-only">No poster</span>{% endif %}</td>
+        <td class="cap-cell">
+          <strong class="mono">{{ row.id }}</strong> <span class="badge">{{ row.type }}</span>
+          {% if row._removed %}<span class="badge badge-failed">{{ icon('trash') }}Removed</span>{% endif %}
+          <div class="muted" style="margin-top:.25rem">{{ (row.caption or '')[:140] }}{% if (row.caption or '')|length > 140 %}…{% endif %}</div>
+        </td>
+        <td class="mono">{{ row.timestamp_utc[:16]|replace('T', ' ') }}</td>
+        <td class="num">{{ row.likes or '–' }}</td>
+        <td class="num">{{ row.comments or '–' }}</td>
+        <td class="num">{{ row.shares or '–' }}</td>
+        <td>
+          {% if row.fb_post_id and not row._removed %}<a href="https://www.facebook.com/{{ row.fb_post_id }}" target="_blank" rel="noopener noreferrer">Facebook<span class="sr-only"> post {{ row.id }} (opens in a new tab)</span></a>{% endif %}
+          {% if row.ig_post_id %}<div class="muted mono">Instagram {{ row.ig_post_id }}</div>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if pages > 1 %}
+<nav class="pager" aria-label="Pages of history">
+  {% if page > 1 %}<a class="btn btn-sm" href="{{ url_for('history_page', page=page - 1) }}">{{ icon('chevron-left') }}Newer</a>{% endif %}
+  <span>Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="btn btn-sm" href="{{ url_for('history_page', page=page + 1) }}">Older{{ icon('chevron-right') }}</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<div class="empty-state">
+  {{ icon('bar-chart') }}
+  <h2>No posts yet</h2>
+  <p>Once the first post goes out it appears here with its likes, comments and shares.</p>
+  <a class="btn btn-ink" href="{{ url_for('queue_page') }}">Go to the queue</a>
+</div>
+{% endif %}
+{% endblock %}
