@@ -371,7 +371,7 @@ def test_a_posting_job_for_this_folder_is_done_and_shows_when_it_runs(monkeypatc
 def test_a_job_that_has_never_written_its_log_says_what_to_check(monkeypatch):
     cron_says(monkeypatch, CRON_NORMAL)
     detail = by_key()["cron"]["detail"]
-    assert "hasn't run yet" in detail and "logs/cron.log" in detail and "Full Disk Access" in detail
+    assert "hasn't run yet" in detail and "logs/cron.log" in detail and "local mailbox" in detail
 
 
 @pytest.mark.parametrize("seconds, expected", [(5, "just now"), (600, "10 minutes ago"), (3 * 3600, "3 hours ago"),
@@ -385,6 +385,27 @@ def test_a_job_that_has_run_says_when(monkeypatch, isolated_project, seconds, ex
     os.utime(log, (time.time() - seconds, time.time() - seconds))
     detail = by_key()["cron"]["detail"]
     assert f"It last ran {expected}." in detail and "hasn't run yet" not in detail
+
+
+def test_a_project_in_a_folder_macos_protects_is_flagged_even_with_a_job(monkeypatch, tmp_path):
+    home = tmp_path / "home"
+    for folder in ("Desktop", "Documents", "Downloads"):
+        project = home / folder / "Swiss-Properties-Social-Automation"
+        project.mkdir(parents=True)
+        assert setup_check.protected_folder(project, home) == folder
+    elsewhere = home / "Projects" / "Swiss-Properties-Social-Automation"
+    elsewhere.mkdir(parents=True)
+    assert setup_check.protected_folder(elsewhere, home) is None
+    shortcut = home / "Desktop" / "shortcut"
+    shortcut.symlink_to(elsewhere)                  # a Desktop shortcut to the real folder is fine
+    assert setup_check.protected_folder(shortcut, home) is None
+    fake_home = config.BASE_DIR.parent
+    monkeypatch.setattr(setup_check.Path, "home", staticmethod(lambda: fake_home))
+    monkeypatch.setattr(config, "BASE_DIR", fake_home / "Desktop" / "project")
+    config.BASE_DIR.mkdir(parents=True)
+    cron_says(monkeypatch, CRON_NORMAL)
+    row = by_key()["cron"]
+    assert row["state"] == "attention" and "Desktop folder" in row["detail"] and "~/Projects" in row["fix"]
 
 
 def test_a_job_that_points_at_another_folder_is_flagged(monkeypatch):

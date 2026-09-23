@@ -375,15 +375,15 @@ crontab -e
 Add a line (adjust the path and time; this runs at 11:00 and 16:00 local time):
 
 ```
-0 11,16 * * * cd "/Users/maxthedesigner/Desktop/Swiss-Properties-Social-Automation" && .venv/bin/python run_cycle.py >> logs/cron.log 2>&1
+0 11,16 * * * cd "/Users/maxthedesigner/Projects/Swiss-Properties-Social-Automation" && .venv/bin/python run_cycle.py >> logs/cron.log 2>&1
 ```
 
-(macOS may need to be told that `cron` may access the Desktop folder — System Settings → Privacy & Security → Full Disk Access. Moving the project out of `~/Desktop` avoids that.)
+**Keep the project out of `~/Desktop`, `~/Documents` and `~/Downloads`.** macOS privacy protection stops cron from reading or writing in those folders: every run fails with `Operation not permitted` (cron emails that to the Mac's local mailbox, so it is easy to miss). That is why the project lives in `~/Projects`, with a shortcut on the Desktop. Giving `/usr/sbin/cron` Full Disk Access is not enough on its own: Python checks its own permission separately, and that breaks each time Homebrew updates Python. The setup check warns if the project is back in one of those folders.
 
 **Scheduled posts on time (optional).** Posts you gave a time to (see "Scheduling posts") go out at the next run after that time. To have them go out within about 15 minutes of it, add one more line that runs only when something is due and otherwise does nothing:
 
 ```
-3-59/15 * * * * cd "/Users/maxthedesigner/Desktop/Swiss-Properties-Social-Automation" && .venv/bin/python run_cycle.py --scheduled-only >> logs/cron-scheduled.log 2>&1
+3-59/15 * * * * cd "/Users/maxthedesigner/Projects/Swiss-Properties-Social-Automation" && .venv/bin/python run_cycle.py --scheduled-only >> logs/cron-scheduled.log 2>&1
 ```
 
 (`3-59/15` means minutes 3, 18, 33 and 48: it deliberately avoids :00, so it never fires at the same moment as the 11:00 and 16:00 posting runs and can't post two things at once.) It needs the Mac to be on and awake at that time, like the rest of Option A. `--scheduled-only` also works with `--dry-run` to see what would go out.

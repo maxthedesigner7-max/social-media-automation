@@ -23,6 +23,7 @@ import socket
 import subprocess
 import sys
 from datetime import datetime
+from pathlib import Path
 
 import config
 import content_generator
@@ -263,6 +264,20 @@ def cron_lines() -> list[str] | None:
     return _crontab()
 
 
+PROTECTED_FOLDERS = ("Desktop", "Documents", "Downloads")
+
+
+def protected_folder(project: Path, home: Path) -> str | None:
+    """The macOS-protected home folder the project really lives in (Desktop, Documents, Downloads), or None. macOS
+    stops cron from reading or writing there, so a job for a project in one of them fails every time."""
+    here = project.resolve()
+    for name in PROTECTED_FOLDERS:
+        folder = (home / name).resolve()
+        if here == folder or folder in here.parents:
+            return name
+    return None
+
+
 def _cron(queue: list[dict]) -> list[dict]:
     title = "It runs on a schedule"
     lines = _crontab()
@@ -279,10 +294,16 @@ def _cron(queue: list[dict]) -> list[dict]:
                            "If you use GitHub Actions instead, ignore this.",
                            "Add the line from README step 7 (Option A): crontab -e. This computer must be on and "
                            "awake at those times."))
-    elif not any(str(config.BASE_DIR) in ln for ln in normal):
+    elif not any(str(config.BASE_DIR) in ln or str(config.BASE_DIR.resolve()) in ln for ln in normal):
         rows.append(_check("cron", "automation", title, "attention",
                            "A posting job exists, but it points at a different folder than this project.",
                            "Check the path in crontab -e."))
+    elif (folder := protected_folder(config.BASE_DIR, Path.home())) is not None:
+        rows.append(_check("cron", "automation", title, "attention",
+                           f"A posting job exists, but the project is in your {folder} folder, where macOS stops cron "
+                           "from reading or writing: every run fails with \"Operation not permitted\".",
+                           "Move the project to ~/Projects (leave a shortcut where it was) and point crontab -e at "
+                           "the new folder. README step 7 explains why."))
     else:
         when = " ".join(normal[0].split()[:5])
         detail = f"Posting job found (schedule: {when})."
@@ -291,7 +312,8 @@ def _cron(queue: list[dict]) -> list[dict]:
             detail += f" It last ran {last}."
         except OSError:
             detail += (" It hasn't run yet: after its first scheduled time logs/cron.log should appear. If it doesn't, "
-                       "macOS may be stopping cron from reading this folder (README step 7, Full Disk Access).")
+                       "cron's errors are emailed to this Mac's local mailbox (run: mail); README step 7 covers the "
+                       "usual cause.")
         rows.append(_check("cron", "automation", title, "done", detail))
     counts = schedule.summary(queue)
     waiting = counts["waiting"] + counts["due"]
