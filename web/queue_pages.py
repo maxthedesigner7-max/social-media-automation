@@ -419,6 +419,7 @@ def queue_design(item_id):
         item=item,
         copy=copy,
         poster_filename=renders[0].name if renders else None,
+        poster_alt=poster_generator.describe(item, copy, language),
         style=poster_generator.style_for(item, language),
         language=language, language_choice=poster_generator.language_choice(item),
         can_choose_language=item["type"] in poster_generator.ARABIC_TYPES,

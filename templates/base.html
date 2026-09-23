@@ -64,6 +64,10 @@
   </main>
 </div>
 
+{# While a slow action runs (app.js): what is happening, for a screen reader and on screen. #}
+<p class="sr-only" role="status" data-busy-status></p>
+<div class="busy-toast" data-busy-toast aria-hidden="true" hidden>{{ icon('loader') }}<span></span></div>
+
 <footer class="footer">
   <span class="footer-brand"><img src="{{ url_for('static_logo') }}" alt="" height="20"><span>&copy; {{ year }} {{ brand }}</span></span>
   <span class="footer-status">

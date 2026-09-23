@@ -286,9 +286,12 @@ def _decorate(item: dict, renders: dict, next_id: str | None) -> dict:
     item["_stuck"] = store.is_stuck(item)
     override = content_generator.usable_override(item) if item.get("type") in store.VALID_TYPES else None
     item["_caption"] = override.get("caption") if override else None
+    item["_caption_ar"] = str(override.get("caption_ar") or "").strip() if override else ""
     poster = renders.get(item.get("id"))
     item["_poster"] = poster.name if poster else None
-    item["_alt"] = f"Poster: {(override or {}).get('headline') or item['_title']}"
+    # What the poster says, for the full-size poster (a card's thumbnail sits beside its title and has no alt text).
+    described = poster_generator.describe(item, override) if poster and override else {"text": "", "lang": "en"}
+    item["_alt"], item["_alt_lang"] = described["text"] or f"Poster: {item['_title']}", described["lang"]
     # What the permit says, for ads that haven't gone out yet (once posted there is nothing left to say).
     item["_permit"] = permits.flag(item) if item["status"] in ("draft", "pending", "failed") else None
     item["_approval"] = _approval_view(item)

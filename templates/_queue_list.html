@@ -18,7 +18,7 @@
         <td class="q-post">
           <a class="card-link row-link" href="{{ qurl(item=item.id) }}"{% if selected and item.id == selected.id %} aria-current="true"{% endif %}>
             {% if item._poster %}<img class="thumb-sm" src="{{ url_for('thumb_file', filename=item._poster) }}" alt="" width="40" height="40" loading="lazy">{% else %}<span class="thumb-sm is-blank" aria-hidden="true">{{ icon('film' if item.type == 'video' else 'image') }}</span>{% endif %}
-            <span class="q-text"><strong>{{ item._title }}</strong><span class="muted">{{ item._type_label }}</span></span>
+            <span class="q-text"><strong{{ text_attrs(item._title) }}>{{ item._title }}</strong><span class="muted">{{ item._type_label }}</span></span>
           </a>
         </td>
         <td>{{ status_badge(item) }}</td>

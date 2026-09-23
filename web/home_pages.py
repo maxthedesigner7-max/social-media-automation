@@ -10,6 +10,7 @@ from flask import Response, redirect, render_template, request, url_for
 
 import analytics
 import config
+import content_generator
 import fb_inbox
 import forecast
 import leads
@@ -75,10 +76,17 @@ def history_page():
     pages = max(1, -(-len(rows) // HISTORY_PAGE_SIZE))
     page = min(_int_arg("page"), pages)
     shown = rows[(page - 1) * HISTORY_PAGE_SIZE: page * HISTORY_PAGE_SIZE]
+    items = {i.get("id"): i for i in store.load_queue()}
     for row in shown:
         name = Path(row.get("poster_path") or "").name
         row["_poster"] = name if name and (config.OUTPUT_DIR / name).is_file() else None
         row["_removed"] = bool(row.get("deleted_at"))
+        # What the poster says (from the post's saved copy, in the language the log says it was drawn in); without
+        # it the caption beside the picture is the description, so the picture gets none.
+        item = items.get(row.get("id"))
+        copy = content_generator.usable_override(item) if item else None
+        language = row.get("poster_language") if row.get("poster_language") in ("en", "ar") else None
+        row["_alt"] = poster_generator.describe(item, copy, language) if copy else {"text": "", "lang": "en"}
     return render_template(
         "history.html", rows=shown, page=page, pages=pages, count=len(rows),
         totals={"posts": len(live), "likes": total("likes"), "comments": total("comments"), "shares": total("shares")},

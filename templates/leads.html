@@ -4,8 +4,8 @@
 
 {% macro lead_card(l) %}
 <li class="lead-card{% if l._follow_state in ('overdue', 'today') %} is-due{% endif %}">
-  <h3><a class="lead-link" href="{{ url_for('lead_detail', lead_id=l.id) }}">{{ l.name }}</a></h3>
-  <p class="muted lead-meta">{{ l._interest_label }}{% if l.details %} &middot; {{ l.details|truncate(70) }}{% endif %}</p>
+  <h3><a class="lead-link" href="{{ url_for('lead_detail', lead_id=l.id) }}"{{ text_attrs(l.name) }}>{{ l.name }}</a></h3>
+  <p class="muted lead-meta">{{ l._interest_label }}{% if l.details %} &middot; <span{{ text_attrs(l.details) }}>{{ l.details|truncate(70) }}</span>{% endif %}</p>
   <div class="badges">
     <span class="badge">{{ l._source_label }}</span>
     {% if l._post_title %}<span class="badge badge-info">{{ icon('image') }}{{ l._post_title|truncate(26) }}</span>{% endif %}
@@ -100,7 +100,7 @@
   <button class="btn btn-ink" type="submit">{{ icon('search') }}Apply</button>
   {% if filtered %}<a class="btn" href="{{ url_for('leads_page', view='list') }}">Clear filters</a>{% endif %}
 </form>
-{% if post %}<p class="result-line">Showing leads from the post <strong>{{ post_title }}</strong>. <a href="{{ lurl(post=None) }}">Show all</a></p>{% endif %}
+{% if post %}<p class="result-line">Showing leads from the post <strong{{ text_attrs(post_title) }}>{{ post_title }}</strong>. <a href="{{ lurl(post=None) }}">Show all</a></p>{% endif %}
 
 {% if view == 'board' %}
 <div class="board" role="group" aria-label="Pipeline board">
@@ -138,7 +138,7 @@
     <tbody>
       {% for l in rows %}
       <tr>
-        <td class="cap-cell"><a href="{{ url_for('lead_detail', lead_id=l.id) }}"><strong>{{ l.name }}</strong></a>{% if l.phone %}<br><span class="mono muted">{{ l.phone }}</span>{% endif %}</td>
+        <td class="cap-cell"><a href="{{ url_for('lead_detail', lead_id=l.id) }}"><strong{{ text_attrs(l.name) }}>{{ l.name }}</strong></a>{% if l.phone %}<br><span class="mono muted">{{ l.phone }}</span>{% endif %}</td>
         <td><span class="badge {{ {'won': 'badge-posted', 'lost': 'badge-failed'}.get(l.stage, 'badge-pending') }}">{{ l._stage_label }}</span></td>
         <td>{{ l._interest_label }}</td>
         <td>{{ l._source_label }}{% if l._post_title %}<br><span class="muted">{{ l._post_title|truncate(34) }}</span>{% endif %}</td>

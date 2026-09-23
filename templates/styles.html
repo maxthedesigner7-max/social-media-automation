@@ -69,7 +69,7 @@
     <form method="post" action="{{ url_for('queue_set_style', item_id=item.id) }}" class="inline">
       {{ csrf_input() }}
       <input type="hidden" name="template" value="{{ key }}"><input type="hidden" name="theme" value="{{ theme }}"><input type="hidden" name="font" value="{{ font }}">
-      <button type="submit" class="btn btn-sm btn-primary">{{ icon('check') }}Use for this post<span class="sr-only">: {{ name }}, {{ themes[theme].label }}, {{ fonts[font].label.split(' (')[0] }}</span></button>
+      <button type="submit" class="btn btn-sm btn-primary"{{ busy_attrs('queue_set_style') }}>{{ icon('check') }}Use for this post<span class="sr-only">: {{ name }}, {{ themes[theme].label }}, {{ fonts[font].label.split(' (')[0] }}</span></button>
     </form>
     {% endif %}
   </li>

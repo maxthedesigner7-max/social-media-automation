@@ -7,7 +7,7 @@
   {% if c.poster %}<img src="{{ url_for('thumb_file', filename=c.poster) }}" alt="" width="240" height="240" loading="lazy">{% else %}<span class="plan-noposter">No poster yet</span>{% endif %}
   <span class="plan-cap">
     <span class="plan-meta"><span class="plan-time">{{ c.time }}</span><span class="plan-type">{{ type_labels.get(c.type, c.type|capitalize) }}</span>{% if c.id == p.next_id %}<span class="plan-flag">Next</span>{% elif c.kind == 'posted' %}<span class="plan-flag plan-flag-done">Posted</span>{% elif c.kind == 'scheduled' %}<span class="plan-flag plan-flag-set">Set time</span>{% endif %}</span>
-    <span class="plan-title">{{ c.title }}</span>
+    <span class="plan-title"{{ text_attrs(c.title) }}>{{ c.title }}</span>
   </span>
 </a>
 {%- endmacro %}
@@ -54,7 +54,7 @@
       {% if p.held %}
       <div class="plan-held">
         <h3>Held back</h3>
-        <ul>{% for h in p.held %}<li><a href="{{ url_for('queue_page', item=h.id) }}">{{ h.title }}</a>: {{ h.why }}</li>{% endfor %}</ul>
+        <ul>{% for h in p.held %}<li><a href="{{ url_for('queue_page', item=h.id) }}"{{ text_attrs(h.title) }}>{{ h.title }}</a>: {{ h.why }}</li>{% endfor %}</ul>
       </div>
       {% endif %}
     </section>
@@ -108,7 +108,7 @@
       </ul>
       {% if d.pipeline.follow_ups %}
       <h3 class="plan-sub">Follow up</h3>
-      <ul class="plan-follow">{% for f in d.pipeline.follow_ups %}<li><a href="{{ url_for(f.endpoint, **f.args) }}">{{ f.name }}</a> <span>{{ f.text }}</span></li>{% endfor %}</ul>
+      <ul class="plan-follow">{% for f in d.pipeline.follow_ups %}<li><a href="{{ url_for(f.endpoint, **f.args) }}"{{ text_attrs(f.name) }}>{{ f.name }}</a> <span>{{ f.text }}</span></li>{% endfor %}</ul>
       {% endif %}
     </section>
 

@@ -846,6 +846,7 @@ ARABIC_TYPES = ("tip", "awareness", "promotion")
 POSTER_LANGUAGES = {"en": "English", "ar": "Arabic"}
 LANGUAGE_MODES = {"en": "English", "ar": "Arabic", "mix": "Mix: alternate English and Arabic"}
 ARABIC_EYEBROWS = {"promotion": "عرض خاص", "tip": "نصيحة عقارية", "awareness": "هل تعلم؟"}
+EYEBROWS = {"promotion": "Promotion", "tip": "Property Tip"}            # anything else: "Did You Know"
 
 
 def language_mode() -> str:
@@ -915,13 +916,37 @@ def look_for(item: dict, copy: dict) -> dict:
     return {**style_for(item, language), "language": language}
 
 
+def _sentence(text) -> str:
+    text = " ".join(str(text or "").split())
+    return text if not text or text[-1] in ".!?\u061f\u2026:" else text + "."
+
+
+def describe(item: dict, copy: dict | None, language: str | None = None) -> dict:
+    """What a poster says, for someone who can't see it: {"text", "lang"}. Built from the fields the poster is drawn
+    from (its label, headline and supporting line, in the language it is drawn in; for a listing, the headline, price,
+    place, rooms and highlights), so the words match the picture. `language` is the one it was drawn in, when known
+    (the posting log records it); otherwise the one it would be drawn in now. No saved copy: no text ("")."""
+    if not copy:
+        return {"text": "", "lang": "en"}
+    if item.get("type") == "listing":
+        facts = [copy.get("headline"), item.get("price"), item.get("location"),
+                 _spec_line(item).replace("  ·  ", ", "), *(item.get("highlights") or [])]
+        return {"text": "Poster: " + " ".join(_sentence(f) for f in facts if str(f or "").strip()), "lang": "en"}
+    if (language or language_for(item, copy)) == "ar" and str(copy.get("headline_ar") or "").strip():
+        parts = [ARABIC_EYEBROWS.get(item.get("type"), ARABIC_EYEBROWS["awareness"]), copy.get("headline_ar"),
+                 copy.get("body_ar")]
+        return {"text": " ".join(_sentence(p) for p in parts if str(p or "").strip()), "lang": "ar"}
+    parts = [EYEBROWS.get(item.get("type"), "Did You Know"), copy.get("headline"), copy.get("body")]
+    return {"text": "Poster: " + " ".join(_sentence(p) for p in parts if str(p or "").strip()), "lang": "en"}
+
+
 def render_poster_image(item: dict, copy: dict, style: dict | None = None) -> Image.Image:
     """Draw a poster and return it (no file written). `style` overrides style_for(item) - the gallery uses that
     (and always draws English). Otherwise the language comes from language_for(item, copy)."""
     language = "en" if style else language_for(item, copy)
     style = style or style_for(item, language)
     theme, fonts, template = THEMES[style["theme"]], FONT_PAIRS[style["font"]], style["template"]
-    eyebrow = {"promotion": "Promotion", "tip": "Property Tip"}.get(item["type"], "Did You Know")
+    eyebrow = EYEBROWS.get(item["type"], "Did You Know")
     if language == "ar":
         fonts = {**fonts, **arabic.font_paths()}
         copy = {**copy, "headline": copy["headline_ar"], "body": copy.get("body_ar", "")}

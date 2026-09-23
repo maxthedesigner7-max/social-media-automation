@@ -4,7 +4,7 @@
 
 {% macro who(p) -%}
 <div class="sched-main">
-  <a href="{{ url_for('queue_page', item=p.id) }}">{{ p._title }}</a>
+  <a href="{{ url_for('queue_page', item=p.id) }}"{{ text_attrs(p._title) }}>{{ p._title }}</a>
   <div class="badges">
     <span class="badge">{{ p._type_label }}</span>
     {% if p.status == 'draft' %}<span class="badge badge-posting">Draft: won't post yet</span>{% endif %}

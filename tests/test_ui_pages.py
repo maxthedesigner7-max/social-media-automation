@@ -117,9 +117,9 @@ def test_filter_links_keep_the_other_filters(client, mixed):
 
 def test_next_up_is_selected_by_default_and_explicit_choice_wins(client, mixed):
     default = client.get("/queue").get_data(as_text=True)
-    assert 'id="inspector-heading">Zebra crossing rules' in default and "Next up" in default
+    assert 'id="inspector-heading" dir="auto">Zebra crossing rules' in default and "Next up" in default
     chosen = client.get("/queue?item=l1").get_data(as_text=True)
-    assert 'id="inspector-heading">Sea view flat' in chosen
+    assert 'id="inspector-heading" dir="auto">Sea view flat' in chosen
     assert chosen.count("is-selected") == 1 and '<article class="card is-selected" data-item-id="l1"' in chosen
 
 

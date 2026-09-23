@@ -7,9 +7,11 @@
 <span class="badge badge-{{ item.status }}">{{ icon(glyph) }}{{ item._status_label }}</span>
 {%- endmacro %}
 
+{# A card's poster. It sits beside the post's title, so it has no alt text of its own; the full-size poster in the
+   inspector says what is on it. #}
 {% macro thumb(item) -%}
 {% if item._poster -%}
-<div class="thumb"><img src="{{ url_for('thumb_file', filename=item._poster) }}" alt="{{ item._alt }}" width="480" height="480" loading="lazy"></div>
+<div class="thumb"><img src="{{ url_for('thumb_file', filename=item._poster) }}" alt="" width="480" height="480" loading="lazy"></div>
 {%- else -%}
 <div class="thumb empty">{{ icon('film' if item.type == 'video' else 'image') }}<span>{{ 'Video post' if item.type == 'video' else 'No poster yet' }}</span></div>
 {%- endif %}
@@ -20,11 +22,12 @@
 {% if item._schedule %}<span class="badge {{ {'waiting': 'badge-info', 'due': 'badge-posting'}.get(item._schedule.state, 'badge-failed') }}">{{ icon('calendar') }}{{ {'waiting': item._schedule.label, 'due': 'Due now', 'missed': 'Missed its time', 'invalid': 'Bad time'}[item._schedule.state] }}</span>{% endif %}
 {%- endmacro %}
 
-{# A one-button POST form for an action on a single post. `confirm` opens the confirmation dialog first. #}
+{# A one-button POST form for an action on a single post. `confirm` opens the confirmation dialog first; a slow action
+   (web.core.BUSY) says it is working while the page waits. #}
 {% macro item_action(endpoint, item_id, label, glyph, kind='', confirm='', confirm_label='', next='') -%}
 <form method="post" action="{{ url_for(endpoint, item_id=item_id) }}" class="inline">
   {{ csrf_input() }}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-  <button type="submit" class="btn btn-sm {{ kind }}"{% if confirm %} data-confirm="{{ confirm }}" data-confirm-label="{{ confirm_label or label }}"{% endif %}>{{ icon(glyph) }}{{ label }}</button>
+  <button type="submit" class="btn btn-sm {{ kind }}"{% if confirm %} data-confirm="{{ confirm }}" data-confirm-label="{{ confirm_label or label }}"{% endif %}{{ busy_attrs(endpoint) }}>{{ icon(glyph) }}{{ label }}</button>
 </form>
 {%- endmacro %}
 
@@ -32,7 +35,7 @@
 {% macro run_action(endpoint, label, glyph, kind='', confirm='', confirm_label='', next='') -%}
 <form method="post" action="{{ url_for(endpoint) }}" class="inline">
   {{ csrf_input() }}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-  <button type="submit" class="btn {{ kind }}"{% if confirm %} data-confirm="{{ confirm }}" data-confirm-label="{{ confirm_label or label }}"{% endif %}>{{ icon(glyph) }}{{ label }}</button>
+  <button type="submit" class="btn {{ kind }}"{% if confirm %} data-confirm="{{ confirm }}" data-confirm-label="{{ confirm_label or label }}"{% endif %}{{ busy_attrs(endpoint) }}>{{ icon(glyph) }}{{ label }}</button>
 </form>
 {%- endmacro %}
 

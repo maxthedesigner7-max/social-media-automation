@@ -317,6 +317,48 @@
     }
   }
 
+  /* ---- slow actions: the button says it's working, a note says what is happening, a second click is ignored ---- */
+  var busyStatus = $('[data-busy-status]');
+  var busyToast = $('[data-busy-toast]');
+  document.addEventListener('click', function (event) {
+    if (event.target.closest('button.is-busy')) { event.preventDefault(); event.stopImmediatePropagation(); }
+  }, true);
+  document.addEventListener('submit', function (event) {
+    var form = event.target;
+    if (event.defaultPrevented || (form.getAttribute('method') || '').toLowerCase() !== 'post') { return; }
+    /* Already on its way: don't send it twice. The poster editor may re-send with newer picks; the last one wins. */
+    if (form.hasAttribute('data-submitting') && !form.hasAttribute('data-instant-form')) { event.preventDefault(); return; }
+    form.setAttribute('data-submitting', '');
+    var button = event.submitter;
+    if (!button || !button.hasAttribute('data-busy')) { return; }
+    var note = button.getAttribute('data-busy-note') || button.getAttribute('data-busy');
+    if (!button.classList.contains('is-busy')) {
+      /* The button keeps its name and value (a disabled one would drop them from the form); only its face changes. */
+      button.setAttribute('data-idle-html', button.innerHTML);
+      button.innerHTML = '<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-loader"></use></svg>';
+      button.appendChild(document.createTextNode(button.getAttribute('data-busy')));
+      button.setAttribute('aria-disabled', 'true');
+      button.classList.add('is-busy');
+    }
+    form.setAttribute('aria-busy', 'true');
+    if (busyStatus) { busyStatus.textContent = note; }
+    if (busyToast) { $('span', busyToast).textContent = note; busyToast.hidden = false; }
+  });
+  window.addEventListener('pageshow', function (event) {
+    if (!event.persisted) { return; }      /* back to a page the browser kept: it is not working on anything now */
+    $$('form[data-submitting]').forEach(function (form) {
+      form.removeAttribute('data-submitting');
+      form.removeAttribute('aria-busy');
+    });
+    $$('button.is-busy').forEach(function (button) {
+      button.innerHTML = button.getAttribute('data-idle-html');
+      button.removeAttribute('aria-disabled');
+      button.classList.remove('is-busy');
+    });
+    if (busyStatus) { busyStatus.textContent = ''; }
+    if (busyToast) { busyToast.hidden = true; }
+  });
+
   /* ---- tab rows that don't fit (phones): show the current tab, and fade an edge while more tabs are past it ---- */
   $$('.ptabs, .psub').forEach(function (nav) {
     function edge() {

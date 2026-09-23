@@ -38,7 +38,7 @@
       {% for p in rows %}
       <tr>
         <td>{% if p._poster %}<img class="thumb-sm" src="{{ url_for('thumb_file', filename=p._poster) }}" alt="" width="48" height="48" loading="lazy">{% else %}<span class="sr-only">No poster</span>{% endif %}</td>
-        <td class="cap-cell"><strong>{{ p.title }}</strong> <span class="badge">{{ type_labels.get(p.type, p.type|capitalize) }}</span><div class="muted mono" style="margin-top:.25rem">{{ p.when_text }}</div></td>
+        <td class="cap-cell"><strong{{ text_attrs(p.title) }}>{{ p.title }}</strong> <span class="badge">{{ type_labels.get(p.type, p.type|capitalize) }}</span><div class="muted mono" style="margin-top:.25rem">{{ p.when_text }}</div></td>
         <td class="num"><strong>{{ p.engagement }}</strong></td>
         <td>{{ numbers(p) }}</td>
         <td class="num">{% if p.leads %}<a href="{{ url_for('leads_page', post=p.id) }}">{{ p.leads }}<span class="sr-only"> lead{{ '' if p.leads == 1 else 's' }} from this post</span></a>{% else %}–{% endif %}</td>

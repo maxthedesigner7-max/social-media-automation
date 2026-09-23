@@ -18,7 +18,7 @@
       <input id="import-file" type="file" name="file" accept=".csv,text/csv" required>
     </div>
     <div class="row">
-      <button type="submit" class="btn btn-ink">{{ icon('file') }}Import</button>
+      <button type="submit" class="btn btn-ink"{{ busy_attrs('leads_import') }}>{{ icon('file') }}Import</button>
       <a class="btn" href="{{ url_for('leads_template') }}" download>{{ icon('download') }}Download the template</a>
     </div>
   </form>

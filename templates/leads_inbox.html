@@ -6,7 +6,7 @@
 {% macro act(endpoint, item, label, glyph, kind_class='', aria='') -%}
 <form method="post" action="{{ url_for(endpoint, item_id=item.id) }}" class="inline">
   {{ csrf_input() }}<input type="hidden" name="status" value="{{ status }}"><input type="hidden" name="kind" value="{{ kind }}">
-  <button type="submit" class="btn btn-sm {{ kind_class }}"{% if aria %} aria-label="{{ aria }}"{% endif %}>{{ icon(glyph) }}{{ label }}</button>
+  <button type="submit" class="btn btn-sm {{ kind_class }}"{% if aria %} aria-label="{{ aria }}"{% endif %}{{ busy_attrs(endpoint) }}>{{ icon(glyph) }}{{ label }}</button>
 </form>
 {%- endmacro %}
 
@@ -49,7 +49,7 @@
   <li class="inbox-item">
     <div class="inbox-main">
       <div class="inbox-head">
-        <strong>{{ c._name }}</strong>
+        <strong{{ text_attrs(c._name) }}>{{ c._name }}</strong>
         <span class="badge">{{ c._kind_label }}</span>
         {% if c._post_title %}<a class="badge badge-info" href="{{ url_for('queue_page', item=c.post_item) }}">{{ icon('image') }}{{ c._post_title|truncate(40) }}</a>{% endif %}
         <span class="muted">{{ c._when }}</span>

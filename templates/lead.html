@@ -3,7 +3,7 @@
 {% block title %}{{ lead.name }}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>{{ lead.name }}</h1>
+  <h1{{ text_attrs(lead.name) }}>{{ lead.name }}</h1>
   <span class="spacer"></span>
   <a class="btn" href="{{ url_for('leads_page') }}">{{ icon('chevron-left') }}All leads</a>
   <div class="badges" style="flex-basis:100%">
@@ -93,7 +93,7 @@
         </div>
         <div class="field">
           <label for="note-text">Details</label>
-          <textarea id="note-text" name="text" rows="3" maxlength="1000" required></textarea>
+          <textarea id="note-text" name="text" rows="3" maxlength="1000" required dir="auto"></textarea>
           <span class="hint">A call, WhatsApp or email moves a new lead to Contacted; a viewing moves it to Viewing.</span>
         </div>
         <div class="row"><button type="submit" class="btn btn-ink">{{ icon('check') }}Add to history</button></div>
@@ -106,7 +106,7 @@
         {% for e in history %}
         <li>
           <span class="badge">{{ e._label }}</span>
-          <span class="tl-text">{{ e.text }}</span>
+          <span class="tl-text"{{ text_attrs(e.text) }}>{{ e.text }}</span>
           <span class="muted tl-when">{{ e._ago }}</span>
         </li>
         {% endfor %}

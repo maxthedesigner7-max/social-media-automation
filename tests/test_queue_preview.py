@@ -138,7 +138,7 @@ def test_the_list_has_a_row_per_post_with_its_expected_time_and_flags(client, qu
     html = page(client, "/queue?view=list")
     rows = re.findall(r"<tr[^>]*>(.*?)</tr>", html.split("<tbody>", 1)[1].split("</tbody>", 1)[0], re.S)
     assert len(rows) == 5
-    by_title = {re.search(r"<strong>(.*?)</strong>", r).group(1): text(r) for r in rows}
+    by_title = {re.search(r"<strong[^>]*>(.*?)</strong>", r).group(1): text(r) for r in rows}
     assert any("Today, 16:00 next up" in t for t in by_title.values())
     assert any("Tomorrow, 11:00 expected, in queue order" in t for t in by_title.values())
     assert any("Fri 25 Sep, 12:00 its own time" in t for t in by_title.values())

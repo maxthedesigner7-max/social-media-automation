@@ -9,7 +9,7 @@
   <span class="spacer"></span>
   <form method="post" action="{{ url_for('setup_test') }}" class="inline">
     {{ csrf_input() }}
-    <button type="submit" class="btn btn-ink"{% if not can_test %} disabled aria-describedby="test-hint"{% else %} aria-describedby="test-hint"{% endif %}>{{ icon('refresh') }}Test connections</button>
+    <button type="submit" class="btn btn-ink"{{ busy_attrs('setup_test') }}{% if not can_test %} disabled aria-describedby="test-hint"{% else %} aria-describedby="test-hint"{% endif %}>{{ icon('refresh') }}Test connections</button>
   </form>
 </div>
 

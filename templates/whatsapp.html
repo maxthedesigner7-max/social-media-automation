@@ -64,7 +64,7 @@
   {% else %}
   <form method="post" action="{{ url_for('whatsapp_link_start') }}">
     {{ csrf_input() }}
-    <button type="submit" class="btn btn-ink">{{ icon('zap') }}Start the WhatsApp link</button>
+    <button type="submit" class="btn btn-ink"{{ busy_attrs('whatsapp_link_start') }}>{{ icon('zap') }}Start the WhatsApp link</button>
   </form>
   {% endif %}
   {% endif %}
@@ -89,7 +89,7 @@
     </form>
     <form method="post" action="{{ url_for('whatsapp_auto_run') }}" class="inline">
       {{ csrf_input() }}<input type="hidden" name="mode" value="live">
-      <button type="submit" class="btn" data-confirm="Send the next posts to the chosen groups now? They go out one group at a time, with pauses." data-confirm-label="Send now">{{ icon('send') }}Send now</button>
+      <button type="submit" class="btn"{{ busy_attrs('whatsapp_auto_run:live') }} data-confirm="Send the next posts to the chosen groups now? They go out one group at a time, with pauses." data-confirm-label="Send now">{{ icon('send') }}Send now</button>
     </form>
     {% else %}
     <form method="post" action="{{ url_for('whatsapp_auto_switch') }}" class="inline">
@@ -99,7 +99,7 @@
     {% endif %}
     <form method="post" action="{{ url_for('whatsapp_auto_run') }}" class="inline">
       {{ csrf_input() }}<input type="hidden" name="mode" value="dry">
-      <button type="submit" class="btn">{{ icon('eye') }}Preview what would be sent</button>
+      <button type="submit" class="btn"{{ busy_attrs('whatsapp_auto_run:dry') }}>{{ icon('eye') }}Preview what would be sent</button>
     </form>
   </div>
 
@@ -144,7 +144,7 @@
   {% if alert.group %}
   <form method="post" action="{{ url_for('whatsapp_alert_test') }}" class="inline" style="margin-top:.85rem">
     {{ csrf_input() }}
-    <button type="submit" class="btn" data-confirm="Post a test message in &quot;{{ alert.group.name }}&quot; now? Everyone in the group will see it." data-confirm-label="Send test">{{ icon('send') }}Send a test alert</button>
+    <button type="submit" class="btn"{{ busy_attrs('whatsapp_alert_test') }} data-confirm="Post a test message in &quot;{{ alert.group.name }}&quot; now? Everyone in the group will see it." data-confirm-label="Send test">{{ icon('send') }}Send a test alert</button>
   </form>
   {% endif %}
   {% else %}
@@ -175,7 +175,7 @@
         <tbody>
           {% for g in groups %}
           <tr>
-            <td class="cap-cell"><strong>{{ g.name }}</strong>{% if g.notes %}<br><span class="muted">{{ g.notes }}</span>{% endif %}</td>
+            <td class="cap-cell"><strong{{ text_attrs(g.name) }}>{{ g.name }}</strong>{% if g.notes %}<br><span class="muted"{{ text_attrs(g.notes) }}>{{ g.notes }}</span>{% endif %}</td>
             <td><span class="badge">{{ g._language }}</span></td>
             <td>
               {% if g.jid %}
@@ -218,7 +218,7 @@
       {{ csrf_input() }}
       <div class="field">
         <label for="wa-name">Group name</label>
-        <input id="wa-name" type="text" name="name" value="{{ values.get('name', '') }}" maxlength="{{ name_max }}" required autocomplete="off">
+        <input id="wa-name" type="text" name="name" value="{{ values.get('name', '') }}" maxlength="{{ name_max }}" required autocomplete="off" dir="auto">
       </div>
       <div class="field">
         <label for="wa-invite">Invite link (optional)</label>
@@ -233,7 +233,7 @@
       </div>
       <div class="field">
         <label for="wa-notes">Note (optional)</label>
-        <input id="wa-notes" type="text" name="notes" value="{{ values.get('notes', '') }}" maxlength="{{ notes_max }}" autocomplete="off">
+        <input id="wa-notes" type="text" name="notes" value="{{ values.get('notes', '') }}" maxlength="{{ notes_max }}" autocomplete="off" dir="auto">
       </div>
       <div class="row">
         <button type="submit" class="btn btn-ink">{{ icon('check' if editing else 'plus') }}{{ 'Save group' if editing else 'Add group' }}</button>

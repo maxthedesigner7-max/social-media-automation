@@ -6,14 +6,14 @@
   <a class="btn btn-sm" href="{{ url_for('queue_page', item=item.id) }}">{{ icon('chevron-left') }}Back to the queue</a>
   <h1>Poster editor</h1>
   <span class="badge">{{ item.type }}</span>
-  <p class="lead">{{ item._title }}</p>
+  <p class="lead"{{ text_attrs(item._title) }}>{{ item._title }}</p>
 </div>
 
 <div class="design">
   <div class="preview">
     <figure style="margin:0">
       {% if poster_filename %}
-      <img src="{{ url_for('poster_file', filename=poster_filename) }}" alt="Preview of the poster: {{ copy.headline or item._title }}" width="1080" height="1080">
+      <img src="{{ url_for('poster_file', filename=poster_filename) }}" alt="{{ poster_alt.text or 'Poster: ' ~ item._title }}"{% if poster_alt.lang == 'ar' %} lang="ar"{% endif %} width="1080" height="1080">
       <figcaption class="hint" style="margin-top:.5rem">This is exactly what will be posted.</figcaption>
       {% else %}
       <div class="empty-state" role="img" aria-label="No poster yet"><h2>No poster yet</h2><p>Write a headline below and choose Update poster.</p></div>
@@ -115,8 +115,8 @@
     </section>
 
     <div class="sticky-actions" role="group" aria-label="Poster actions">
-      <button type="submit" class="btn btn-primary" name="action" value="update" data-update-button>{{ icon('refresh') }}Update poster</button>
-      <button type="submit" class="btn" name="action" value="regenerate_ai" data-confirm="Replace the headline, caption and hashtags with a new draft written by Claude? Your current text will be lost." data-confirm-label="Replace with AI draft">{{ icon('zap') }}Regenerate with AI</button>
+      <button type="submit" class="btn btn-primary" name="action" value="update" data-update-button{{ busy_attrs('queue_design:update') }}>{{ icon('refresh') }}Update poster</button>
+      <button type="submit" class="btn" name="action" value="regenerate_ai"{{ busy_attrs('queue_design:regenerate_ai') }} data-confirm="Replace the headline, caption and hashtags with a new draft written by Claude? Your current text will be lost." data-confirm-label="Replace with AI draft">{{ icon('zap') }}Regenerate with AI</button>
     </div>
   </form>
 </div>

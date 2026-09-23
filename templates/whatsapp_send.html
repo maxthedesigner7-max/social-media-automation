@@ -6,7 +6,7 @@
   <h1>Share on WhatsApp</h1>
   <span class="spacer"></span>
   <a class="btn" href="{{ url_for('queue_page', item=item.id) }}">{{ icon('chevron-left') }}Back to the queue</a>
-  <p class="lead">{{ item._title }}</p>
+  <p class="lead"{{ text_attrs(item._title) }}>{{ item._title }}</p>
 </div>
 
 {% if not ready %}
@@ -22,7 +22,7 @@
 <div class="wa-send">
   <section class="panel wa-poster" aria-labelledby="wa-poster-h">
     <h2 id="wa-poster-h">1. The poster</h2>
-    <img src="{{ url_for('poster_file', filename=item._poster) }}" alt="{{ item._alt }}" width="1080" height="1080">
+    <img src="{{ url_for('poster_file', filename=item._poster) }}" alt="{{ item._alt }}"{% if item._alt_lang == 'ar' %} lang="ar"{% endif %} width="1080" height="1080">
     <div class="actions">
       <button type="button" class="btn btn-sm btn-ink" data-copy-image="{{ url_for('poster_file', filename=item._poster) }}">{{ icon('copy') }}Copy poster image</button>
       <a class="btn btn-sm" href="{{ url_for('poster_file', filename=item._poster) }}" download>{{ icon('download') }}Download</a>
@@ -56,13 +56,13 @@
         {% for g in groups %}
         <li class="wa-group{% if g._sent_at %} is-sent{% endif %}" id="g-{{ g.id }}">
           <div class="row" style="justify-content:space-between">
-            <h3>{{ g.name }}</h3>
+            <h3{{ text_attrs(g.name) }}>{{ g.name }}</h3>
             <div class="badges">
               <span class="badge">{{ g._language }}</span>
               {% if g._sent_at %}<span class="badge badge-posted">{{ icon('check') }}Sent {{ g._ago }}</span>{% else %}<span class="badge">Not sent yet</span>{% endif %}
             </div>
           </div>
-          {% if g.notes %}<p class="muted">{{ g.notes }}</p>{% endif %}
+          {% if g.notes %}<p class="muted"{{ text_attrs(g.notes) }}>{{ g.notes }}</p>{% endif %}
           <div class="row">
             {% if g.invite %}
             <a class="btn btn-sm" href="{{ g.invite }}" target="_blank" rel="noopener noreferrer">{{ icon('external') }}Open group<span class="sr-only"> {{ g.name }} (opens in a new tab)</span></a>

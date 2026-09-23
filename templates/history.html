@@ -35,11 +35,11 @@
     <tbody>
       {% for row in rows %}
       <tr>
-        <td>{% if row._poster %}<img class="thumb-sm" src="{{ url_for('thumb_file', filename=row._poster) }}" alt="Poster for {{ row.id }}" width="48" height="48" loading="lazy">{% else %}<span class="sr-only">No poster</span>{% endif %}</td>
+        <td>{% if row._poster %}<img class="thumb-sm" src="{{ url_for('thumb_file', filename=row._poster) }}" alt="{{ row._alt.text }}"{% if row._alt.lang == 'ar' %} lang="ar"{% endif %} width="48" height="48" loading="lazy">{% else %}<span class="sr-only">No poster</span>{% endif %}</td>
         <td class="cap-cell">
           <strong class="mono">{{ row.id }}</strong> <span class="badge">{{ row.type }}</span>
           {% if row._removed %}<span class="badge badge-failed">{{ icon('trash') }}Removed</span>{% endif %}
-          <div class="muted" style="margin-top:.25rem">{{ (row.caption or '')[:140] }}{% if (row.caption or '')|length > 140 %}…{% endif %}</div>
+          <div class="muted" style="margin-top:.25rem"{{ text_attrs(row.caption) }}>{{ (row.caption or '')[:140] }}{% if (row.caption or '')|length > 140 %}…{% endif %}</div>
         </td>
         <td class="mono">{{ row.timestamp_utc[:16]|replace('T', ' ') }}</td>
         <td class="num">{{ row.likes or '–' }}</td>

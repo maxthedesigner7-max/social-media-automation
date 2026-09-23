@@ -244,6 +244,18 @@ a.chip:hover { filter: brightness(.95); }
 }
 .icon-btn:hover { background: rgba(127, 127, 127, .18); }
 form.inline { display: inline; margin: 0; }
+/* a slow action on its way (app.js): the button says so and turns a second click away; a note says how long */
+.btn.is-busy { cursor: progress; }
+.btn.is-busy .icon, .busy-toast .icon { animation: spin 1.1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.busy-toast {
+  position: fixed; left: 50%; bottom: calc(var(--footer-h) + 1rem); z-index: 60; transform: translateX(-50%);
+  display: flex; align-items: center; gap: .6rem; width: max-content; max-width: calc(100vw - 2rem);
+  padding: .7rem 1rem; border-radius: var(--radius); background: var(--ink); color: var(--on-ink);
+  font-size: .9375rem; box-shadow: 0 6px 24px rgba(0, 0, 0, .18);
+}
+.busy-toast[hidden] { display: none; }
+.busy-toast .icon { flex: none; }
 .btn, .icon-btn, .segs a, .pill span, .card, .tile { transition: background-color .12s ease, border-color .12s ease, color .12s ease; }
 
 /* ---------- notices ---------- */

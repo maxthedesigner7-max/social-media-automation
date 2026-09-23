@@ -1,7 +1,7 @@
 {# The fields of a lead, shared by the New lead page and the edit form. Needs: values, posts, lead_meta (orphan_post optional). #}
 <div class="field">
   <label for="lead-name">Name</label>
-  <input id="lead-name" type="text" name="name" value="{{ values.get('name', '') }}" maxlength="80" required autocomplete="off">
+  <input id="lead-name" type="text" name="name" value="{{ values.get('name', '') }}" maxlength="80" required autocomplete="off" dir="auto">
 </div>
 <div class="grid-2">
   <div class="field">
@@ -46,7 +46,7 @@
 </div>
 <div class="field">
   <label for="lead-details">What are they looking for?</label>
-  <textarea id="lead-details" name="details" rows="3" maxlength="500" aria-describedby="lead-details-hint">{{ values.get('details', '') }}</textarea>
+  <textarea id="lead-details" name="details" rows="3" maxlength="500" aria-describedby="lead-details-hint" dir="auto">{{ values.get('details', '') }}</textarea>
   <span class="hint" id="lead-details-hint">Area, bedrooms, budget, move-in date: anything worth remembering. Up to 500 characters.</span>
 </div>
 <div class="grid-2">

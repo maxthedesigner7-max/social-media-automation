@@ -5,7 +5,7 @@
   <div class="notice notice-info">{{ icon('info') }}<div class="notice-body">Preview: this panel now shows performance, WhatsApp shares and lead outcomes for the selected post. <a href="{{ qurl(preview='') }}">Turn off preview</a></div></div>
   {% endif %}
   {% if it._poster %}
-  <img class="poster" src="{{ url_for('poster_file', filename=it._poster) }}" alt="{{ it._alt }}" width="1080" height="1080">
+  <img class="poster" src="{{ url_for('poster_file', filename=it._poster) }}" alt="{{ it._alt }}"{% if it._alt_lang == 'ar' %} lang="ar"{% endif %} width="1080" height="1080">
   <a class="btn btn-sm" href="{{ url_for('poster_file', filename=it._poster) }}" download>{{ icon('download') }}Download poster</a>
   {% elif it.type == 'video' and it._video_exists %}
   <video class="poster" controls preload="metadata" src="{{ url_for('video_file', filename=it.video_path.split('/')[-1]) }}">Your browser can't play this video.</video>
@@ -14,7 +14,7 @@
   {% endif %}
 
   <div>
-    <h2 id="inspector-heading">{{ it._title }}</h2>
+    <h2 id="inspector-heading"{{ text_attrs(it._title) }}>{{ it._title }}</h2>
     <div class="badges" style="margin-top:.5rem">
       {{ status_badge(it) }}<span class="badge">{{ it._type_label }}</span>
       {% if it._next_up %}<span class="badge badge-info">{{ icon('arrow-up') }}Next up</span>{% endif %}
@@ -54,9 +54,17 @@ It will be retried after the other pending posts.</div></div>
   <div>
     <div class="row" style="justify-content:space-between;margin-bottom:.35rem">
       <span class="section-label">Saved caption</span>
-      <button type="button" class="btn btn-sm" data-copy="caption-text">{{ icon('copy') }}Copy</button>
+      <button type="button" class="btn btn-sm" data-copy="caption-text">{{ icon('copy') }}Copy<span class="sr-only"> the caption</span></button>
     </div>
-    <div class="caption-box" id="caption-text" tabindex="0" role="region" aria-label="Saved caption text">{{ it._caption }}</div>
+    <div class="caption-box" id="caption-text" tabindex="0" role="region" aria-label="Saved caption text"{{ text_attrs(it._caption) }}>{{ it._caption }}</div>
+    {% if it._caption_ar %}
+    <div class="row" style="justify-content:space-between;margin:.75rem 0 .35rem">
+      <span class="section-label">Arabic caption</span>
+      <button type="button" class="btn btn-sm" data-copy="caption-ar-text">{{ icon('copy') }}Copy<span class="sr-only"> the Arabic caption</span></button>
+    </div>
+    <div class="caption-box" id="caption-ar-text" tabindex="0" role="region" aria-label="Saved Arabic caption text" dir="rtl" lang="ar">{{ it._caption_ar }}</div>
+    <p class="hint" style="margin-top:.35rem">Both go out together: the English caption first, then the Arabic one.</p>
+    {% endif %}
     <p class="sr-only" role="status" data-copy-status></p>
   </div>
   {% endif %}
@@ -73,7 +81,7 @@ It will be retried after the other pending posts.</div></div>
     <span class="section-label">Shared on WhatsApp</span>
     <ol class="timeline" style="margin-top:.35rem">
       {% for g in wa_shares %}
-      <li><span class="badge">{{ 'Auto' if g.via == 'auto' else 'By hand' }}</span><span class="tl-text">{{ g.name }}</span><span class="muted tl-when">{{ g._ago }}</span></li>
+      <li><span class="badge">{{ 'Auto' if g.via == 'auto' else 'By hand' }}</span><span class="tl-text"{{ text_attrs(g.name) }}>{{ g.name }}</span><span class="muted tl-when">{{ g._ago }}</span></li>
       {% endfor %}
     </ol>
   </div>

@@ -17,6 +17,7 @@ from flask import Flask, Response, abort, flash, redirect, render_template, requ
 from markupsafe import Markup, escape
 from werkzeug.exceptions import NotFound, RequestEntityTooLarge
 
+import arabic
 import config
 import fb_inbox
 import leads
@@ -82,6 +83,50 @@ def csrf_input() -> Markup:
 
 
 app.jinja_env.globals.update(csrf_token=csrf_token, csrf_input=csrf_input)
+
+
+# --- text and buttons in templates -----------------------------------------------------------------
+
+def text_attrs(value) -> Markup:
+    """For text someone typed or Claude wrote: dir="auto", so Arabic runs right to left with its punctuation where it
+    belongs, and lang="ar" when it is mostly Arabic, so a screen reader reads it with an Arabic voice."""
+    return Markup(' dir="auto" lang="ar"' if arabic.mostly_arabic(value) else ' dir="auto"')
+
+
+# Buttons whose action takes a while (Claude, Facebook, the property system, the WhatsApp helper, drawing a poster):
+# what the button says while it works, and what a screen reader is told. The page reloads with the result.
+# Keyed by endpoint, or "endpoint:variant" where one endpoint does different things.
+BUSY = {
+    "run_dry": ("Running…", "Doing a dry run. Nothing is posted; the result appears here when it is done."),
+    "run_live": ("Posting…", "Posting to Facebook and Instagram. This can take up to a minute."),
+    "queue_post_now": ("Posting…", "Posting to Facebook and Instagram. This can take up to a minute."),
+    "run_undo": ("Deleting…", "Deleting the last post from Facebook and Instagram."),
+    "run_sync_listings": ("Syncing…", "Fetching vacant units from the property system."),
+    "run_test_instagram": ("Testing…", "Checking the Instagram connection."),
+    "run_refresh_metrics": ("Fetching…", "Fetching likes, comments and shares from Facebook. This can take a while."),
+    "queue_preview": ("Preparing…", "Preparing the preview. Nothing is posted."),
+    "queue_generate_posters": ("Making posters…",
+                               "Writing the copy and drawing the posters. This can take a minute or two."),
+    "setup_test": ("Testing…", "Testing the connections to Claude, Facebook and Instagram."),
+    "queue_set_style": ("Applying…", "Redrawing the poster in this look."),
+    "queue_design:update": ("Drawing…", "Redrawing the poster."),
+    "queue_design:regenerate_ai": ("Writing…", "Asking Claude for a new draft. This can take a few seconds."),
+    "whatsapp_link_start": ("Starting…", "Starting the WhatsApp link. The QR code appears in a few seconds."),
+    "whatsapp_auto_run:live": ("Starting…", "Starting to send to the chosen groups."),
+    "whatsapp_auto_run:dry": ("Checking…", "Working out what would be sent. Nothing is sent."),
+    "whatsapp_alert_test": ("Sending…", "Sending a test alert to the group."),
+    "leads_import": ("Importing…", "Importing the leads from the file."),
+    "inbox_fetch": ("Fetching…", "Fetching the details from Facebook."),
+}
+
+
+def busy_attrs(action: str) -> Markup:
+    """data-busy and data-busy-note for a slow action's submit button (nothing for a quick one); app.js uses them."""
+    found = BUSY.get(action)
+    return Markup(' data-busy="%s" data-busy-note="%s"') % found if found else Markup("")
+
+
+app.jinja_env.globals.update(text_attrs=text_attrs, busy_attrs=busy_attrs)
 
 
 def _same_origin(url: str) -> bool:

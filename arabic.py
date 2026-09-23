@@ -41,6 +41,16 @@ def has_arabic(text) -> bool:
     return bool(_ARABIC.search(str(text or "")))
 
 
+_LATIN = re.compile("[A-Za-z]")
+
+
+def mostly_arabic(text) -> bool:
+    """True when at least half the letters are Arabic: text a screen reader should read with an Arabic voice."""
+    text = str(text or "")
+    count = len(_ARABIC.findall(text))
+    return count > 0 and count >= len(_LATIN.findall(text))
+
+
 @lru_cache(maxsize=2048)
 def shape(text: str) -> str:
     """The line as it should be drawn left to right on screen: letters joined and in visual right-to-left order.

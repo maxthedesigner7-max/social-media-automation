@@ -151,7 +151,7 @@ def test_the_list_filters_by_search_source_stage_and_the_tiles(client, queue_fil
 
     def names(path):
         html = page(client, path)
-        return re.findall(r'<td class="cap-cell"><a href="/leads/\w+"><strong>(.*?)</strong>', html)
+        return re.findall(r'<td class="cap-cell"><a href="/leads/\w+"><strong[^>]*>(.*?)</strong>', html)
 
     assert names("/leads?view=list") == ["Fatima", "Sara", "Omar", "Ahmed Ali"]            # due follow-up first, then newest
     assert names("/leads?q=rashidiya") == ["Ahmed Ali"] and names("/leads?q=055 187") == ["Ahmed Ali"]
@@ -198,7 +198,7 @@ def test_filtering_by_post_says_which_post_and_offers_to_show_all(client, queue_
     add("Other")
     html = page(client, "/leads?post=tip-1")
     assert "From post" in html and "Other</strong>" not in html
-    assert "Showing leads from the post <strong>Post tip-1</strong>" in html and "Show all" in html
+    assert "Showing leads from the post <strong dir=\"auto\">Post tip-1</strong>" in html and "Show all" in html
 
 
 def test_the_queue_inspector_shows_leads_from_a_post(client, queue_file):
@@ -312,7 +312,7 @@ def test_the_lead_page_shows_everything_and_the_history_newest_first(client, que
                 details="2BR sea view")
     leads.add_note(saved["id"], "call", "Called, wants a viewing")
     html = page(client, f"/leads/{saved['id']}")
-    assert "<h1>Ahmed Ali</h1>" in html and "Property portal" in html and "OK to message" in html and "Arabic" in html
+    assert '<h1 dir="auto">Ahmed Ali</h1>' in html and "Property portal" in html and "OK to message" in html and "Arabic" in html
     assert 'href="/leads?post=tip-1"' in html and "Post tip-1" in html
     assert "+971551872442" in html and 'href="tel:+971551872442"' in html and 'href="mailto:a@x.com"' in html
     assert re.search(r'href="https://wa\.me/971551872442\?text=%D9%85[^"]*" target="_blank" rel="noopener noreferrer"', html)  # Arabic greeting

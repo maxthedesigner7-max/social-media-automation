@@ -7,7 +7,7 @@
   <input type="checkbox" class="card-select" name="ids" value="{{ item.id }}" aria-label="Select {{ item._title }}">
   <a class="card-link" href="{{ qurl(item=item.id) }}"{% if selected and item.id == selected.id %} aria-current="true"{% endif %}>
     {{ thumb(item) }}
-    <h3>{{ item._title }}</h3>
+    <h3{{ text_attrs(item._title) }}>{{ item._title }}</h3>
   </a>
   <div class="badges">
     {{ status_badge(item) }}<span class="badge">{{ item._type_label }}</span>
@@ -56,7 +56,7 @@
     </div>
     <form method="post" action="{{ url_for('queue_generate_posters') }}" class="inline">
       {{ csrf_input() }}<input type="hidden" name="next" value="queue">
-      <button type="submit" class="btn btn-primary" data-confirm="Ask Claude to write the copy and make posters for up to {{ generate_batch }} pending posts? This uses your Anthropic credit (one request per post) and can take a minute or two. Nothing is posted." data-confirm-label="Make posters">{{ icon('image') }}Make posters</button>
+      <button type="submit" class="btn btn-primary"{{ busy_attrs('queue_generate_posters') }} data-confirm="Ask Claude to write the copy and make posters for up to {{ generate_batch }} pending posts? This uses your Anthropic credit (one request per post) and can take a minute or two. Nothing is posted." data-confirm-label="Make posters">{{ icon('image') }}Make posters</button>
     </form>
   </div>
 </section>
