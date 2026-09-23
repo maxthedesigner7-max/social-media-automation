@@ -910,7 +910,8 @@ def analytics_page():
         kpis = {key: overview.delta(cur, prev, days) for key, (cur, prev) in deltas.items()}
     return render_template("analytics.html", r=result, period=period, periods=analytics.PERIODS,
                            type_labels=TYPE_LABELS, fetched=_ago(analytics.last_refresh()) or None,
-                           kpis=kpis, period_days=days, period_label=dict(analytics.PERIODS)[period])
+                           kpis=kpis, period_days=days, period_label=dict(analytics.PERIODS)[period],
+                           style_mode=poster_generator.style_mode())
 
 
 def _csv_safe(value) -> str:

@@ -235,9 +235,11 @@ def release(item_id: str, error: str) -> str:
         return item["status"]
 
 
-def record_posted(item: dict, copy: dict, poster_path, fb_post_id: str) -> None:
+def record_posted(item: dict, copy: dict, poster_path, fb_post_id: str, look: dict | None = None) -> None:
     """Durably record a successful Facebook post. Log row first (it is what
-    Undo and engagement tracking read), then the queue item."""
+    Undo and engagement tracking read), then the queue item. `look` is the
+    poster's {"template", "theme", "font", "language"} (None for a video)."""
+    look = look or {}
     with file_lock():
         append_log({
             "timestamp_utc": now_iso(),
@@ -247,6 +249,7 @@ def record_posted(item: dict, copy: dict, poster_path, fb_post_id: str) -> None:
             "ig_post_id": "",
             "poster_path": str(poster_path) if poster_path else "",
             "caption": copy.get("caption", ""),
+            **{f"poster_{key}": look.get(key, "") for key in ("template", "theme", "font", "language")},
         })
         with transaction() as queue:
             queued = find_item(queue, item["id"])  # None if it was deleted mid-post - the log row still stands
@@ -291,11 +294,25 @@ def _rows_to_csv(rows: list[dict]) -> str:
     return buf.getvalue()
 
 
+def _log_header(path) -> list[str] | None:
+    """The column names the log file was written with (None if there is no file yet)."""
+    if not path.exists() or path.stat().st_size == 0:
+        return None
+    with open(path, newline="", encoding="utf-8") as handle:
+        return next(csv.reader(handle), None)
+
+
 def append_log(row: dict) -> None:
     with file_lock():
         path = config.POSTED_LOG_PATH
         path.parent.mkdir(parents=True, exist_ok=True)
-        is_new = not path.exists() or path.stat().st_size == 0
+        header = _log_header(path)
+        if header is not None and header != config.POSTED_LOG_FIELDS:
+            # Written before a column was added: appending would misalign every new row, so rewrite it with the
+            # current columns (old rows keep their values, the new columns start blank).
+            atomic_write(path, _rows_to_csv([*read_log(), row]))
+            return
+        is_new = header is None
         with open(path, "a", newline="", encoding="utf-8") as handle:
             writer = csv.DictWriter(handle, fieldnames=config.POSTED_LOG_FIELDS, lineterminator="\r\n")
             if is_new:

@@ -51,6 +51,8 @@ WA_LOCK_PATH = BASE_DIR / ".wa_auto.lock"  # one automatic-sending run at a time
 POSTED_LOG_FIELDS = [
     "timestamp_utc", "id", "type", "fb_post_id", "ig_post_id", "poster_path", "caption",
     "likes", "comments", "shares", "deleted_at",
+    # The look the poster was drawn with, so Performance can say which looks do best (blank for videos).
+    "poster_template", "poster_theme", "poster_font", "poster_language",
 ]
 PHOTOS_DIR = BASE_DIR / "content" / "photos"
 VIDEOS_DIR = BASE_DIR / "content" / "videos"

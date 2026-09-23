@@ -14,6 +14,8 @@ Being honest with small numbers matters more than looking clever, so:
 - A group (a weekday, a post type, ...) is only ranked once it has MIN_SAMPLE posts. "What stands out" says how many
   posts each figure rests on, and is only written when at least two groups qualify.
 - Times are UAE time.
+- A post's look (layout, colour theme, font, poster language) is what the posting log recorded when it went out. Posts
+  logged before looks were recorded are left out of the look comparisons rather than guessed.
 """
 from __future__ import annotations
 
@@ -24,6 +26,7 @@ from pathlib import Path
 import charts
 import config
 import leads as leads_module
+import poster_generator
 import store
 from schedule import UAE
 
@@ -87,10 +90,17 @@ def posts(rows: list[dict], queue: list[dict], leads_list: list[dict], now: date
         item = items.get(row.get("id")) or {}
         likes, comments, shares = (_count(row.get(key)) for key in ("likes", "comments", "shares"))
         measured = None not in (likes, comments, shares)
-        language = item.get("poster_language") if item.get("poster_language") in LANGUAGE_NAMES else None
+        # The language the poster was really drawn in (logged since looks are recorded); before that, only a
+        # language saved on the post itself is known.
+        language = next((lang for lang in (row.get("poster_language"), item.get("poster_language"))
+                         if lang in LANGUAGE_NAMES), None)
+        kind = row.get("type") or item.get("type") or ""
+        template = row.get("poster_template") or ""
         counted = brought.get(row.get("id"), {"leads": 0, "won": 0})
         out.append({
-            "id": row.get("id") or "", "type": row.get("type") or item.get("type") or "", "at": when,
+            "id": row.get("id") or "", "type": kind, "at": when,
+            "layout": f"{'listing' if kind == 'listing' else 'text'}:{template}" if template else None,
+            "theme": row.get("poster_theme") or None, "font": row.get("poster_font") or None,
             "title": _title(item, row), "fb_post_id": row.get("fb_post_id") or "",
             "when_text": f"{when:%a} {when.day} {when:%b} {when.year if when.year != now.year else ''} {when:%H:%M}"
                          .replace("  ", " "),
@@ -162,6 +172,62 @@ def by_language(group: list[dict]) -> list[dict]:
     return _finish([r for r in rows if r["posts"]])
 
 
+def _short(label: str) -> str:
+    """A style's name without its description: "Glass (frosted panel, rich gradient - default)" gives "Glass"."""
+    return label.split(" (")[0]
+
+
+def layout_name(key: str) -> str:
+    """A layout's name: "text:editorial" gives "Editorial", "listing:frame" gives "Frame"."""
+    kind, _, template = key.partition(":")
+    table = poster_generator.LISTING_TEMPLATES if kind == "listing" else poster_generator.TEXT_CARD_TEMPLATES
+    return _short(table[template]) if template in table else template.replace("_", " ").title()
+
+
+def theme_name(key: str) -> str:
+    theme = poster_generator.THEMES.get(key)
+    return _short(theme["label"]) if theme else key.replace("_", " ").title()
+
+
+def font_name(key: str) -> str:
+    font = poster_generator.FONT_PAIRS.get(key)
+    return _short(font["label"]) if font else key.replace("_", " ").title()
+
+
+def _by_look(group: list[dict], field: str, name) -> list[dict]:
+    """One row per layout / colour theme / font, most used first - only once posts have gone out in at least two
+    different ones (before that there is nothing to compare). Posts with no recorded look are left out."""
+    used = [p[field] for p in group if p[field]]
+    if len(set(used)) < 2:
+        return []
+    order = sorted(set(used), key=lambda key: (-used.count(key), name(key)))
+    return _finish([_row(key, name(key), [p for p in group if p[field] == key]) for key in order])
+
+
+# Looks are compared like with like: a listing and a tip don't earn the same way, so a layout, colour or font used
+# mostly on listings would look better than it is. Tips, awareness posts and promotions (the text posters) are compared
+# by layout, colour theme and font; listings only with each other, by layout.
+
+def _text_posters(group: list[dict]) -> list[dict]:
+    return [p for p in group if p["type"] not in ("listing", "video")]
+
+
+def by_layout(group: list[dict]) -> list[dict]:
+    return _by_look(_text_posters(group), "layout", layout_name)
+
+
+def by_listing_layout(group: list[dict]) -> list[dict]:
+    return _by_look([p for p in group if p["type"] == "listing"], "layout", layout_name)
+
+
+def by_theme(group: list[dict]) -> list[dict]:
+    return _by_look(_text_posters(group), "theme", theme_name)
+
+
+def by_font(group: list[dict]) -> list[dict]:
+    return _by_look(_text_posters(group), "font", font_name)
+
+
 def weekly(group: list[dict], now: datetime) -> list[dict]:
     """Posts and engagement per week (weeks start on Monday), from the first week with a post to this one."""
     this_monday = now.date() - timedelta(days=now.weekday())
@@ -205,6 +271,16 @@ def insights(kinds: list[dict], days: list[dict], hours: list[dict], languages: 
         _sentence(days, lambda r: f"posts on {r['label']}s"),
         _sentence(hours, lambda r: f"posts at {r['label']}"),
         _sentence(languages, lambda r: f"posts with {r['label']}"),
+    ]
+    return [line for line in found if line]
+
+
+def look_insights(layouts: list[dict], listing_layouts: list[dict], themes: list[dict], fonts: list[dict]) -> list[str]:
+    found = [
+        _sentence(layouts, lambda r: f"posters with the {r['label']} layout"),
+        _sentence(listing_layouts, lambda r: f"listings with the {r['label']} layout"),
+        _sentence(themes, lambda r: f"posters in {r['label']}"),
+        _sentence(fonts, lambda r: f"posters set in {r['label']}"),
     ]
     return [line for line in found if line]
 
@@ -255,6 +331,8 @@ def report(rows: list[dict], queue: list[dict], leads_list: list[dict], *, days:
 
     kinds, weekdays, hours = by_type(group), by_weekday(group), by_hour(group)
     languages = by_language(group)
+    layouts, listing_layouts = by_layout(group), by_listing_layout(group)
+    themes, fonts = by_theme(group), by_font(group)
     ranked = sorted(comparable, key=lambda p: (-p["engagement"], -p["leads"], -p["at"].timestamp()))
     weakest = []
     if len(comparable) >= WEAKEST_FROM:
@@ -278,6 +356,9 @@ def report(rows: list[dict], queue: list[dict], leads_list: list[dict], *, days:
         "weeks": weeks, "weeks_chart": charts.bar_chart([(w["label"], w["engagement"]) for w in weeks]),
         "top": ranked[:TOP], "weakest": weakest,
         "insights": insights(kinds, weekdays, hours, languages),
+        "looks": {"layouts": layouts, "listing_layouts": listing_layouts, "themes": themes, "fonts": fonts,
+                  "insights": look_insights(layouts, listing_layouts, themes, fonts),
+                  "recorded": sum(1 for p in group if p["layout"])},
         "leads": {"total": len(in_period), "from_posts": sum(1 for lead in in_period if lead.get("post_id")),
                   "won": sum(1 for lead in in_period if lead.get("stage") == "won"),
                   "sources": [{**s, "pct": max(4, round(100 * s["total"] / top_source))} for s in sources]},

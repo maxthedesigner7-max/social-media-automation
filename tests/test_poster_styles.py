@@ -243,3 +243,17 @@ def test_settings_round_trip_and_bad_files(isolated_project):
     assert store.get_setting("poster_style", "safe") == "safe"
     store.set_setting("poster_style", "rotate")                              # and the next save repairs it
     assert re.search(r'"poster_style": "rotate"', config.SETTINGS_PATH.read_text())
+
+
+def test_look_for_is_exactly_what_the_poster_is_drawn_with(monkeypatch):
+    store.set_setting("poster_style", "rotate")
+    item = {"id": "tip-42", "type": "tip", "font": "georgia"}
+    copy = {"headline": "Hello", "body": "Body"}
+    look = pg.look_for(item, copy)
+    assert look == {**pg.style_for(item, "en"), "language": "en"} and look["font"] == "georgia"
+    drawn = {}
+    monkeypatch.setitem(pg.TEXT_RENDERERS, look["template"],
+                        lambda item, copy, eyebrow, theme, fonts: drawn.update(theme=theme, fonts=fonts) or
+                        Image.new("RGB", (4, 4)))
+    pg.render_poster_image(item, copy)
+    assert drawn["theme"] is pg.THEMES[look["theme"]] and drawn["fonts"] is pg.FONT_PAIRS[look["font"]]

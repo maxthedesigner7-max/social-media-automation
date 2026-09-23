@@ -107,6 +107,29 @@ def test_record_posted_logs_first_then_updates_item(queue_file, tip):
     assert rows[0]["id"] == "tip-1" and rows[0]["fb_post_id"] == "PAGE_123" and rows[0]["caption"] == "A caption"
 
 
+def test_record_posted_logs_the_poster_look(queue_file, tip):
+    queue_file.write([tip()])
+    look = {"template": "editorial", "theme": "ocean", "font": "georgia", "language": "ar"}
+    store.record_posted(store.claim(), COPY, "output/p.png", "PAGE_1", look=look)
+    row = store.read_log()[0]
+    assert [row[f"poster_{k}"] for k in ("template", "theme", "font", "language")] == ["editorial", "ocean", "georgia",
+                                                                                       "ar"]
+
+
+def test_a_log_written_before_a_column_was_added_is_upgraded_not_misaligned():
+    old_fields = config.POSTED_LOG_FIELDS[:11]  # the columns before the poster look was recorded
+    config.POSTED_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    config.POSTED_LOG_PATH.write_text(",".join(old_fields) + "\r\n" + ",".join(
+        {"id": "old", "type": "tip", "fb_post_id": "P0", "likes": "5"}.get(f, "") for f in old_fields) + "\r\n")
+    store.append_log({"id": "new", "type": "tip", "fb_post_id": "P1", "poster_template": "glass"})
+    old, new = store.read_log()
+    assert config.POSTED_LOG_PATH.read_text().splitlines()[0] == ",".join(config.POSTED_LOG_FIELDS)
+    assert old["id"] == "old" and old["likes"] == "5" and old["poster_template"] == ""
+    assert new["id"] == "new" and new["poster_template"] == "glass" and new["likes"] == ""
+    store.append_log({"id": "next", "fb_post_id": "P2"})  # the upgraded file takes plain appends again
+    assert [r["id"] for r in store.read_log()] == ["old", "new", "next"]
+
+
 def test_record_posted_still_logs_if_item_was_deleted_meanwhile(queue_file, tip):
     queue_file.write([tip()])
     item = store.claim()

@@ -349,6 +349,12 @@ def pages(seeded, monkeypatch):
         found[f"/analytics?period={period}"] = client.get(f"/analytics?period={period}").get_data(as_text=True)
     analytics.record_refresh(3)
     found["/analytics [refreshed]"] = client.get("/analytics").get_data(as_text=True)
+    found["/analytics [no looks recorded]"] = client.get("/analytics").get_data(as_text=True)
+    for n, (template, theme, font) in enumerate([("glass", "orange", "arial"), ("editorial", "ocean", "georgia")] * 3):
+        logged(f"pf-look{n}", "tip", 5 + n, 6 + 3 * n)
+        store.update_log_row(f"FB_pf-look{n}", {"poster_template": template, "poster_theme": theme,
+                                                "poster_font": font, "poster_language": "en"})
+    found["/analytics [looks compared]"] = client.get("/analytics").get_data(as_text=True)
 
     # The Facebook inbox: not connected, then a realistic spread (comments incl. hostile and Arabic text, a message,
     # lead forms with and without answers), each tab, each filter, and the Leads page and Overview that point at it.

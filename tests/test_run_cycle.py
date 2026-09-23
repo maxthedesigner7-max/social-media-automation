@@ -175,6 +175,18 @@ def test_video_posts_natively_without_instagram(pipeline, queue_file, isolated_p
     queue_file.write([{"id": "v1", "type": "video", "status": "pending", "title": "Tour", "video_path": "content/videos/v.mp4"}])
     run_cycle.run(log=lambda m: None)
     assert pipeline.fb_video and not pipeline.ig and queue_file.read()[0]["status"] == "posted"
+    assert store.read_log()[0]["poster_template"] == ""  # a video has no poster, so no look
+
+
+def test_a_post_records_the_look_its_poster_was_drawn_with(pipeline, queue_file, tip):
+    queue_file.write([tip(template="editorial", theme="ocean"), tip("tip-2")])
+    run_cycle.run(log=lambda m: None)
+    run_cycle.run(log=lambda m: None)
+    first, second = store.read_log()
+    # A choice saved on the post wins field by field; the rest comes from the style mode (brand in tests).
+    assert (first["poster_template"], first["poster_theme"], first["poster_font"]) == ("editorial", "ocean", "arial")
+    assert (second["poster_template"], second["poster_theme"], second["poster_font"]) == ("glass", "orange", "arial")
+    assert first["poster_language"] == second["poster_language"] == "en"
 
 
 def test_video_with_missing_file_fails_cleanly(pipeline, queue_file):

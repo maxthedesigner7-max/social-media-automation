@@ -87,9 +87,11 @@ def preview(item: dict) -> dict:
     or no headline) is ignored - see content_generator.usable_override.
     """
     copy = content_generator.usable_override(item) or content_generator.generate_copy(item)
-    poster_path = poster_generator.generate_poster(item, copy) if item["type"] != "video" else None
+    has_poster = item["type"] != "video"
+    poster_path = poster_generator.generate_poster(item, copy) if has_poster else None
     permit = permits.caption_lines(permits.number_to_print(item), "both" if copy.get("caption_ar") else "en")
-    return {"copy": copy, "final_caption": build_final_caption(copy, permit), "poster_path": poster_path}
+    return {"copy": copy, "final_caption": build_final_caption(copy, permit), "poster_path": poster_path,
+            "look": poster_generator.look_for(item, copy) if has_poster else None}
 
 
 def _publish_to_facebook(item: dict, poster_path, caption: str) -> str:
@@ -124,7 +126,7 @@ def _post_claimed(item: dict, log: Log) -> dict:
         store.release(item["id"], str(e))
         raise
 
-    store.record_posted(item, result["copy"], result["poster_path"], fb_post_id)
+    store.record_posted(item, result["copy"], result["poster_path"], fb_post_id, look=result["look"])
     log(f"Posted to Facebook: {fb_post_id}")
     result.update(fb_post_id=fb_post_id, ig_post_id=None, ig_error=None)
 

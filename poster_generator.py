@@ -908,6 +908,13 @@ def style_for(item: dict, language: str = "en") -> dict:
     return {"template": template, "theme": theme, "font": font}
 
 
+def look_for(item: dict, copy: dict) -> dict:
+    """Everything that decides how this post's poster looks: layout, colour theme, font and poster language - the
+    same choices generate_poster() draws with, so the posting log can record them."""
+    language = language_for(item, copy)
+    return {**style_for(item, language), "language": language}
+
+
 def render_poster_image(item: dict, copy: dict, style: dict | None = None) -> Image.Image:
     """Draw a poster and return it (no file written). `style` overrides style_for(item) - the gallery uses that
     (and always draws English). Otherwise the language comes from language_for(item, copy)."""

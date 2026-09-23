@@ -390,3 +390,38 @@ def test_the_page_still_reads_and_writes_nothing(client, queue_file):
     page(client)
     page(client, "/analytics?period=all")
     assert (config.POSTED_LOG_PATH.read_text(), config.CONTENT_QUEUE_PATH.read_text()) == before
+
+
+# ---------------------------------------------------------------- which looks work best
+
+def test_the_looks_section_shows_once_something_has_been_posted(client):
+    assert "Which looks work best" not in page(client)  # nothing posted: the page's empty state instead
+    logged("a", poster_template="glass", poster_theme="orange", poster_font="arial")
+    assert "Which looks work best" in page(client)
+
+
+def test_the_looks_section_explains_why_there_is_nothing_to_compare_yet(client):
+    logged("old")  # from before looks were recorded
+    body = text(page(client))
+    assert "Every post now records its layout, colour theme and font" in body
+    assert "always use the brand look" in body  # tests run in "brand" mode: every post would look the same
+    logged("a", poster_template="glass", poster_theme="orange", poster_font="arial")
+    store.set_setting("poster_style", "rotate")
+    body = text(page(client))
+    assert "1 post has recorded its look so far, all with the same layout" in body
+    assert "always use the brand look" not in body
+
+
+def test_the_looks_section_compares_layouts_themes_and_fonts(client):
+    for n in range(3):
+        logged(f"e{n}", likes=10, poster_template="editorial", poster_theme="ocean", poster_font="georgia")
+        logged(f"g{n}", likes=2, poster_template="glass", poster_theme="orange", poster_font="arial")
+    logged("old")
+    html = page(client)
+    body = text(html)
+    for heading in ("By layout", "By colour theme", "By font"):
+        assert heading in body
+    assert "Listings earn differently" in body and "Listings by layout" not in body  # no listings posted
+    assert "Editorial" in body and "Ocean Blue" in body and "Georgia" in body
+    assert "Posters with the Editorial layout average 11 (3 posts)" in body
+    assert "6 of the 7 posts in this period" in body

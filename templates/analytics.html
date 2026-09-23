@@ -138,6 +138,51 @@
 </div>
 <p class="hint" style="margin-top:.6rem">Bars show the average engagement per post, counting only posts whose numbers are in and that are at least {{ r.settle_days }} days old.</p>
 
+{% set looks = r.looks %}
+<h2 class="section">Which looks work best</h2>
+{% if looks.layouts or looks.listing_layouts or looks.themes or looks.fonts %}
+<p class="muted" style="margin-bottom:1rem">Tips, awareness posts and promotions are compared with each other by layout, colour theme and font. Listings earn differently, so they are only compared with other listings.</p>
+{% if looks.insights %}
+<section class="panel" aria-label="What stands out about poster looks" style="margin-bottom:1rem">
+  <ul>{% for line in looks.insights %}<li>{{ line }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+<div class="two-col">
+  {% if looks.layouts %}
+  <section class="panel" aria-labelledby="layout-h">
+    <h2 id="layout-h">By layout</h2>
+    {{ group_bars(looks.layouts) }}
+  </section>
+  {% endif %}
+  {% if looks.themes %}
+  <section class="panel" aria-labelledby="theme-h">
+    <h2 id="theme-h">By colour theme</h2>
+    {{ group_bars(looks.themes) }}
+  </section>
+  {% endif %}
+  {% if looks.fonts %}
+  <section class="panel" aria-labelledby="font-h">
+    <h2 id="font-h">By font</h2>
+    {{ group_bars(looks.fonts) }}
+  </section>
+  {% endif %}
+  {% if looks.listing_layouts %}
+  <section class="panel" aria-labelledby="listing-layout-h">
+    <h2 id="listing-layout-h">Listings by layout</h2>
+    {{ group_bars(looks.listing_layouts) }}
+  </section>
+  {% endif %}
+</div>
+<p class="hint" style="margin-top:.6rem">Only posts that recorded their look when they went out are counted: {{ looks.recorded }} of the {{ r.posts }} post{{ '' if r.posts == 1 else 's' }} in this period. A look is only compared once it has at least {{ r.min_sample }} posts with engagement numbers.</p>
+{% else %}
+<section class="panel">
+  <p class="muted">{% if looks.recorded %}{{ looks.recorded }} post{{ ' has' if looks.recorded == 1 else 's have' }} recorded {{ 'its' if looks.recorded == 1 else 'their' }} look so far, all with the same layout, colour theme and font, so there is nothing to compare yet.{% else %}Every post now records its layout, colour theme and font when it goes out. Once posts have gone out in at least two different looks, this shows which looks earn the most engagement.{% endif %}</p>
+  {% if style_mode == 'brand' %}
+  <p style="margin-top:.6rem">Posters are set to always use the brand look, so every post looks the same and there will be nothing to compare. To find out what works, choose "Vary the look from post to post" in <a href="{{ url_for('settings_page') }}#poster-styles-heading">Settings, Poster styles</a>.</p>
+  {% endif %}
+</section>
+{% endif %}
+
 {% if r.weeks|length > 1 %}
 <section class="panel" aria-labelledby="week-h" style="margin-top:1rem">
   <h2 id="week-h">Week by week</h2>

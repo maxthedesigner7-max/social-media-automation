@@ -375,3 +375,66 @@ def test_refreshing_engagement_records_when_it_happened_only_if_something_was_fe
     monkeypatch.setattr(facebook_poster, "get_post_metrics", fail)
     assert refresh_metrics.refresh(log=lambda m: None) == 0
     assert analytics.last_refresh() is None      # a failed refresh is not "updated just now"
+
+
+# ---------------------------------------------------------------- which looks work best
+
+def looked(item_id, template="glass", theme="orange", font="arial", language="en", kind="tip", **extra):
+    return row(item_id, kind=kind, poster_template=template, poster_theme=theme, poster_font=font,
+               poster_language=language, **extra)
+
+
+def test_looks_are_compared_by_layout_theme_and_font_with_readable_names():
+    rows = [looked(f"e{n}", "editorial", "ocean", "georgia", likes=10) for n in range(3)]
+    rows += [looked(f"g{n}", likes=2) for n in range(3)]
+    rows += [looked("l1", "frame", "ocean", "avenir", kind="listing", likes=1)]
+    looks = make(rows)["looks"]
+    layouts = {r["label"]: r for r in looks["layouts"]}
+    assert set(layouts) == {"Editorial", "Glass"} and layouts["Editorial"]["best"] and layouts["Editorial"]["n"] == 3
+    assert [r["label"] for r in looks["themes"]] == ["Ocean Blue", "Swiss Orange"]  # most used first, then by name
+    assert {r["label"] for r in looks["fonts"]} == {"Georgia", "Arial"}
+    assert looks["listing_layouts"] == []  # one listing in one layout: nothing to compare it with
+    assert looks["recorded"] == 7
+    assert "Posters with the Editorial layout average 11 (3 posts), against 3 for posters with the Glass layout " \
+        "(3 posts)." in looks["insights"]
+    assert any(line.startswith("Posters in Ocean Blue average") for line in looks["insights"])
+
+
+def test_listings_are_only_compared_with_listings():
+    rows = [looked("t1", "glass"), looked("t2", "editorial"),
+            looked("l1", "glass", "ocean", "georgia", kind="listing", likes=40),
+            looked("l2", "frame", "sunset", "avenir", kind="listing", likes=50)]
+    looks = make(rows)["looks"]
+    assert [r["label"] for r in looks["layouts"]] == ["Editorial", "Glass"]
+    assert [r["label"] for r in looks["listing_layouts"]] == ["Frame", "Glass"]
+    # The listings' colours and fonts differ, but the tips are all Swiss Orange in Arial: nothing to compare.
+    assert looks["themes"] == [] and looks["fonts"] == []
+
+
+def test_nothing_is_compared_until_posts_went_out_in_two_different_looks():
+    same = [looked(f"p{n}") for n in range(5)]
+    looks = make(same)["looks"]
+    assert looks["layouts"] == looks["themes"] == looks["fonts"] == [] and looks["insights"] == []
+    assert looks["recorded"] == 5
+    only_fonts_differ = same + [looked("x", font="georgia")]
+    looks = make(only_fonts_differ)["looks"]
+    assert looks["layouts"] == looks["themes"] == [] and len(looks["fonts"]) == 2
+
+
+def test_posts_from_before_looks_were_recorded_are_left_out_not_guessed():
+    rows = [row("old1"), row("old2"), looked("a"), looked("b", "editorial")]
+    looks = make(rows)["looks"]
+    assert looks["recorded"] == 2 and sum(r["posts"] for r in looks["layouts"]) == 2
+
+
+def test_an_unknown_style_name_still_reads_sensibly():
+    assert analytics.layout_name("text:retired_layout") == "Retired Layout"
+    assert analytics.theme_name("navy_gold") == "Navy & Gold" and analytics.theme_name("gone_theme") == "Gone Theme"
+    assert analytics.font_name("gone_font") == "Gone Font"
+
+
+def test_the_language_a_poster_was_really_drawn_in_beats_the_one_saved_on_the_post():
+    queue = [{"id": "a", "type": "tip", "poster_language": "en"}, {"id": "b", "type": "tip"}]
+    rows = [looked("a", language="ar"), looked("b", language="ar"), row("c")]
+    by_id = {p["id"]: p["language"] for p in analytics.posts(rows, queue, [], NOW)}
+    assert by_id == {"a": "ar", "b": "ar", "c": None}

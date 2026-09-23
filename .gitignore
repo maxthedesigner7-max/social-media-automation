@@ -15,6 +15,7 @@ logs/setup_check.json
 logs/pms_sync.json
 logs/cron.log
 logs/cron-scheduled.log
+logs/dashboard.log
 .design-backup/
 output/posters/thumbs/
 output/posters/styles/
