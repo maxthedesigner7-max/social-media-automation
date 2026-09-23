@@ -248,6 +248,32 @@ def add_lead(fields: dict, now: str | None = None) -> dict:
 _ALIASES = {"follow_up": ("follow_up", "follow-up", "followup", "follow up"),
             "post_id": ("post_id", "post", "post id")}
 
+# Meta's lead-form download (Leads Center, or a form's "Download leads") names its columns differently, writes phone
+# numbers as "p:+971...", and adds ids and ad names; the answers to your own questions arrive as extra columns.
+META_MARKERS = {"full_name", "phone_number", "form_id", "form_name"}
+_META_SKIP = {"id", "created_time", "ad_id", "ad_name", "adset_id", "adset_name", "campaign_id", "campaign_name",
+              "form_id", "form_name", "is_organic", "platform", "lead_status", "inbox_url", "full_name", "first_name",
+              "last_name", "phone_number", "phone", "email", "name", "source", "details"}
+
+
+def _from_meta(row: dict) -> dict:
+    """A row of Meta's lead-form download in this importer's terms. Any other row comes back unchanged."""
+    if not META_MARKERS & set(row):
+        return row
+    name = row.get("name") or row.get("full_name") or " ".join(
+        part for part in (row.get("first_name"), row.get("last_name")) if part)
+    lines = [f"Lead form: {row['form_name']}" if row.get("form_name") else "",
+             f"Ad: {row['ad_name']}" if row.get("ad_name") else ""]
+    for key, value in row.items():  # the answers to your own questions
+        if key not in _META_SKIP and value:
+            question = key.replace("_", " ").strip().rstrip("?").capitalize()
+            lines.append(f"{question}? {value}")
+    details = "\n".join([row.get("details") or "", *lines]).strip()
+    return {**row, "name": name, "phone": re.sub(r"^p:", "", row.get("phone") or row.get("phone_number") or ""),
+            "source": row.get("source") or ("instagram" if row.get("platform") in ("ig", "instagram")
+                                            else "facebook_lead_form"),
+            "details": details[:DETAILS_MAX]}
+
 
 def _lenient(value, options: dict, default: str) -> str:
     """Match a spreadsheet cell to an option by key or label, ignoring case. Unknown values fall back."""
@@ -269,7 +295,7 @@ def import_rows(rows: list[dict], now: str | None = None) -> dict:
     with store.file_lock():
         data = _read()
         for number, row in enumerate(rows, start=2):
-            row = {str(k).strip().lower(): v for k, v in row.items() if k}
+            row = _from_meta({str(k).strip().lower(): v for k, v in row.items() if k})
             for key, names in _ALIASES.items():
                 row[key] = next((row[n] for n in names if row.get(n)), "")
             fields = {

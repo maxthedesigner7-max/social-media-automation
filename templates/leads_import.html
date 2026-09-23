@@ -12,7 +12,7 @@
 
 <section class="panel" style="max-width:46rem" aria-labelledby="import-h">
   <h2 id="import-h">Upload a CSV file</h2>
-  <p class="muted" style="margin:.35rem 0 .85rem">The first row must be headings. Only <span class="mono">name</span> is required. Save the sheet as CSV (UTF-8) from Excel or Numbers.</p>
+  <p class="muted" style="margin:.35rem 0 .85rem">The first row must be headings. Only <span class="mono">name</span> is required. Save the sheet as CSV (UTF-8) from Excel or Numbers. A lead download from Meta (Leads Center, or a lead form's Download) can be imported as it comes: its leads are marked Facebook lead form or Instagram, with the form's answers in the details.</p>
   <form method="post" action="{{ url_for('leads_import') }}" enctype="multipart/form-data" class="design-form">
     {{ csrf_input() }}
     <div class="field">

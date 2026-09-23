@@ -1643,15 +1643,17 @@ def _read_csv_rows(raw: bytes) -> list[dict]:
     if len(raw) > MAX_IMPORT_BYTES:
         raise ValueError("That file is too large. Import up to 1 MB (about 500 leads) at a time.")
     try:
-        text = raw.decode("utf-8-sig")
+        # Meta's lead downloads are often UTF-16 with a byte-order mark; everything else is expected as UTF-8.
+        text = raw.decode("utf-16") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else raw.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise ValueError("Save the file as CSV (UTF-8) and try again.") from None
     first = text.split("\n", 1)[0]
-    delimiter = ";" if first.count(";") > first.count(",") else ","  # some spreadsheets use semicolons
+    # Commas, or the semicolons some spreadsheets use, or the tabs of Meta's lead downloads: whichever the header has.
+    delimiter = max((",", ";", "\t"), key=first.count)
     try:
         reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
         headers = [(h or "").strip().lower() for h in (reader.fieldnames or [])]
-        if "name" not in headers:
+        if not {"name", "full_name", "first_name"} & set(headers):
             raise ValueError("The first row must be a header row with a 'name' column. "
                              "Download the template to see the layout.")
         rows = []

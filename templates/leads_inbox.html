@@ -20,7 +20,7 @@
 </div>
 
 {% if missing %}
-<div class="notice notice-info" role="note" style="margin-bottom:1.25rem">{{ icon('info') }}<div class="notice-body"><strong>Not connected yet.</strong> To receive Facebook activity here, add {{ missing|join(' and ') }} to <code>.env</code>, start the receiver (<code>python fb_webhook.py</code>) and connect it in your Meta app. The steps are in the README, "Facebook lead capture". Until then this stays empty.</div></div>
+<div class="notice notice-info" role="note" style="margin-bottom:1.25rem">{{ icon('info') }}<div class="notice-body"><strong>Not connected yet.</strong> To receive Facebook activity here, add {{ missing|join(' and ') }} to <code>.env</code>, start the receiver (<code>python fb_webhook.py</code>) and connect it in your Meta app. The steps are in the README, "Facebook lead capture". Until then this stays empty. Meta only sends real customers' activity once your app has passed App Review; in the meantime, download your lead-form leads from Meta and bring them in with <a href="{{ url_for('leads_import') }}">Import</a>, which reads Meta's file as it comes.</div></div>
 {% else %}
 <p class="muted" style="margin-bottom:1.25rem">{% if last_delivery %}Facebook last sent something {{ last_delivery }}.{% else %}The receiver is configured, but Facebook hasn't sent anything yet.{% endif %}{% if token_missing %} Lead-form answers and the names of people who message you also need {{ token_missing|join(' and ') }} in <code>.env</code>.{% endif %}</p>
 {% endif %}

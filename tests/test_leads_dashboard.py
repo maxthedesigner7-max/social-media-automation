@@ -501,11 +501,31 @@ def test_import_reads_excel_style_files(client, queue_file):
     assert [(lead["name"], lead["source"]) for lead in leads.load()] == [("Omar", "call"), ("أحمد", "website")]
 
 
+def test_import_reads_metas_lead_form_download_as_it_comes(client, queue_file):
+    """Meta's download: tab-separated UTF-16, its own column names, "p:" phone numbers, ids and ad names, and
+    the answers to your own questions as extra columns."""
+    queue_file.write([])
+    rows = [["id", "created_time", "ad_name", "form_name", "platform", "which_area_are_you_interested_in?",
+             "full_name", "phone_number", "email"],
+            ["l:1203", "2026-09-20T10:00:00+0400", "Ajman studios", "Rent enquiry", "fb", "Al Nuaimiya",
+             "Sara Khan", "p:+971551872442", "sara@example.com"],
+            ["l:1204", "2026-09-21T11:00:00+0400", "", "Rent enquiry", "ig", "", "Ali Hassan", "p:+971501112222", ""]]
+    content = "\n".join("\t".join(r) for r in rows).encode("utf-16")
+    response = upload(client, content, name="leads.csv")
+    assert response.headers["Location"].endswith("/leads")
+    sara, ali = leads.load()
+    assert (sara["name"], sara["phone"], sara["email"], sara["source"]) == ("Sara Khan", "+971551872442",
+                                                                             "sara@example.com", "facebook_lead_form")
+    assert sara["details"] == "Lead form: Rent enquiry\nAd: Ajman studios\nWhich area are you interested in? Al Nuaimiya"
+    assert ali["source"] == "instagram" and ali["phone"] == "+971501112222"
+
+
 def test_import_says_what_is_wrong_with_the_file(client, queue_file):
     queue_file.write([])
     cases = [
         (b"phone,email\n0551872442,a@x.com\n", "'name' column"),
-        (b"\xff\xfe\x00bad", "CSV (UTF-8)"),
+        (b"name,phone\n\xc3\x28,0551872442\n", "CSV (UTF-8)"),   # not UTF-8 (and no UTF-16 mark)
+        (b"\xff\xfe\x00", "CSV (UTF-8)"),                          # a broken UTF-16 file
         (b"x" * (dashboard_app.MAX_IMPORT_BYTES + 10), "too large"),
         ("name\n" + "\n".join(f"L{n}" for n in range(501)), "500 leads at a time"),
     ]

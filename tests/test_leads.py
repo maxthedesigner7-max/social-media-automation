@@ -591,3 +591,14 @@ def test_closing_speed_counts_won_and_lost_and_medians_only_the_readable_gaps():
     leads.add_lead({"name": "Omar"})                                       # still open: not counted at all
     result = leads.closing_speed(leads.load())
     assert result["won"] == 1 and result["lost"] == 1 and result["median_hours"] is not None and result["median_hours"] >= 0
+
+
+def test_a_meta_row_with_first_and_last_name_and_its_own_source():
+    row = leads._from_meta({"first_name": "Sara", "last_name": "Khan", "phone_number": "p:0551872442",
+                            "form_id": "9", "source": "website"})
+    assert (row["name"], row["phone"], row["source"]) == ("Sara Khan", "0551872442", "website")
+
+
+def test_a_row_that_is_not_from_meta_is_left_alone():
+    row = {"name": "Omar", "phone": "p:1", "notes": "x"}
+    assert leads._from_meta(row) is row
