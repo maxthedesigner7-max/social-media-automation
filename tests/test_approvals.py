@@ -18,7 +18,7 @@ GOOD = {"permit_number": "AJ-1", "permit_expires": "2999-01-01"}
 
 @pytest.fixture
 def client():
-    dashboard_app._FAILED_LOGINS.clear()
+    dashboard_app.core._FAILED_LOGINS.clear()
     dashboard_app.app.config["TESTING"] = True
     return dashboard_app.app.test_client()
 

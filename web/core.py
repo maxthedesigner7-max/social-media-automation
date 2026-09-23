@@ -1,0 +1,355 @@
+"""The Flask app itself: its settings, the security every request goes through (Host check, CSRF, sign-in,
+headers), error pages, what every template can use, and the sign-in pages."""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import math
+import os
+import secrets
+import time
+from collections import defaultdict
+from datetime import datetime, timedelta
+from pathlib import Path
+from urllib.parse import urlparse
+
+from flask import Flask, Response, abort, flash, redirect, render_template, request, session, url_for
+from markupsafe import Markup, escape
+from werkzeug.exceptions import NotFound, RequestEntityTooLarge
+
+import config
+import fb_inbox
+import leads
+import store
+
+from web.common import compute_status, load_last_run
+
+
+def _load_secret_key() -> str:
+    """DASHBOARD_SECRET_KEY if set, else a random key generated once and kept in
+    .dashboard_secret (so sessions survive restarts, and there's no guessable default)."""
+    if config.DASHBOARD_SECRET_KEY:
+        return config.DASHBOARD_SECRET_KEY
+    path = config.DASHBOARD_SECRET_KEY_PATH
+    try:
+        existing = path.read_text().strip()
+        if existing:
+            return existing
+    except FileNotFoundError:
+        pass
+    key = secrets.token_hex(32)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as handle:
+        handle.write(key)
+    return key
+
+
+REMEMBER_DAYS = 30                                         # how long "keep me signed in" lasts
+
+# templates/ and static/ are in the project folder, one level up from this package.
+app = Flask(__name__, root_path=str(Path(__file__).resolve().parent.parent))
+app.config.update(
+    SECRET_KEY=_load_secret_key(),
+    MAX_CONTENT_LENGTH=config.DASHBOARD_MAX_UPLOAD_MB * 1024 * 1024,
+    SESSION_COOKIE_NAME="swiss_dashboard_session",  # don't collide with other apps on localhost
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    # Only "keep me signed in" is permanent; otherwise the session cookie ends with the browser.
+    PERMANENT_SESSION_LIFETIME=timedelta(days=REMEMBER_DAYS),
+)
+
+# --- security ---------------------------------------------------------------
+
+_LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
+_FAILED_LOGINS: dict[str, list[float]] = defaultdict(list)
+_LOGIN_WINDOW_SECONDS = 300
+_LOGIN_MAX_FAILURES = 5
+
+
+def _hostname(host_header: str) -> str:
+    host = host_header.lower().strip()
+    return host.split("]")[0] + "]" if host.startswith("[") else host.split(":")[0]
+
+
+def csrf_token() -> str:
+    if "csrf" not in session:
+        session["csrf"] = secrets.token_urlsafe(32)
+    return session["csrf"]
+
+
+def csrf_input() -> Markup:
+    return Markup('<input type="hidden" name="csrf_token" value="%s">') % escape(csrf_token())
+
+
+app.jinja_env.globals.update(csrf_token=csrf_token, csrf_input=csrf_input)
+
+
+def _same_origin(url: str) -> bool:
+    return urlparse(url).netloc.lower() == request.host.lower()
+
+
+def _too_many_failures(ip: str) -> bool:
+    now = time.monotonic()
+    recent = [t for t in _FAILED_LOGINS[ip] if now - t < _LOGIN_WINDOW_SECONDS]
+    _FAILED_LOGINS[ip] = recent
+    return len(recent) >= _LOGIN_MAX_FAILURES
+
+
+LOGIN_ENDPOINTS = {"login", "static", "static_logo"}      # reachable without signing in: the page itself and its assets
+
+
+def _auth_enabled() -> bool:
+    return bool(config.DASHBOARD_USERNAME and config.DASHBOARD_PASSWORD)
+
+
+def _credential_stamp() -> str:
+    """What a signed-in session carries. It changes when the username or password does, so changing them in .env
+    signs everyone out."""
+    key = str(app.secret_key).encode()
+    secret = f"{config.DASHBOARD_USERNAME}\0{config.DASHBOARD_PASSWORD}".encode()
+    return hmac.new(key, secret, hashlib.sha256).hexdigest()
+
+
+def _signed_in() -> bool:
+    stamp = session.get("auth")
+    return (_auth_enabled() and isinstance(stamp, str)
+            and hmac.compare_digest(stamp.encode(), _credential_stamp().encode()))
+
+
+def _credentials_match(username: str, password: str) -> bool:
+    """Both are always compared (in constant time), so a wrong username takes as long as a wrong password."""
+    user_ok = hmac.compare_digest(username.encode(), (config.DASHBOARD_USERNAME or "").encode())
+    password_ok = hmac.compare_digest(password.encode(), (config.DASHBOARD_PASSWORD or "").encode())
+    return user_ok and password_ok
+
+
+def _basic_ok(ip: str) -> bool:
+    """A valid HTTP Basic header (for scripts). A wrong one counts as a failed attempt; no header is not an attempt."""
+    auth = request.authorization
+    if auth is None:
+        return False
+    if _credentials_match(auth.username or "", auth.password or ""):
+        return True
+    _FAILED_LOGINS[ip].append(time.monotonic())
+    return False
+
+
+def _wants_html() -> bool:
+    return "text/html" in request.headers.get("Accept", "")
+
+
+def _here() -> str:
+    """The page being asked for (path and query), to come back to after signing in."""
+    return request.path + (f"?{request.query_string.decode('utf-8', 'replace')}" if request.query_string else "")
+
+
+def _safe_next(value) -> str:
+    """Where to go after signing in: only a path on this site (never another address, never the sign-in page)."""
+    text = value if isinstance(value, str) else ""
+    if not text.startswith("/") or text.startswith("//") or "\\" in text or not text.isprintable():
+        return url_for("index")
+    parsed = urlparse(text)
+    if parsed.scheme or parsed.netloc or parsed.path in ("/login", "/logout"):
+        return url_for("index")
+    return parsed.path + (f"?{parsed.query}" if parsed.query else "")
+
+
+def _lockout_seconds(ip: str) -> int:
+    """Seconds until this address may try again (0 if it is not locked out)."""
+    now = time.monotonic()
+    recent = sorted(t for t in _FAILED_LOGINS[ip] if now - t < _LOGIN_WINDOW_SECONDS)
+    if len(recent) < _LOGIN_MAX_FAILURES:
+        return 0
+    return max(1, math.ceil(_LOGIN_WINDOW_SECONDS - (now - recent[-_LOGIN_MAX_FAILURES])))
+
+
+def _locked_out(ip: str):
+    seconds = _lockout_seconds(ip)
+    minutes = max(1, math.ceil(seconds / 60))
+    message = f"Too many attempts. Please wait {minutes} minute{'' if minutes == 1 else 's'} and try again."
+    headers = {"Retry-After": str(seconds)}
+    if _wants_html():
+        return _login_page(error=message, code=429, locked=True), 429, headers
+    return Response("Too many failed logins - wait a few minutes.", 429, headers)
+
+
+@app.before_request
+def guard_request():
+    # 1. Only answer to our own hostnames - defeats DNS-rebinding attacks on localhost.
+    if _hostname(request.host) not in _LOCAL_HOSTS | set(config.DASHBOARD_ALLOWED_HOSTS):
+        abort(400, "Unrecognised Host header. Add it to DASHBOARD_ALLOWED_HOSTS if this is intentional.")
+
+    # 2. Optional login: a sign-in page and session for people, HTTP Basic for scripts, one brute-force throttle.
+    if _auth_enabled() and request.endpoint not in LOGIN_ENDPOINTS:
+        ip = request.remote_addr or "?"
+        if _too_many_failures(ip):
+            return _locked_out(ip)
+        if not (_signed_in() or _basic_ok(ip)):
+            if request.method in ("GET", "HEAD") and _wants_html():
+                return redirect(url_for("login", next=_here()))
+            return Response("Authentication required.", 401,
+                            {"WWW-Authenticate": 'Basic realm="Swiss Properties Dashboard"'})
+
+    # 3. State-changing requests must come from our own pages: same Origin AND the session's CSRF token.
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
+        origin = request.headers.get("Origin") or request.headers.get("Referer")
+        if origin and not _same_origin(origin):
+            abort(403, "Cross-site request blocked.")
+        sent = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token") or ""
+        if not sent or not hmac.compare_digest(sent.encode(), session.get("csrf", "").encode()):
+            abort(403, "Missing or invalid security token - reload the page and try again.")
+
+
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+    "media-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; "
+    "form-action 'self'; object-src 'none'"
+)
+
+
+@app.after_request
+def security_headers(response: Response) -> Response:
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+    if response.mimetype == "text/html":
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def _error_page(title: str, message: str, code: int):
+    return render_template("error.html", title=title, message=message, code=code), code
+
+
+@app.errorhandler(400)
+def bad_request(error):
+    # Plain text on purpose: this includes rejected Host headers, and nothing should be rendered for those.
+    return Response(f"{error.code} - {error.description}", error.code, mimetype="text/plain")
+
+
+@app.errorhandler(403)
+def forbidden(error):
+    return _error_page("Request blocked", error.description, 403)
+
+
+@app.errorhandler(404)
+def not_found(error):
+    return _error_page("Page not found", error.description if error.description != NotFound.description
+                       else "That page doesn't exist.", 404)
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def too_large(_error):
+    flash(f"That upload is too large (limit {config.DASHBOARD_MAX_UPLOAD_MB} MB).", "error")
+    return redirect(url_for("queue_page"))
+
+
+@app.errorhandler(store.QueueError)
+def queue_problem(error):
+    return _error_page("Queue problem", str(error), 500)
+
+
+@app.errorhandler(leads.LeadsError)
+def leads_problem(error):
+    return _error_page("Leads problem", str(error), 500)
+
+
+LEAD_META = {"sources": leads.SOURCES, "interests": leads.INTERESTS, "languages": leads.LANGUAGES,
+             "stages": leads.STAGES, "open_stages": leads.OPEN_STAGES, "note_kinds": leads.NOTE_KINDS,
+             "lost_reasons": leads.LOST_REASONS}
+
+
+@app.context_processor
+def template_helpers():
+    def qurl(**overrides):
+        """The queue page URL with the current filters, changing only what's passed."""
+        args = {k: v for k, v in request.args.items() if v}
+        for key, value in overrides.items():
+            if value in (None, ""):
+                args.pop(key, None)
+            else:
+                args[key] = value
+        return url_for("queue_page", **args)
+
+    def asset(path: str) -> str:
+        try:
+            version = int((Path(app.static_folder) / path).stat().st_mtime)
+        except OSError:
+            version = 0
+        return url_for("static", filename=path, v=version)
+
+    try:
+        statuses = [i.get("status") for i in store.load_queue()]
+    except store.QueueError:
+        statuses = []  # the error page itself must still render
+    attention = sum(1 for status in statuses if status in ("failed", "posting"))
+    def lurl(**overrides):
+        """The leads page URL with the current filters, changing only what's passed."""
+        args = {k: v for k, v in request.args.items() if v}
+        for key, value in overrides.items():
+            if value in (None, ""):
+                args.pop(key, None)
+            else:
+                args[key] = value
+        return url_for("leads_page", **args)
+
+    try:
+        lead_stats = leads.summary(leads.load())
+    except store.QueueError:
+        lead_stats = leads.summary([])  # a damaged leads file must not take every page down with it
+    try:
+        inbox_new = fb_inbox.counts()["new"]
+    except store.QueueError:
+        inbox_new = 0  # same for a damaged inbox file
+    return {
+        "lurl": lurl, "lead_stats": lead_stats, "lead_meta": LEAD_META, "inbox_new": inbox_new,
+        "signed_in": _signed_in(),
+        "qurl": qurl, "asset": asset, "brand": config.BRAND_NAME,
+        "year": datetime.now().year,
+        "status_shell": compute_status(), "attention_count": attention, "shell_last_run": load_last_run(),
+        "pending_count": statuses.count("pending"),
+    }
+
+
+# --- sign in -------------------------------------------------------------------------------------
+
+def _login_page(error: str | None = None, code: int = 200, locked: bool = False, preview: bool = False,
+                username: str = ""):
+    """The sign-in page. `username` is only ever handed back so a wrong password doesn't cost retyping it."""
+    return render_template("login.html", error=error, locked=locked, preview=preview, username=username,
+                           next=_safe_next(request.values.get("next")), remember_days=REMEMBER_DAYS)
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if not _auth_enabled():
+        # Nothing asks for a password until DASHBOARD_USERNAME and DASHBOARD_PASSWORD are set. ?preview=1 shows the
+        # page anyway, so it can be looked at (its form does nothing).
+        if request.args.get("preview") == "1" and request.method == "GET":
+            return _login_page(preview=True)
+        return redirect(url_for("index"))
+    if _signed_in():
+        return redirect(_safe_next(request.values.get("next")))
+    ip = request.remote_addr or "?"
+    if request.method == "GET":
+        return _locked_out(ip) if _too_many_failures(ip) else _login_page()
+    if _too_many_failures(ip):
+        return _locked_out(ip)                      # while locked out even the right password is not looked at
+    username = request.form.get("username", "")[:200]
+    if _credentials_match(username, request.form.get("password", "")[:500]):
+        _FAILED_LOGINS.pop(ip, None)
+        session.clear()                             # a fresh session (and CSRF token) once someone is signed in
+        session["auth"] = _credential_stamp()
+        session.permanent = request.form.get("remember") == "1"
+        return redirect(_safe_next(request.form.get("next")))
+    _FAILED_LOGINS[ip].append(time.monotonic())
+    if _too_many_failures(ip):
+        return _locked_out(ip)
+    return _login_page(error="That username or password isn't right.", code=401, username=username), 401
+
+
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    return redirect(url_for("login") if _auth_enabled() else url_for("index"))

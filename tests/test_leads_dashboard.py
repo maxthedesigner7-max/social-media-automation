@@ -14,7 +14,7 @@ import leads
 
 @pytest.fixture
 def client():
-    dashboard_app._FAILED_LOGINS.clear()
+    dashboard_app.core._FAILED_LOGINS.clear()
     dashboard_app.app.config["TESTING"] = True
     return dashboard_app.app.test_client()
 
@@ -111,7 +111,7 @@ def test_the_board_shows_each_lead_in_its_stage_with_what_matters(client, queue_
 
 def test_the_board_limits_a_long_column_and_points_to_the_list(client, queue_file, monkeypatch):
     queue_file.write([])
-    monkeypatch.setattr(dashboard_app, "BOARD_COLUMN_LIMIT", 3)
+    monkeypatch.setattr(dashboard_app.leads_pages, "BOARD_COLUMN_LIMIT", 3)
     for n in range(5):
         add(f"Lead {n}")
     html = page(client)
@@ -168,7 +168,7 @@ def test_the_list_filters_by_search_source_stage_and_the_tiles(client, queue_fil
 
 def test_the_list_pages(client, queue_file, monkeypatch):
     queue_file.write([])
-    monkeypatch.setattr(dashboard_app, "LEADS_PAGE_SIZE", 2)
+    monkeypatch.setattr(dashboard_app.leads_pages, "LEADS_PAGE_SIZE", 2)
     for n in range(5):
         add(f"Lead {n}")
     html = page(client, "/leads?view=list")
@@ -472,7 +472,7 @@ def test_the_import_page_explains_the_columns_and_offers_the_template(client, qu
     template = client.get("/leads/template.csv")
     assert template.headers["Content-Type"].startswith("text/csv") and "attachment" in template.headers["Content-Disposition"]
     rows = list(csv.reader(io.StringIO(template.get_data(as_text=True))))
-    assert rows[0] == list(dashboard_app.IMPORT_COLUMNS) and rows[1][0] == "Ahmed Al Rashid"
+    assert rows[0] == list(dashboard_app.leads_pages.IMPORT_COLUMNS) and rows[1][0] == "Ahmed Al Rashid"
 
 
 def test_importing_a_csv_adds_the_leads_and_lists_what_it_skipped(client, queue_file):
@@ -526,7 +526,7 @@ def test_import_says_what_is_wrong_with_the_file(client, queue_file):
         (b"phone,email\n0551872442,a@x.com\n", "'name' column"),
         (b"name,phone\n\xc3\x28,0551872442\n", "CSV (UTF-8)"),   # not UTF-8 (and no UTF-16 mark)
         (b"\xff\xfe\x00", "CSV (UTF-8)"),                          # a broken UTF-16 file
-        (b"x" * (dashboard_app.MAX_IMPORT_BYTES + 10), "too large"),
+        (b"x" * (dashboard_app.leads_pages.MAX_IMPORT_BYTES + 10), "too large"),
         ("name\n" + "\n".join(f"L{n}" for n in range(501)), "500 leads at a time"),
     ]
     for content, message in cases:

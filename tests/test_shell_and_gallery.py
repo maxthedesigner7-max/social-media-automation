@@ -14,7 +14,7 @@ import store
 
 @pytest.fixture
 def client():
-    dashboard_app._FAILED_LOGINS.clear()
+    dashboard_app.core._FAILED_LOGINS.clear()
     dashboard_app.app.config["TESTING"] = True
     return dashboard_app.app.test_client()
 
@@ -234,7 +234,7 @@ def test_gallery_ignores_a_malformed_or_unknown_post_id(client, queue_file):
 def test_preview_route_draws_caches_and_validates(client, isolated_project):
     r = client.get("/style-preview/text/quote/royal/futura.jpg")
     assert r.status_code == 200 and r.mimetype == "image/jpeg"
-    cached = config.OUTPUT_DIR / "styles" / f"v{dashboard_app.STYLE_PREVIEW_VERSION}-text-quote-royal-futura.jpg"
+    cached = config.OUTPUT_DIR / "styles" / f"v{dashboard_app.settings_pages.STYLE_PREVIEW_VERSION}-text-quote-royal-futura.jpg"
     assert cached.is_file()
     with Image.open(cached) as img:
         assert img.format == "JPEG" and max(img.size) <= 640

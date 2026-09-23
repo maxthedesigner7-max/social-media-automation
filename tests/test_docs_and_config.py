@@ -36,7 +36,7 @@ def test_every_third_party_package_the_code_imports_is_in_requirements():
     required = {re.split(r"[<>=!~ ;#\[]", line.strip(), maxsplit=1)[0].lower().replace("_", "-")
                 for line in (BASE / "requirements.txt").read_text().splitlines()
                 if line.strip() and not line.strip().startswith("#")}
-    local = {p.stem for p in BASE.glob("*.py")}
+    local = {p.stem for p in BASE.glob("*.py")} | {p.parent.name for p in BASE.glob("*/__init__.py")}  # web/
     used = set()
     for path in project_python_files():
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):

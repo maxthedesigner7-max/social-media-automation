@@ -16,7 +16,7 @@ HOST = "localhost"
 
 @pytest.fixture
 def client():
-    dashboard_app._FAILED_LOGINS.clear()
+    dashboard_app.core._FAILED_LOGINS.clear()
     dashboard_app.app.config["TESTING"] = True
     return dashboard_app.app.test_client()
 
@@ -140,8 +140,8 @@ def test_malformed_item_ids_are_404(client, queue_file):
 
 def test_generated_secret_key_is_random_and_persisted(monkeypatch, isolated_project):
     monkeypatch.setattr(config, "DASHBOARD_SECRET_KEY", None)
-    first = dashboard_app._load_secret_key()
-    assert len(first) == 64 and dashboard_app._load_secret_key() == first
+    first = dashboard_app.core._load_secret_key()
+    assert len(first) == 64 and dashboard_app.core._load_secret_key() == first
     assert oct(config.DASHBOARD_SECRET_KEY_PATH.stat().st_mode)[-3:] == "600"
 
 
@@ -360,11 +360,11 @@ def test_design_rejects_unknown_choices_and_blank_headlines(client, queue_file, 
 
 def test_design_does_not_clobber_edits_made_while_it_was_rendering(client, queue_file, tip, monkeypatch):
     queue_file.write([tip(copy_override={"headline": "H", "caption": "c"})])
-    real_generate = dashboard_app.poster_generator.generate_poster
+    real_generate = dashboard_app.queue_pages.poster_generator.generate_poster
     def slow_render(item, copy):
         store.update_item("tip-1", {"topic": "Edited elsewhere in the meantime"})
         return real_generate(item, copy)
-    monkeypatch.setattr(dashboard_app.poster_generator, "generate_poster", slow_render)
+    monkeypatch.setattr(dashboard_app.queue_pages.poster_generator, "generate_poster", slow_render)
     post(client, "/queue/tip-1/design", {"headline": "H2", "caption": "c", "action": "update"})
     assert queue_file.read()[0]["topic"] == "Edited elsewhere in the meantime"
 

@@ -12,7 +12,7 @@ import store
 
 @pytest.fixture
 def client():
-    dashboard_app._FAILED_LOGINS.clear()
+    dashboard_app.core._FAILED_LOGINS.clear()
     dashboard_app.app.config["TESTING"] = True
     return dashboard_app.app.test_client()
 
@@ -104,10 +104,10 @@ def test_empty_queue_invites_the_first_post(client, queue_file):
 def test_pagination(client, queue_file):
     queue_file.write(items(30))
     first, second = client.get("/queue"), client.get("/queue?page=2")
-    assert len(ids_on_page(first)) == dashboard_app.PAGE_SIZE and len(ids_on_page(second)) == 30 - dashboard_app.PAGE_SIZE
+    assert len(ids_on_page(first)) == dashboard_app.common.PAGE_SIZE and len(ids_on_page(second)) == 30 - dashboard_app.common.PAGE_SIZE
     assert set(ids_on_page(first)).isdisjoint(ids_on_page(second))
     assert "Page 1 of 2" in first.get_data(as_text=True)
-    assert len(ids_on_page(client.get("/queue?page=99"))) == 30 - dashboard_app.PAGE_SIZE      # clamped to the last page
+    assert len(ids_on_page(client.get("/queue?page=99"))) == 30 - dashboard_app.common.PAGE_SIZE      # clamped to the last page
 
 
 def test_filter_links_keep_the_other_filters(client, mixed):

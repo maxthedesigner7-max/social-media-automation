@@ -20,7 +20,7 @@ def clock(monkeypatch):
 
 @pytest.fixture
 def client():
-    dashboard_app._FAILED_LOGINS.clear()
+    dashboard_app.core._FAILED_LOGINS.clear()
     dashboard_app.app.config["TESTING"] = True
     return dashboard_app.app.test_client()
 
@@ -381,4 +381,4 @@ def test_a_scheduled_post_goes_out_through_the_dashboards_own_next_up(client, qu
     """The dashboard's idea of 'next up' is the same as the posting cycle's, so what it shows is what will post."""
     queue_file.write([tip("plain"), tip("due", at(minutes=-1))])
     assert "Next up" in card(client, "due") and "Next up" not in card(client, "plain")
-    assert store.peek_next(eligible=dashboard_app.gates.eligible)["id"] == "due"
+    assert store.peek_next(eligible=dashboard_app.common.gates.eligible)["id"] == "due"

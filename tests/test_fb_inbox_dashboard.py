@@ -17,7 +17,7 @@ STAMP = 1758500000
 
 @pytest.fixture
 def client():
-    dashboard_app._FAILED_LOGINS.clear()
+    dashboard_app.core._FAILED_LOGINS.clear()
     dashboard_app.app.config["TESTING"] = True
     return dashboard_app.app.test_client()
 
@@ -198,7 +198,7 @@ def test_a_dismissed_item_can_be_put_back(client):
 def test_only_the_newest_hundred_are_listed(client):
     arrive(*[comment(f"1_{n}", sender=str(1000 + n)) for n in range(130)])
     html = page(client)
-    assert len(cards(html)) == dashboard_app.INBOX_LIMIT and "Showing the newest 100 of 130." in html
+    assert len(cards(html)) == dashboard_app.inbox_pages.INBOX_LIMIT and "Showing the newest 100 of 130." in html
 
 
 def test_the_page_belongs_to_leads_in_the_sidebar(client):

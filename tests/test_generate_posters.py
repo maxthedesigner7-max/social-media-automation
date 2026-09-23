@@ -198,7 +198,7 @@ def test_cli(fake_claude, queue_file, capsys):
 
 @pytest.fixture
 def client():
-    dashboard_app._FAILED_LOGINS.clear()
+    dashboard_app.core._FAILED_LOGINS.clear()
     dashboard_app.app.config["TESTING"] = True
     return dashboard_app.app.test_client()
 
@@ -227,7 +227,7 @@ def test_queue_page_offers_the_button_only_when_there_is_work(client, queue_file
 
 
 def test_button_makes_a_batch_and_reports_what_is_left(client, queue_file, fake_claude, monkeypatch):
-    monkeypatch.setattr(dashboard_app, "GENERATE_BATCH", 2)
+    monkeypatch.setattr(dashboard_app.queue_pages, "GENERATE_BATCH", 2)
     queue_file.write([tip("a"), tip("b"), tip("c")])
     r = client.post("/queue/generate-posters", data={"csrf_token": csrf(client), "next": "queue"}, follow_redirects=True)
     assert "Made 2 posters." in notice_text(r)[0] and "1 more still need one" in notice_text(r)[0]

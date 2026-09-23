@@ -15,9 +15,9 @@ HTML = {"Accept": "text/html,application/xhtml+xml"}
 
 @pytest.fixture(autouse=True)
 def fresh_throttle():
-    dashboard_app._FAILED_LOGINS.clear()
+    dashboard_app.core._FAILED_LOGINS.clear()
     yield
-    dashboard_app._FAILED_LOGINS.clear()
+    dashboard_app.core._FAILED_LOGINS.clear()
 
 
 @pytest.fixture
@@ -95,7 +95,7 @@ def test_a_script_or_a_form_post_without_a_login_gets_a_401_not_a_redirect(clien
 def test_http_basic_still_works_for_scripts_and_a_wrong_one_counts_as_an_attempt(client, protected):
     assert client.get("/", headers=basic(USER, PASSWORD)).status_code == 200
     assert client.get("/", headers=basic(USER, "wrong")).status_code == 401
-    assert len(dashboard_app._FAILED_LOGINS["127.0.0.1"]) == 1
+    assert len(dashboard_app.core._FAILED_LOGINS["127.0.0.1"]) == 1
     assert client.get("/", headers={"Accept": "text/html", **basic(USER, PASSWORD)}).status_code == 200
 
 
@@ -159,7 +159,7 @@ def test_the_session_cookie_is_http_only_lax_and_ends_with_the_browser_unless_as
 
 def test_a_wrong_password_or_username_gets_the_same_plain_answer_and_keeps_the_username(client, protected):
     for user, password in ((USER, "wrong-one"), ("nobody", PASSWORD), ("", ""), ("nobody", "wrong-two")):
-        dashboard_app._FAILED_LOGINS.clear()                                            # keep each try below the lock
+        dashboard_app.core._FAILED_LOGINS.clear()                                            # keep each try below the lock
         response = sign_in(client, user, password)
         html = response.get_data(as_text=True)
         assert response.status_code == 401 and "That username or password isn&#39;t right." in html
@@ -209,7 +209,7 @@ def test_a_person_who_is_already_signed_in_is_sent_on_instead_of_seeing_the_form
     ("/a\nb", "/"), ("/a\r\nSet-Cookie: x=1", "/"), ("evil", "/"), ("///evil", "/"), ("/ok/../x", "/ok/../x")])
 def test_only_a_page_on_this_site_can_be_the_place_you_are_sent_after_signing_in(client, value, expected):
     with dashboard_app.app.test_request_context("/"):
-        assert dashboard_app._safe_next(value) == expected
+        assert dashboard_app.core._safe_next(value) == expected
 
 
 def test_a_sign_in_that_asks_to_go_to_another_site_goes_home_instead(client, protected):
@@ -220,7 +220,7 @@ def test_a_sign_in_that_asks_to_go_to_another_site_goes_home_instead(client, pro
 # ---------------------------------------------------------------- getting locked out
 
 def test_five_wrong_tries_lock_the_page_and_even_the_right_password_is_refused(client, protected, monkeypatch):
-    monkeypatch.setattr(dashboard_app.time, "monotonic", lambda: 1000.0)
+    monkeypatch.setattr(dashboard_app.core.time, "monotonic", lambda: 1000.0)
     for _ in range(4):
         assert sign_in(client, password="wrong").status_code == 401
     fifth = sign_in(client, password="wrong")
@@ -243,7 +243,7 @@ def test_the_lockout_reaches_the_pages_a_browser_asks_for_and_the_scripts_too(cl
 
 def test_the_page_says_how_long_is_left_and_the_lock_lifts_when_the_time_is_up(client, protected, monkeypatch):
     clock = [1000.0]
-    monkeypatch.setattr(dashboard_app.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(dashboard_app.core.time, "monotonic", lambda: clock[0])
     for _ in range(5):
         sign_in(client, password="wrong")
     assert "wait 5 minutes" in text(client.get("/login", headers=HTML).get_data(as_text=True))
@@ -262,7 +262,7 @@ def test_signing_in_clears_the_count_of_wrong_tries(client, protected):
     for _ in range(3):
         sign_in(client, password="wrong")
     sign_in(client)
-    assert "127.0.0.1" not in dashboard_app._FAILED_LOGINS
+    assert "127.0.0.1" not in dashboard_app.core._FAILED_LOGINS
 
 
 def test_different_addresses_are_counted_separately(client, protected):
@@ -316,7 +316,7 @@ def test_signing_out_ends_the_session_and_needs_the_security_token(client, prote
 
 
 def test_credentials_are_compared_as_a_pair_including_odd_input(protected):
-    match = dashboard_app._credentials_match
+    match = dashboard_app.core._credentials_match
     assert match(USER, PASSWORD)
     assert not any((match(USER, "x"), match("x", PASSWORD), match("", ""), match(USER, ""), match("", PASSWORD),
                     match(USER.upper(), PASSWORD), match(USER, PASSWORD + " "), match("adminé", "pässword")))
@@ -392,6 +392,6 @@ def test_the_page_keeps_the_theme_switch_and_the_small_hints_readable_without_sc
 
 def test_what_the_page_promises_about_staying_signed_in_is_what_the_cookie_does(client, protected):
     html = client.get("/login", headers=HTML).get_data(as_text=True)
-    assert f"for {dashboard_app.REMEMBER_DAYS} days" in html
-    assert dashboard_app.app.config["PERMANENT_SESSION_LIFETIME"].days == dashboard_app.REMEMBER_DAYS
+    assert f"for {dashboard_app.core.REMEMBER_DAYS} days" in html
+    assert dashboard_app.app.config["PERMANENT_SESSION_LIFETIME"].days == dashboard_app.core.REMEMBER_DAYS
     assert "max-age" not in sign_in(client).headers["Set-Cookie"].lower()           # without the box: ends with the browser

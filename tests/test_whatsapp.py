@@ -17,7 +17,7 @@ COPY = {"headline": "Ejari explained", "body": "b", "caption": "Register your co
 
 @pytest.fixture
 def client():
-    dashboard_app._FAILED_LOGINS.clear()
+    dashboard_app.core._FAILED_LOGINS.clear()
     dashboard_app.app.config["TESTING"] = True
     return dashboard_app.app.test_client()
 
@@ -412,5 +412,5 @@ def test_sharing_never_touches_the_queue_or_posts_anything(client, queue_file):
 
 
 def test_the_group_file_is_git_ignored_because_invite_links_grant_access():
-    ignored = (dashboard_app.Path(dashboard_app.__file__).parent / ".gitignore").read_text()
+    ignored = (dashboard_app.core.Path(dashboard_app.__file__).parent / ".gitignore").read_text()
     assert "content/whatsapp.json" in ignored.splitlines()
