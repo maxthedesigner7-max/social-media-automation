@@ -117,6 +117,7 @@ BUSY = {
     "whatsapp_alert_test": ("Sending…", "Sending a test alert to the group."),
     "leads_import": ("Importing…", "Importing the leads from the file."),
     "inbox_fetch": ("Fetching…", "Fetching the details from Facebook."),
+    "queue_move": ("Moving…", "Moving the post to its new day and time."),
 }
 
 

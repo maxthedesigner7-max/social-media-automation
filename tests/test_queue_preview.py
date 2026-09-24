@@ -163,7 +163,7 @@ def test_the_list_still_offers_the_inspector_for_the_selected_post(client, queue
 # ---------------------------------------------------------------- the calendar (Posts > Calendar)
 
 def cells(html):
-    return re.findall(r'<td class="cal-cell[^"]*">(.*?)</td>', html, re.S)
+    return re.findall(r'<td class="cal-cell[^"]*"[^>]*>(.*?)</td>', html, re.S)
 
 
 def test_the_calendar_shows_four_weeks_and_places_pending_posts_in_queue_order(client, queue_file):
@@ -175,7 +175,7 @@ def test_the_calendar_shows_four_weeks_and_places_pending_posts_in_queue_order(c
     assert "16:00" in today and "11:00" not in today and "Topic a" not in today       # placed by headline, not topic
     body = text(html)
     assert "A forecast, not a promise." in body and "11:00 and 16:00, assumed because no schedule was found" in body
-    assert html.count('<li class="pchip pchip-queue">') == 5                      # (the legend has one more, as an example)
+    assert len(re.findall(r'<li class="pchip pchip-queue"[ >]', html)) == 5                      # (the legend has one more, as an example)
 
 
 def test_the_calendar_uses_the_run_times_found_on_this_computer(client, queue_file, monkeypatch):
@@ -190,7 +190,7 @@ def test_a_post_with_its_own_time_is_marked_as_such_and_a_posted_one_appears_on_
                       {"id": "out", "type": "tip", "status": "posted", "topic": "Out",
                        "posted_at": (NOW - timedelta(days=1)).astimezone().isoformat()}])
     html = page(client, "/schedule")
-    assert '<li class="pchip pchip-scheduled">' in html and '<li class="pchip pchip-posted">' in html
+    assert re.search(r'<li class="pchip pchip-scheduled"[ >]', html) and '<li class="pchip pchip-posted">' in html
     assert "18:00" in cells(html)[2] and "(scheduled)" in cells(html)[2] and "(posted)" in cells(html)[0]
 
 

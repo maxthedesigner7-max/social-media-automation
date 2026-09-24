@@ -255,6 +255,7 @@ def schedule_page():
         unscheduled=schedule.unscheduled(items), summary=schedule.summary(items), gaps=SCHEDULE_GAPS,
         start=first.strftime(schedule.INPUT_FORMAT), earliest=moment.strftime(schedule.INPUT_FORMAT),
         follows=follows, now_label=f"{moment:%A} {moment.day} {moment:%B}, {moment:%H:%M}",
+        today_iso=moment.date().isoformat(),
     )
 
 
@@ -298,6 +299,29 @@ def schedule_clear_all():
     else:
         flash("No post had a schedule.", "error")
     return redirect(url_for("schedule_page"))
+
+
+@app.route("/queue/<item_id>/move", methods=["POST"])
+def queue_move(item_id):
+    """Give a post its own time: a day and a time from the Move dialog, or the day it was dragged onto (keeping its
+    time of day). Back to where it was asked from (the Calendar or Home)."""
+    if not store.ID_PATTERN.match(item_id):
+        abort(404, "Unknown item.")
+    day, time = request.form.get("date", "").strip(), request.form.get("time", "").strip()
+    try:
+        if not day or not time:
+            raise schedule.ScheduleError("Choose a day and a time.")
+        saved = schedule.set_time(item_id, f"{day}T{time}")
+    except schedule.ScheduleError as e:
+        dragged = request.form.get("via") == "drag"
+        flash(str(e) + (" Use Move on the post to choose another time." if dragged else ""), "error")
+        return _after("schedule_page")
+    title = saved.get("title") or saved.get("topic") or item_id
+    flash(f"Moved \u201c{title}\u201d to {schedule.label(schedule.at(saved))} (UAE time). It has its own time now; "
+          "the other posts keep their turn.", "success")
+    if saved.get("status") == "draft":
+        flash("It is still a draft, so it won't go out until you set it to pending.", "info")
+    return _after("schedule_page")
 
 
 @app.route("/queue/<item_id>/unschedule", methods=["POST"])

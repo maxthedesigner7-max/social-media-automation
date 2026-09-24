@@ -251,6 +251,23 @@ def spread(item_ids: list[str], start: datetime, every_days: int = 1) -> tuple[l
         return [i["id"] for i in chosen], skipped
 
 
+def set_time(item_id: str, value: str) -> dict:
+    """Give one post its own time (moved to another day on the Calendar or Home, by dragging or with Move). `value`
+    is a typed time, checked the way clean() checks one. Returns the post as saved. Raises ScheduleError, changing
+    nothing, if the time is not usable or the post can't wait for a time (only drafts and pending posts can)."""
+    stored = clean(value)
+    if not stored:
+        raise ScheduleError("Choose a day and a time.")
+    with store.transaction() as queue:
+        item = store.find_item(queue, item_id)
+        if item is None:
+            raise ScheduleError("That post isn't in the queue any more.")
+        if item.get("status") not in STATUSES:
+            raise ScheduleError(f"It is {item.get('status')}, and only drafts and pending posts can be moved.")
+        item["scheduled_for"] = stored
+        return dict(item)
+
+
 def clear_many(item_ids: list[str]) -> list[str]:
     """Remove the schedule from these posts. Returns the ids that had one."""
     cleared = []

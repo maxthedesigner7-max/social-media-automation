@@ -39,6 +39,14 @@
 </form>
 {%- endmacro %}
 
+{# A post that can be moved to another day (the Calendar, Home): what app.js needs to drag it or open Move. `c` is a
+   forecast chip. The Move button only shows when JavaScript runs; without it, the post's own page has its time. #}
+{% macro move_data(c) %} data-move-id="{{ c.id }}" data-move-date="{{ c.at.date().isoformat() }}" data-move-time="{{ c.time }}" data-move-title="{{ c.title }}" data-move-own="{{ '1' if c.kind == 'scheduled' else '0' }}"{% endmacro %}
+
+{% macro move_button(c) -%}
+<button type="button" class="move-btn" data-move-open>{{ icon('move') }}<span class="sr-only">Move {{ c.title }} to another day or time</span></button>
+{%- endmacro %}
+
 {# A post's engagement, from an analytics.posts() row: likes/comments/shares, or "Not measured yet". #}
 {% macro numbers(p) -%}
 {% if p.measured %}{{ p.likes }} like{{ '' if p.likes == 1 else 's' }} · {{ p.comments }} comment{{ '' if p.comments == 1 else 's' }} · {{ p.shares }} share{{ '' if p.shares == 1 else 's' }}{% else %}<span class="muted">Not measured yet</span>{% endif %}

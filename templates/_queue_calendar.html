@@ -1,8 +1,8 @@
-{% from "_macros.html" import icon %}
+{% from "_macros.html" import icon, move_data, move_button %}
 {% set cal = calendar %}
 <section class="panel" aria-labelledby="cal-h">
   <div class="card-head"><h2 id="cal-h">What goes out when</h2><span class="muted">{{ cal.first }} to {{ cal.last }}</span></div>
-  <p class="hint cal-note">A forecast, not a promise. Posts take the next run in queue order ({{ cal.slots|join(' and ') }}{% if cal.assumed %}, assumed because no schedule was found on this Mac{% endif %}); a post with its own time sits at that time. Held-back posts are listed below the calendar, not placed.</p>
+  <p class="hint cal-note">A forecast, not a promise. Drag a post to another day, or use its {{ icon('move') }}<span class="sr-only">Move</span> button, to give it its own time. Posts take the next run in queue order ({{ cal.slots|join(' and ') }}{% if cal.assumed %}, assumed because no schedule was found on this Mac{% endif %}); a post with its own time sits at that time. Held-back posts are listed below the calendar, not placed.</p>
   <table class="cal">
     <caption class="sr-only">Posts by day for the next four weeks</caption>
     <thead><tr>{% for w in cal.weeks[0] %}<th scope="col">{{ w.weekday }}</th>{% endfor %}</tr></thead>
@@ -10,12 +10,12 @@
       {% for week in cal.weeks %}
       <tr>
         {% for day in week %}
-        <td class="cal-cell{% if day.today %} is-today{% endif %}{% if day.past %} is-past{% endif %}">
+        <td class="cal-cell{% if day.today %} is-today{% endif %}{% if day.past %} is-past{% endif %}"{% if not day.past %} data-drop-date="{{ day.date.isoformat() }}"{% endif %}>
           <span class="cal-num"><span class="cal-dow" aria-hidden="true">{{ day.weekday }} </span>{{ day.num }}{% if day.show_month %} <span class="cal-month">{{ day.month }}</span>{% endif %}<span class="sr-only"> {{ day.long }}{% if day.today %}, today{% endif %}</span></span>
           {% if day.posts %}
           <ul class="cal-chips">
             {% for c in day.shown %}
-            <li class="pchip pchip-{{ c.kind }}"><a href="{{ url_for('queue_page', item=c.id) }}" title="{{ c.title }}">{% if c.poster %}<img src="{{ url_for('thumb_file', filename=c.poster) }}" alt="" width="28" height="28" loading="lazy">{% else %}<span class="pchip-blank" aria-hidden="true"></span>{% endif %}<span class="pchip-text"><span class="pchip-time">{{ c.time }}</span><span class="pchip-title"{{ text_attrs(c.title) }}>{{ c.title }}</span></span><span class="sr-only"> ({{ {'posted': 'posted', 'scheduled': 'scheduled', 'queue': 'expected in queue order'}[c.kind] }})</span></a></li>
+            <li class="pchip pchip-{{ c.kind }}"{% if c.kind != 'posted' %} draggable="true"{{ move_data(c) }}{% endif %}><a href="{{ url_for('queue_page', item=c.id) }}" title="{{ c.title }}">{% if c.poster %}<img src="{{ url_for('thumb_file', filename=c.poster) }}" alt="" width="28" height="28" loading="lazy">{% else %}<span class="pchip-blank" aria-hidden="true"></span>{% endif %}<span class="pchip-text"><span class="pchip-time">{{ c.time }}</span><span class="pchip-title"{{ text_attrs(c.title) }}>{{ c.title }}</span></span><span class="sr-only"> ({{ {'posted': 'posted', 'scheduled': 'scheduled', 'queue': 'expected in queue order'}[c.kind] }})</span></a>{% if c.kind != 'posted' %}{{ move_button(c) }}{% endif %}</li>
             {% endfor %}
             {% if day.more %}<li class="pchip-more muted">+{{ day.more }} more</li>{% endif %}
           </ul>

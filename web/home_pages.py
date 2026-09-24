@@ -55,7 +55,7 @@ def index():
     slots = forecast.slots_from_cron(setup_check.cron_lines())
     week = plan.build(queue, now, slots, renders, setup_rows, tz=datetime.now().astimezone().tzinfo)
     return render_template("plan.html", p=week, d=d, type_labels=TYPE_LABELS, last_run=load_last_run(),
-                           status=compute_status())
+                           status=compute_status(), today_iso=now.date().isoformat())
 
 
 @app.route("/queue")

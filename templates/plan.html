@@ -1,8 +1,9 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, run_action %}
+{% from "_macros.html" import icon, run_action, move_data, move_button %}
 {% block title %}Your week{% endblock %}
 
 {% macro post_card(c) -%}
+<div class="plan-slot"{% if c.kind != 'posted' %} draggable="true"{{ move_data(c) }}{% endif %}>
 <a class="plan-post{% if c.id == p.next_id %} is-next{% endif %}{% if c.kind == 'posted' %} is-posted{% endif %}" href="{{ url_for('queue_page', item=c.id) }}">
   {% if c.poster %}<img src="{{ url_for('thumb_file', filename=c.poster) }}" alt="" width="240" height="240" loading="lazy">{% else %}<span class="plan-noposter">No poster yet</span>{% endif %}
   <span class="plan-cap">
@@ -10,6 +11,8 @@
     <span class="plan-title"{{ text_attrs(c.title) }}>{{ c.title }}</span>
   </span>
 </a>
+{% if c.kind != 'posted' %}{{ move_button(c) }}{% endif %}
+</div>
 {%- endmacro %}
 
 {% block content %}
@@ -40,7 +43,7 @@
       </div>
       <ol class="plan-week">
         {% for day in p.week %}
-        <li class="plan-day{% if day.today %} is-today{% endif %}">
+        <li class="plan-day{% if day.today %} is-today{% endif %}" data-drop-date="{{ day.date.isoformat() }}">
           <h3 class="plan-dayname"><span>{{ day.weekday }}{% if day.today %} &middot; today{% endif %}</span>{{ day.num }} {{ day.month }}</h3>
           {% for c in day.posts %}{{ post_card(c) }}{% else %}<p class="plan-empty">Nothing planned</p>{% endfor %}
         </li>
@@ -134,4 +137,5 @@
     </section>
   </div>
 </div>
+{% set move_next = 'home' %}{% include "_move_dialog.html" %}
 {% endblock %}

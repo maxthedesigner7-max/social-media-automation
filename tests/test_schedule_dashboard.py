@@ -143,7 +143,7 @@ def test_home_places_scheduled_posts_and_counts_missed_ones(client, queue_file):
 def test_home_shows_a_post_waiting_for_its_time_on_its_day_and_not_today(client, queue_file):
     queue_file.write([tip("later", at(days=1))])
     html = page(client, "/")
-    today = re.search(r'<li class="plan-day is-today">.*?</li>', html, re.S).group(0)
+    today = re.search(r'<li class="plan-day is-today"[^>]*>.*?</li>', html, re.S).group(0)
     assert "Nothing planned" in today and "later" not in today
     assert "12:00" in chip(html, "later")
 

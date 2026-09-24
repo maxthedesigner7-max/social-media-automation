@@ -673,6 +673,19 @@ a.qs:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .pchip-time { display: inline-flex; align-items: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 .pchip-title { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .pchip-more { padding-left: .35rem; font-size: .75rem; }
+/* moving a post: its Move button (only with JavaScript, which opens the dialog), and the day it is dragged over */
+.move-btn { display: none; }
+html.js .move-btn {
+  display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; flex: none; padding: 0; cursor: pointer;
+  border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text-2);
+}
+html.js .move-btn:hover { color: var(--text); border-color: var(--text-2); }
+.move-btn .icon { width: .85rem; height: .85rem; }
+html.js .pchip[data-move-id] { display: flex; align-items: flex-start; gap: .2rem; }
+html.js .pchip[data-move-id] > a { flex: 1; }
+[draggable="true"][data-move-id] { cursor: grab; }
+.is-dragging { opacity: .45; }
+.cal-cell.is-drop-target { outline: 2px dashed var(--accent); outline-offset: -3px; background: var(--accent-soft); }
 .cal-key { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: .75rem 0 0; font-size: .8125rem; color: var(--text-2); }
 .cal-key .pchip { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .45rem; background: var(--sunken); color: var(--text); }
 .cal-key .icon { width: 1rem; height: 1rem; }

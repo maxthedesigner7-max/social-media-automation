@@ -442,6 +442,65 @@
     });
   });
 
+  /* ---- move a post to another day (Calendar, Home): drag it onto the day, or use its Move button, which opens a
+     small dialog for the day and time (keyboard, screen reader, phone). Dropping keeps the post's time of day. ---- */
+  var moveDialog = $('[data-move-dialog]');
+  if (moveDialog) {
+    var moveForm = $('[data-move-form]', moveDialog);
+    var moveBack = $('[data-move-back]', moveDialog);
+    var dragged = null;
+    var urlFor = function (attr, id) { return moveDialog.getAttribute(attr).replace('__ID__', encodeURIComponent(id)); };
+    var prepare = function (post, day, time, via) {
+      moveForm.action = urlFor('data-move-url', post.getAttribute('data-move-id'));
+      $('#move-date', moveForm).value = day;
+      $('#move-time', moveForm).value = time;
+      $('[data-move-via]', moveForm).value = via;
+    };
+    document.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-move-open]');
+      var post = button && button.closest('[data-move-id]');
+      if (!post) { return; }
+      prepare(post, post.getAttribute('data-move-date'), post.getAttribute('data-move-time'), 'dialog');
+      $('[data-move-post]', moveDialog).textContent = post.getAttribute('data-move-title');
+      moveBack.hidden = post.getAttribute('data-move-own') !== '1';
+      moveBack.setAttribute('formaction', urlFor('data-back-url', post.getAttribute('data-move-id')));
+      moveDialog.showModal();
+      $('#move-date', moveForm).focus();
+    });
+    $$('[draggable="true"][data-move-id]').forEach(function (post) {
+      post.addEventListener('dragstart', function (event) {
+        dragged = post;
+        post.classList.add('is-dragging');
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', post.getAttribute('data-move-title'));
+      });
+      post.addEventListener('dragend', function () {
+        post.classList.remove('is-dragging');
+        dragged = null;
+        $$('.is-drop-target').forEach(function (day) { day.classList.remove('is-drop-target'); });
+      });
+    });
+    $$('[data-drop-date]').forEach(function (day) {
+      day.addEventListener('dragover', function (event) {
+        if (!dragged) { return; }
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        day.classList.add('is-drop-target');
+      });
+      day.addEventListener('dragleave', function (event) {
+        if (!day.contains(event.relatedTarget)) { day.classList.remove('is-drop-target'); }
+      });
+      day.addEventListener('drop', function (event) {
+        event.preventDefault();
+        day.classList.remove('is-drop-target');
+        var post = dragged;
+        if (!post || day.getAttribute('data-drop-date') === post.getAttribute('data-move-date')) { return; }
+        prepare(post, day.getAttribute('data-drop-date'), post.getAttribute('data-move-time'), 'drag');
+        moveForm.requestSubmit($('[data-move-submit]', moveForm));
+      });
+    });
+  }
+
   /* ---- tab rows that don't fit (phones): show the current tab, and fade an edge while more tabs are past it ---- */
   $$('.ptabs, .psub').forEach(function (nav) {
     function edge() {
