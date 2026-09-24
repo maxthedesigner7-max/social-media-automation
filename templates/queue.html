@@ -85,7 +85,7 @@
   <button class="btn btn-ink" type="submit">{{ icon('search') }}Apply</button>
   {% if filtered %}<a class="btn" href="{{ url_for('queue_page') }}">Clear filters</a>{% endif %}
 </form>
-<p class="result-line" role="status">Showing {{ cards|length }} of {{ total_shown }} post{{ '' if total_shown == 1 else 's' }}{% if filtered %} matching your filters{% endif %}.<span class="kbd-hint"> Press <kbd>/</kbd> to search, <kbd>n</kbd> for a new post.</span></p>
+<p class="result-line" role="status">Showing {{ cards|length }} of {{ total_shown }} post{{ '' if total_shown == 1 else 's' }}{% if filtered %} matching your filters{% endif %}.<span class="kbd-hint"> Press <kbd>/</kbd> to search, <kbd>n</kbd> for a new post, <kbd>j</kbd> <kbd>k</kbd> to move between posts, <kbd>?</kbd> for all shortcuts.</span></p>
 
 <div class="queue-layout">
   <section aria-labelledby="posts-heading">

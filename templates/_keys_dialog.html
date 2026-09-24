@@ -1,0 +1,24 @@
+{# Every keyboard shortcut, opened with "?" or the footer's Keyboard shortcuts button. app.js reads the "Go to" rows
+   (data-go / data-href) for the g-letter jumps, so this list is also where they are defined. #}
+<dialog id="keys-dialog" aria-labelledby="keys-title" data-keys-dialog>
+  <div class="dlg-body">
+    <h2 id="keys-title" style="font-size:1.25rem;font-weight:700">Keyboard shortcuts</h2>
+    <p class="notice notice-info" data-keys-off hidden>They are switched off in this browser. Turn them on in Settings, Brand &amp; display.</p>
+    <dl class="keys-list">
+      <div><dt><kbd>?</kbd></dt><dd>Show this list</dd></div>
+      <div><dt><kbd>/</kbd></dt><dd>Search: this page's search box, or the one in the header</dd></div>
+      <div><dt><kbd>n</kbd></dt><dd>New post (on the Queue)</dd></div>
+      <div><dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next and previous post. On the Queue it opens beside the list; in other lists (search results, Home, the Calendar, leads) it moves to it</dd></div>
+      <div><dt><kbd>Enter</kbd></dt><dd>Open what has focus</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Close a dialog, like this one</dd></div>
+    </dl>
+    <h3 class="keys-h">Go to</h3>
+    <dl class="keys-list keys-go">
+      {% for key, label, endpoint in [('h', 'Home', 'index'), ('q', 'Queue', 'queue_page'), ('c', 'Calendar', 'schedule_page'), ('l', 'Leads', 'leads_page'), ('i', 'Facebook inbox', 'leads_inbox'), ('p', 'Performance', 'analytics_page'), ('s', 'Settings', 'setup_page')] %}
+      <div data-go="{{ key }}" data-href="{{ url_for(endpoint) }}"><dt><kbd>g</kbd> then <kbd>{{ key }}</kbd></dt><dd>{{ label }}</dd></div>
+      {% endfor %}
+    </dl>
+    <p class="hint">Shortcuts don't work while you are typing in a field. If they get in the way of your screen reader, turn them off in Settings, Brand &amp; display.</p>
+    <div class="dlg-foot"><button type="button" class="btn btn-primary" data-close-dialog autofocus>Close</button></div>
+  </div>
+</dialog>

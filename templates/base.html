@@ -73,8 +73,11 @@
   <span class="footer-status">
     {% if shell_last_run %}{{ icon('check' if shell_last_run.status == 'success' else 'alert') }}Last live run {{ shell_last_run.relative }}: {{ 'OK' if shell_last_run.status == 'success' else 'failed' }}{% else %}No live run yet{% endif %}
     <span class="footer-note">&middot; Runs on your own computer</span>
+    <button type="button" class="footer-keys kbd-hint" data-open-dialog="keys-dialog">{{ icon('sliders') }}Keyboard shortcuts</button>
   </span>
 </footer>
+
+{% include "_keys_dialog.html" %}
 
 <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
   <form method="dialog" class="dlg-body">

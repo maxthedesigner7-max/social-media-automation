@@ -29,7 +29,7 @@
     });
   }
   var shown = location.href.split('#')[0];
-  function openPost(url, fromHistory) {
+  function openPost(url, fromHistory, keepFocus) {
     var panel = $('aside.inspector');
     if (!panel || !window.fetch || !window.DOMParser || !history.pushState) { return false; }
     panel.setAttribute('aria-busy', 'true');
@@ -54,6 +54,8 @@
         shown = url.split('#')[0];
         if (!fromHistory) {
           history.pushState({ queuePanel: true }, '', url);
+        }
+        if (!fromHistory && !keepFocus) {
           var heading = $('#inspector-heading', placed);  /* keyboard and screen reader users land on the post */
           if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true }); }
           var top = placed.getBoundingClientRect().top;
@@ -276,16 +278,50 @@
     window.setTimeout(check, 3000);
   }
 
-  /* ---- keyboard shortcuts (single keys; can be switched off in Settings) ---- */
+  /* ---- keyboard shortcuts (single keys; can be switched off in Settings). "?" lists them all. ---- */
+  var keysDialog = $('[data-keys-dialog]');
+  if (keysDialog && prefs().shortcuts === 'off') { $('[data-keys-off]', keysDialog).hidden = false; }
+  var goWaiting = false;
+  var goTimer = null;
+  function stepPost(delta) {
+    /* The Queue opens the post beside the list (focus stays on the card, so j j j keeps going); other lists move. */
+    var posts = $$('a.card-link, a.row-link');
+    var opens = posts.length > 0;
+    if (!opens) { posts = $$('a.search-title, a.plan-post, .pchip > a, a.lead-link'); }
+    if (!posts.length) { return; }
+    var here = posts.indexOf(document.activeElement);
+    if (here < 0) { here = posts.findIndex(function (a) { return a.getAttribute('aria-current') === 'true'; }); }
+    var next = posts[here < 0 ? (delta > 0 ? 0 : posts.length - 1) : Math.min(posts.length - 1, Math.max(0, here + delta))];
+    next.focus();
+    if (opens && next.getAttribute('aria-current') !== 'true' && !openPost(next.href, false, true)) {
+      location.href = next.href;
+    }
+  }
   document.addEventListener('keydown', function (event) {
     if (prefs().shortcuts === 'off' || event.ctrlKey || event.metaKey || event.altKey) { return; }
     if (event.target.closest && event.target.closest('input, textarea, select, [contenteditable], dialog[open]')) { return; }
-    if (event.key === '/') {
+    if (goWaiting) {                                     /* "g" then a letter: go to that tab */
+      goWaiting = false;
+      var row = keysDialog && /^[a-z]$/.test(event.key) && $('[data-go="' + event.key + '"]', keysDialog);
+      if (row) { event.preventDefault(); location.href = row.getAttribute('data-href'); }
+      return;
+    }
+    if (event.key === '?' && keysDialog) {
+      event.preventDefault();
+      keysDialog.showModal();
+    } else if (event.key === '/') {
       var search = $('[data-search]') || $('[data-header-search]');
       if (search) { event.preventDefault(); search.focus(); }
     } else if (event.key === 'n') {
       var add = $('[data-open-dialog="add-dialog"]');
       if (add) { event.preventDefault(); add.click(); }
+    } else if (event.key === 'j' || event.key === 'k') {
+      event.preventDefault();
+      stepPost(event.key === 'j' ? 1 : -1);
+    } else if (event.key === 'g') {
+      goWaiting = true;
+      window.clearTimeout(goTimer);
+      goTimer = window.setTimeout(function () { goWaiting = false; }, 1500);
     }
   });
 
