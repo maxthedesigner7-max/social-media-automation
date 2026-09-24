@@ -13,12 +13,15 @@ logs/last_run.json
 logs/metrics_refreshed.json
 logs/setup_check.json
 logs/pms_sync.json
+logs/pack_undo.json
 logs/cron.log
 logs/cron-scheduled.log
 logs/dashboard.log
 .design-backup/
 output/posters/thumbs/
 output/posters/styles/
+output/posters/looks/
+output/posters/library-thumbs/
 .DS_Store
 
 # WhatsApp group invite links (anyone with a link can join the group)

@@ -655,3 +655,49 @@ def test_a_failure_after_the_claim_still_counts_as_an_attempt(pipeline, queue_fi
     with pytest.raises(facebook_poster.GraphError):
         run_cycle.run(log=lambda m: None)
     assert queue_file.read()[0]["attempts"] == 1 and queue_file.read()[0]["status"] == "pending"
+
+
+def _gallery_listing(isolated_project, queue_file):
+    photos_dir = isolated_project / "content" / "photos"
+    photos_dir.mkdir(parents=True)
+    for name in ("a.jpg", "b.jpg", "c.jpg"):
+        Image.new("RGB", (64, 48), (30, 60, 90)).save(photos_dir / name)
+    queue_file.write([{"id": "l1", "type": "listing", "status": "pending", "title": "T", "price": "AED 1", "location": "L",
+                       "permit_number": "AJ-1234", "permit_expires": "2999-01-01",
+                       "photos": ["content/photos/a.jpg", "content/photos/b.jpg", "content/photos/c.jpg"]}])
+    return photos_dir
+
+
+def _record_carousels(monkeypatch):
+    seen = {"facebook": [], "instagram": []}
+
+    def record(kind, result):
+        def call(paths, cap):
+            seen[kind].append([(p.name, p.parent, p.is_file()) for p in paths])      # looked at while it is being posted
+            return result
+        return call
+    monkeypatch.setattr(facebook_poster, "post_carousel", record("facebook", "PAGE_C"))
+    monkeypatch.setattr(facebook_poster, "post_instagram_carousel", record("instagram", "IG_C"))
+    return seen
+
+
+def test_carousel_photos_go_out_as_improved_copies_that_are_gone_afterwards(pipeline, queue_file, isolated_project, monkeypatch):
+    photos_dir = _gallery_listing(isolated_project, queue_file)
+    seen = _record_carousels(monkeypatch)
+    run_cycle.run(log=lambda m: None)
+    for kind in ("facebook", "instagram"):
+        (poster, second, third), = seen[kind]
+        assert [poster[0], second[0], third[0]] == ["l1.png", "b.jpg", "c.jpg"]        # same names, same order
+        assert second[1] != photos_dir and third[1] != photos_dir and second[2] and third[2]   # copies, and they existed
+        assert second[1] == third[1] and not second[1].exists()                          # cleaned up after posting
+    assert sorted(p.name for p in photos_dir.iterdir()) == ["a.jpg", "b.jpg", "c.jpg"]     # the stored photos are untouched
+
+
+def test_with_improving_switched_off_the_stored_photos_themselves_are_posted(pipeline, queue_file, isolated_project, monkeypatch):
+    photos_dir = _gallery_listing(isolated_project, queue_file)
+    store.set_setting("photo_enhance", "off")
+    seen = _record_carousels(monkeypatch)
+    run_cycle.run(log=lambda m: None)
+    for kind in ("facebook", "instagram"):
+        (_, second, third), = seen[kind]
+        assert second[1] == third[1] == photos_dir

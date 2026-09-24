@@ -367,7 +367,7 @@ def template_helpers():
 NAV_SECTIONS = (
     ("home", "Home", "index", ()),
     ("posts", "Posts", "queue_page", (("Queue", "queue_page"), ("Calendar", "schedule_page"),
-                                      ("Looks", "styles_page"))),
+                                      ("Looks", "styles_page"), ("Packs", "packs_page"), ("Photos", "photos_page"))),
     ("leads", "Leads", "leads_page", (("Pipeline", "leads_page"), ("Facebook inbox", "leads_inbox"),
                                       ("Import", "leads_import"))),
     ("performance", "Performance", "analytics_page", (("Numbers", "analytics_page"), ("Posted posts", "history_page"))),
@@ -377,6 +377,7 @@ NAV_SECTIONS = (
 # Pages that aren't tabs themselves, and the tab they belong under (a post's editor under Queue, and so on).
 NAV_PLACES = {
     "queue_design": "queue_page", "queue_preview_page": "queue_page", "whatsapp_send": "queue_page",
+    "pack_page": "packs_page",
     "lead_detail": "leads_page", "lead_new": "leads_page",
     "whatsapp_page": "channels_page", "whatsapp_import": "channels_page",
 }

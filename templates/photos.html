@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Photos{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Photos</h1>
+  <span class="badge">{{ cards|length }} in your library</span>
+</div>
+<p class="lead" style="max-width:46rem">Your own photos of buildings, interiors and streets. Text posts put them behind the words in the Photo layouts ({{ photo_layouts|join(', ') }}). Add a few and the Photo looks appear in the poster editor. Posts pick one automatically, or you choose the photo for each post.</p>
+
+<section class="panel" aria-labelledby="photos-add-heading">
+  <h2 id="photos-add-heading">Add photos</h2>
+  <form method="post" action="{{ url_for('photos_upload') }}" enctype="multipart/form-data" class="stack" style="margin-top:.75rem">
+    {{ csrf_input() }}
+    <div class="field">
+      <label for="photos-input">Photos (JPEG, PNG or WebP; up to {{ per_upload }} at a time)</label>
+      <input id="photos-input" type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple required>
+      <span class="hint">Each photo is stored upright, without its camera details or GPS location, and no larger than it needs to be. The original file you picked is not touched. The library holds up to {{ limit }} photos and is saved with the rest of your content, so GitHub Actions can use it too.</span>
+    </div>
+    <div><button type="submit" class="btn btn-primary">{{ icon('plus') }}Add to the library</button></div>
+  </form>
+  <p class="hint" style="margin-top:.75rem">{% if mode == "off" %}Photos are used exactly as they are when a poster is drawn.{% else %}Photos are improved a little (brightness, colour, sharpness) and cropped to their most detailed part when a poster is drawn.{% endif %} Change this in <a href="{{ url_for('settings_page') }}#poster-photos">Settings, Posting rules</a>.</p>
+</section>
+
+{% if cards %}
+<section aria-labelledby="photos-grid-heading" style="margin-top:1.25rem">
+  <h2 id="photos-grid-heading" class="sr-only">Your photos</h2>
+  <ul class="photo-grid">
+    {% for card in cards %}
+    <li class="photo-card">
+      <a href="{{ url_for('library_file', name=card.name) }}" class="photo-thumb" target="_blank" rel="noopener"><img src="{{ url_for('library_thumb', name=card.name) }}" alt="" loading="lazy" width="480" height="360"><span class="sr-only">Open {{ card.name }} full size</span></a>
+      <div class="photo-meta">
+        <span class="badge {{ verdict_badges[card.verdict] }}">{{ verdict_words[card.verdict] }}</span>
+        {% if card.report %}<span class="photo-size">{{ card.report.width }} × {{ card.report.height }}</span>{% endif %}
+      </div>
+      {% if card.notes %}
+      <ul class="photo-notes">{% for note in card.notes %}<li>{{ note }}</li>{% endfor %}</ul>
+      {% else %}
+      <p class="photo-notes">Sharp, well lit and big enough.</p>
+      {% endif %}
+      <p class="hint">{% if card.used %}Chosen for {{ card.used }} post{{ '' if card.used == 1 else 's' }}.{% else %}Not chosen for a post yet: it may still be picked automatically.{% endif %}</p>
+      <form method="post" action="{{ url_for('photos_delete', name=card.name) }}">
+        {{ csrf_input() }}
+        <button type="submit" class="btn btn-sm" data-confirm="Delete this photo from the library? {% if card.used %}{{ card.used }} post{{ '' if card.used == 1 else 's' }} that chose it will pick a photo automatically.{% else %}No post has chosen it.{% endif %}" data-confirm-label="Delete photo">{{ icon('trash') }}Delete</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}
+<div class="empty-state" style="margin-top:1.25rem">
+  {{ icon('image') }}
+  <h2>No photos yet</h2>
+  <p>Add a few photos above. Until then the Photo layouts use the theme's colours, and the Photo looks stay hidden so nothing is assigned a photo it doesn't have.</p>
+</div>
+{% endif %}
+{% endblock %}

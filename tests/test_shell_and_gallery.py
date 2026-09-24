@@ -9,6 +9,7 @@ from PIL import Image
 import config
 import content_generator
 import dashboard_app
+import look_previews
 import poster_generator as pg
 import store
 
@@ -234,7 +235,8 @@ def test_gallery_ignores_a_malformed_or_unknown_post_id(client, queue_file):
 def test_preview_route_draws_caches_and_validates(client, isolated_project):
     r = client.get("/style-preview/text/quote/royal/futura.jpg")
     assert r.status_code == 200 and r.mimetype == "image/jpeg"
-    cached = config.OUTPUT_DIR / "styles" / f"v{dashboard_app.settings_pages.STYLE_PREVIEW_VERSION}-text-quote-royal-futura.jpg"
+    cached = config.OUTPUT_DIR / "styles" / (f"v{dashboard_app.settings_pages.STYLE_PREVIEW_VERSION}-"
+                                             f"{look_previews.code_digest()}-text-quote-royal-futura.jpg")
     assert cached.is_file()
     with Image.open(cached) as img:
         assert img.format == "JPEG" and max(img.size) <= 640
@@ -403,7 +405,9 @@ def test_invalid_design_choices_fall_back_to_the_current_style_not_a_hardcoded_d
 def test_settings_page_offers_the_style_mode_and_saves_it(client, queue_file):
     body = client.get("/settings").get_data(as_text=True)
     assert 'id="poster-styles"' in body and 'name="mode" value="brand" checked' in body       # tests run in brand mode
-    assert "There are 14 layouts, 10 colour themes and 9 fonts" in htmllib.unescape(body)
+    layouts = len(pg.TEXT_CARD_TEMPLATES) + len(pg.LISTING_TEMPLATES)
+    assert f"There are {layouts} layouts, {len(pg.THEMES)} colour themes and {len(pg.FONT_PAIRS)} fonts" \
+        in htmllib.unescape(body)
     r = client.post("/settings/poster-style", data={"csrf_token": csrf(client), "mode": "rotate"}, follow_redirects=True)
     assert "Saved: vary the look from post to post" in notices(r)[0]
     assert store.get_setting("poster_style") == "rotate" and pg.style_mode() == "rotate"

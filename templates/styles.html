@@ -59,7 +59,9 @@
       {% if current and current.template == key and current.theme == theme and current.font == font %}
       <span class="badge badge-posted">{{ icon('check') }}In use on this post</span>
       {% endif %}
-      {% if mode == 'rotate' and key in rotation_keys %}
+      {% if mode == 'pack' and pack and key in rotation_keys %}
+      <span class="badge badge-info">{{ icon('refresh') }}In the {{ pack.name }} pack</span>
+      {% elif mode == 'rotate' and key in rotation_keys %}
       <span class="badge badge-info">{{ icon('refresh') }}In the curated rotation</span>
       {% elif mode == 'brand' and is_brand_combo and key == default_template %}
       <span class="badge badge-info">{{ icon('info') }}The brand default</span>

@@ -39,7 +39,7 @@ def contrast(a, b):
 def test_the_catalogue_is_bigger_and_everything_is_registered():
     assert set(NEW_TEXT) <= set(pg.TEXT_CARD_TEMPLATES) and set(NEW_TEXT) <= set(pg.TEXT_RENDERERS)
     assert set(NEW_LISTING) <= set(pg.LISTING_TEMPLATES) and set(NEW_LISTING) <= set(pg.LISTING_RENDERERS)
-    assert len(pg.TEXT_CARD_TEMPLATES) == 8 and len(pg.LISTING_TEMPLATES) == 6 and len(pg.THEMES) == 10 and len(pg.FONT_PAIRS) == 9
+    assert len(pg.TEXT_CARD_TEMPLATES) == 20 and len(pg.LISTING_TEMPLATES) == 10 and len(pg.THEMES) == 20 and len(pg.FONT_PAIRS) == 13
     assert set(pg.TEXT_CARD_TEMPLATES) == set(pg.TEXT_RENDERERS) and set(pg.LISTING_TEMPLATES) == set(pg.LISTING_RENDERERS)
 
 

@@ -35,7 +35,8 @@ DEFAULT_MODE = "off"
 
 # What makes up "the post": change any of these and an earlier approval no longer applies.
 CONTENT_FIELDS = ("type", "topic", "title", "price", "location", "bedrooms", "bathrooms", "highlights", "details",
-                  "photo", "photos", "video_path", "copy_override", "permit_number", "permit_expires")
+                  "photo", "photos", "background_photo", "video_path", "copy_override", "permit_number",
+                  "permit_expires")
 
 
 class ApprovalError(ValueError):
@@ -64,6 +65,7 @@ def fingerprint(item: dict) -> str:
     if item.get("type") != "video":
         language = poster_generator.language_for(item, copy)
         payload["_drawn"] = [language, poster_generator.style_for(item, language)]
+        payload["_photos"] = poster_generator.photo_signature(item, language)
         payload["_permit_printed"] = permits.number_to_print(item)
     text = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:20]

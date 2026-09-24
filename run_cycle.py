@@ -33,6 +33,7 @@ import content_generator
 import facebook_poster
 import gates
 import permits
+import photos
 import poster_generator
 import schedule
 import store
@@ -107,7 +108,8 @@ def _publish_to_facebook(item: dict, poster_path, caption: str) -> str:
             raise RuntimeError(f"Video file not found: {video_path}")
         return facebook_poster.post_video(video_path, caption)
     if item["type"] == "listing" and (gallery := gallery_extras(item)):
-        return facebook_poster.post_carousel([poster_path, *gallery], caption)
+        with photos.publishable(gallery, improve=poster_generator.photo_mode() == "auto") as ready:
+            return facebook_poster.post_carousel([poster_path, *ready], caption)
     return facebook_poster.post_photo(poster_path, caption)
 
 
@@ -144,8 +146,10 @@ def _post_claimed(item: dict, log: Log) -> dict:
         try:
             gallery = gallery_extras(item) if item["type"] == "listing" else []
             if gallery:
-                images = [result["poster_path"], *gallery][:facebook_poster.IG_CAROUSEL_MAX]
-                result["ig_post_id"] = facebook_poster.post_instagram_carousel(images, result["final_caption"])
+                extras = gallery[:facebook_poster.IG_CAROUSEL_MAX - 1]
+                with photos.publishable(extras, improve=poster_generator.photo_mode() == "auto") as ready:
+                    images = [result["poster_path"], *ready]
+                    result["ig_post_id"] = facebook_poster.post_instagram_carousel(images, result["final_caption"])
             else:
                 result["ig_post_id"] = facebook_poster.post_instagram_photo(result["poster_path"],
                                                                             result["final_caption"])

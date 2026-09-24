@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Look packs{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Look packs</h1>
+</div>
+<p class="lead" style="max-width:46rem">A pack is a set of ready-made looks that share a mood. Pick one and your posters look like they belong together, while still changing from post to post. Use it for the posts you make from now on, and restyle the ones already in your queue.</p>
+
+<p class="pack-status" role="status">
+  {% if use.mode == 'pack' or use.mode == 'brand' %}
+  {% for card in cards if card.active %}New posts use the <strong>{{ card.pack.name }}</strong> pack.{% endfor %}
+  {% else %}
+  New posts use a curated mix of all the layouts (change this in <a href="{{ url_for('settings_page') }}#poster-styles">Settings, Posting rules</a>, or pick a pack below).
+  {% endif %}
+  A look you choose for a post always wins.
+</p>
+
+<div class="pack-grid">
+  {% for card in cards %}
+  <a class="pack-card{% if card.active %} is-active{% endif %}" href="{{ url_for('pack_page', key=card.pack.key) }}">
+    <span class="pack-strip" aria-hidden="true">
+      {% for look in card.samples %}
+      <img src="{{ url_for('style_preview', kind='text', template=look.template, theme=look.theme, font=look.font) }}" alt="" loading="lazy" width="640" height="640">
+      {% endfor %}
+    </span>
+    <span class="pack-name">{{ card.pack.name }}{% if card.active %} <span class="badge badge-info">In use for new posts</span>{% endif %}</span>
+    <span class="pack-blurb">{{ card.pack.blurb }}</span>
+    <span class="pack-count">{{ card.n_text }} look{{ '' if card.n_text == 1 else 's' }} for tips and offers · {{ card.n_listing }} for listings</span>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

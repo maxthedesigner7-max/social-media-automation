@@ -21,6 +21,7 @@ from poster_generator import (
     _cover_photo,
     _font,
     _meta_line,
+    _sentence_case,
     _spec_line,
     diagonal_gradient,
     draw_footer_bar,
@@ -171,7 +172,7 @@ def render_text_editorial(item, copy, eyebrow, theme, fonts):
 
     draw.rectangle([m, 66, W - m, 70], fill=ink)
     draw.rectangle([m, 79, W - m, 80], fill=ink)
-    label_font = _font(fonts["bold"], 23)
+    label_font = _font(fonts["bold"], 27)
     draw_tracked(draw, m, 100, eyebrow.upper(), label_font, readable_on_light(theme["accent_dark"]), 4)
     brand = config.BRAND_NAME.upper().replace(" LLC", "")
     draw_tracked(draw, W - m - tracked_width(draw, brand, _font(fonts["regular"], 21), 3), 102, brand, _font(fonts["regular"], 21),
@@ -180,7 +181,7 @@ def render_text_editorial(item, copy, eyebrow, theme, fonts):
     draw.rectangle([m, 178, m + 96, 186], fill=theme["accent"])
     top, bottom, gap = 222, AREA_H - 90, 36
     block = layout_text_block(draw, copy.get("headline", ""), copy.get("body", ""), fonts, W - 2 * m, bottom - top,
-                              head=(98, 50, 5), body_cfg=(34, 24, 5), gap=gap)
+                              head=(104, 54, 5), body_cfg=(42, 30, 5), gap=gap)
     lines = block_lines(block, m, top, bottom, gap, ink, mix(ink, paper, 0.32), anchor="top")
     canvas = paint_lines(canvas, lines)
 
@@ -200,7 +201,7 @@ def render_text_quote(item, copy, eyebrow, theme, fonts):
     canvas = darken_to(canvas, (100, 190, W - 100, AREA_H - 90))
     draw = ImageDraw.Draw(canvas)
 
-    chip_font = _font(fonts["bold"], 24)
+    chip_font = _font(fonts["bold"], 28)
     label = eyebrow.upper()
     chip_w = tracked_width(draw, label, chip_font, 4) + 56
     left = (W - chip_w) / 2
@@ -211,7 +212,7 @@ def render_text_quote(item, copy, eyebrow, theme, fonts):
     m = 100
     top, bottom, gap = 190, AREA_H - 90, 40
     block = layout_text_block(draw, copy.get("headline", ""), copy.get("body", ""), fonts, W - 2 * m, bottom - top,
-                              head=(80, 44, 5), body_cfg=(34, 24, 4), gap=gap)
+                              head=(94, 52, 5), body_cfg=(42, 30, 4), gap=gap)
     lines = block_lines(block, m, top, bottom, gap, (255, 255, 255), (236, 238, 244), center_width=W - 2 * m)
     canvas = paint_lines(canvas, lines, shadow=True)
 
@@ -240,11 +241,11 @@ def render_text_blueprint(item, copy, eyebrow, theme, fonts):
 
     m = 110
     draw.rectangle([m, 132, m + 20, 152], fill=accent)
-    draw_tracked(draw, m + 38, 128, eyebrow.upper(), _font(fonts["bold"], 27), accent, 5)
+    draw_tracked(draw, m + 38, 126, eyebrow.upper(), _font(fonts["bold"], 30), accent, 5)
 
     top, bottom, gap = 210, AREA_H - 130, 34
     block = layout_text_block(draw, copy.get("headline", ""), copy.get("body", ""), fonts, W - 2 * m, bottom - top,
-                              head=(80, 44, 5), body_cfg=(32, 24, 5), gap=gap)
+                              head=(94, 52, 5), body_cfg=(40, 28, 5), gap=gap)
     lines = block_lines(block, m, top, bottom, gap, (255, 255, 255), (196, 204, 218), anchor="top")
     canvas = paint_lines(canvas, lines)
 
@@ -269,17 +270,17 @@ def render_text_split(item, copy, eyebrow, theme, fonts):
     draw = ImageDraw.Draw(canvas)
     on = theme["on_accent"]
 
-    draw_tracked(draw, 72, 64, eyebrow.upper(), _font(fonts["bold"], 26), on, 5)
+    draw_tracked(draw, 72, 62, eyebrow.upper(), _font(fonts["bold"], 30), on, 5)
     draw.rectangle([72, 108, 152, 114], fill=on)
 
     head_top, head_bottom = 150, split - 110 - 56
     head = layout_text_block(draw, copy.get("headline", ""), "", fonts, W - 144, head_bottom - head_top,
-                             head=(88, 48, 5), body_cfg=(30, 22, 1), gap=0)
+                             head=(102, 54, 5), body_cfg=(30, 22, 1), gap=0)
     canvas = paint_lines(canvas, block_lines(head, 72, head_top, head_bottom, 0, on, on, anchor="top"))
 
     draw = ImageDraw.Draw(canvas)
     body_top, body_bottom = split + 46, AREA_H - 44
-    body_font, body_lines = fit_text(draw, copy.get("body", ""), fonts["regular"], 38, 24, W - 144 - 70, 5)
+    body_font, body_lines = fit_text(draw, copy.get("body", ""), fonts["regular"], 44, 28, W - 144 - 70, 5, balance=True)
     if body_lines:
         pitch = line_pitch(body_font, 1.38)
         y = body_top + max(0, (body_bottom - body_top - pitch * len(body_lines)) // 2)
@@ -305,7 +306,7 @@ def render_text_aurora(item, copy, eyebrow, theme, fonts):
     canvas = darken_to(canvas, (80, 190, W - 80, AREA_H - 70))
     draw = ImageDraw.Draw(canvas)
 
-    chip_font = _font(fonts["bold"], 25)
+    chip_font = _font(fonts["bold"], 28)
     label = eyebrow.upper()
     chip_w = tracked_width(draw, label, chip_font, 4) + 52
     canvas = overlay(canvas, rounded_layer((W, H), (80, 84, 80 + chip_w, 132), 24, (255, 255, 255, 52)))
@@ -315,7 +316,7 @@ def render_text_aurora(item, copy, eyebrow, theme, fonts):
     m = 80
     top, bottom, gap = 190, AREA_H - 70, 38
     block = layout_text_block(draw, copy.get("headline", ""), copy.get("body", ""), fonts, W - 2 * m - 20, bottom - top,
-                              head=(90, 48, 5), body_cfg=(34, 24, 4), gap=gap)
+                              head=(102, 54, 5), body_cfg=(42, 30, 4), gap=gap)
     canvas = paint_lines(canvas, block_lines(block, m, top, bottom, gap, (255, 255, 255), (240, 241, 246), anchor="middle"),
                          shadow=True)
     draw = ImageDraw.Draw(canvas)
@@ -334,7 +335,7 @@ def render_listing_frame(item, copy, theme, fonts):
     meta = _meta_line(item).upper()
     if meta:
         header_color = (255, 255, 255) if mean_luma(canvas, (60, 36, W - 60, 92)) < 150 else ink_for(theme)
-        meta_font, meta_lines = fit_text(draw, meta, fonts["bold"], 24, 16, W - 160, 1)
+        meta_font, meta_lines = fit_text(draw, meta, fonts["bold"], 28, 18, W - 160, 1)
         draw_tracked(draw, 80, 50, meta_lines[0], meta_font, header_color, 3)
 
     photo_w, photo_h, pad, caption_h = 640, 440, 22, 122
@@ -343,7 +344,7 @@ def render_listing_frame(item, copy, theme, fonts):
     ImageDraw.Draw(card).rounded_rectangle([0, 0, card_w - 1, card_h - 1], radius=12, fill=(255, 255, 255, 255))
     card.paste(_photo_or_placeholder(item, photo_w, photo_h, theme), (pad, pad))
     cdraw = ImageDraw.Draw(card)
-    title_font, title_lines = fit_text(cdraw, copy.get("headline", ""), fonts["bold"], 40, 26, photo_w, 2)
+    title_font, title_lines = fit_text(cdraw, copy.get("headline", ""), fonts["bold"], 46, 30, photo_w, 2, balance=True)
     pitch = line_pitch(title_font)
     ty = pad + photo_h + (caption_h - pitch * len(title_lines)) // 2 - 4
     for line in title_lines:
@@ -361,7 +362,7 @@ def render_listing_frame(item, copy, theme, fonts):
     price = item.get("price", "")
     if price:
         draw = ImageDraw.Draw(canvas)
-        badge_font, badge_lines = fit_text(draw, price, fonts["bold"], 42, 24, 520, 1)
+        badge_font, badge_lines = fit_text(draw, price, fonts["bold"], 46, 26, 520, 1)
         text = badge_lines[0]
         bw = int(draw.textlength(text, font=badge_font) + 64)
         bx0 = (W - bw) // 2
@@ -386,9 +387,9 @@ def render_listing_band(item, copy, theme, fonts):
     on = theme["on_accent"]
 
     left_w, right_x = 590, 690
-    title_font, title_lines = fit_text(draw, copy.get("headline", ""), fonts["bold"], 46, 28, left_w, 3)
+    title_font, title_lines = fit_text(draw, copy.get("headline", ""), fonts["bold"], 54, 32, left_w, 3, balance=True)
     pitch = line_pitch(title_font)
-    meta_font, meta_lines = fit_text(draw, _meta_line(item), fonts["regular"], 27, 19, left_w, 2)
+    meta_font, meta_lines = fit_text(draw, _meta_line(item), fonts["regular"], 30, 21, left_w, 2)
     meta_pitch = line_pitch(meta_font, 1.3)
     block_h = pitch * len(title_lines) + (14 + meta_pitch * len(meta_lines) if meta_lines else 0)
     y = band_top + (band_h - block_h) // 2
@@ -403,7 +404,7 @@ def render_listing_band(item, copy, theme, fonts):
     price = item.get("price", "")
     if price:
         draw.line([(right_x - 28, band_top + 40), (right_x - 28, AREA_H - 40)], fill=mix(on, theme["accent"], 0.55), width=2)
-        p_font, p_lines = fit_text(draw, price, fonts["bold"], 78, 34, W - right_x - 50, 2)
+        p_font, p_lines = fit_prefer_one_line(draw, price, fonts["bold"], 78, 40, 34, W - right_x - 50, band_h - 80)
         p_pitch = line_pitch(p_font, 1.1)
         y = band_top + (band_h - p_pitch * len(p_lines)) // 2
         for line in p_lines:
@@ -426,7 +427,7 @@ def render_listing_tiles(item, copy, theme, fonts):
     canvas = overlay(canvas, layer)
     draw = ImageDraw.Draw(canvas)
 
-    title_font, title_lines = fit_text(draw, copy.get("headline", ""), fonts["bold"], 56, 30, W - 100, 2)
+    title_font, title_lines = fit_text(draw, copy.get("headline", ""), fonts["bold"], 66, 34, W - 100, 2, balance=True)
     pitch = line_pitch(title_font)
     y = photo_h - 36 - pitch * len(title_lines)
     canvas = paint_lines(canvas, [(50, y + i * pitch, line, title_font, (255, 255, 255)) for i, line in enumerate(title_lines)],
@@ -448,16 +449,16 @@ def render_listing_tiles(item, copy, theme, fonts):
             fg = theme["on_accent"] if kind == "accent" else ink_for(theme)
             sub = mix(fg, fill, 0.35)
             draw.rounded_rectangle([x0, tile_top, x0 + tile_w, tile_top + tile_h], radius=22, fill=fill)
-            draw_tracked(draw, x0 + 26, tile_top + 22, label, _font(fonts["bold"], 20), sub, 4)
+            draw_tracked(draw, x0 + 26, tile_top + 20, label, _font(fonts["bold"], 22), sub, 4)
             value_h = tile_h - 58 - 22
-            v_font, v_lines = fit_prefer_one_line(draw, str(value), fonts["bold"], 44, 26, 22, tile_w - 52, value_h)
+            v_font, v_lines = fit_prefer_one_line(draw, str(value), fonts["bold"], 48, 28, 24, tile_w - 52, value_h)
             v_pitch = line_pitch(v_font, 1.15)
             vy = tile_top + 58 + max(0, (value_h - v_pitch * len(v_lines)) // 2)
             for line in v_lines:
                 draw.text((x0 + 26, vy), line, font=v_font, fill=fg)
                 vy += v_pitch
 
-    chips = [str(h) for h in (item.get("highlights") or []) if str(h) != rooms][:3]
+    chips = [_sentence_case(h) for h in (item.get("highlights") or []) if str(h) != rooms][:3]
     if chips:
         cx, cy = 50, photo_h + 34 + 150 + 34
         chip_font = _font(fonts["regular"], 26)
@@ -528,3 +529,6 @@ pg.LISTING_TEMPLATES.update({
     "tiles": "Tiles (price, rooms, location)",
 })
 
+
+
+import poster_more  # noqa: E402,F401  (registers the second batch of layouts; needs the helpers defined above)

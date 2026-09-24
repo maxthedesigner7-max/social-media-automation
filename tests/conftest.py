@@ -22,6 +22,7 @@ def isolated_project(tmp_path, monkeypatch):
         "POSTED_LOG_PATH": "logs/posted_log.csv",
         "LAST_RUN_PATH": "logs/last_run.json",
         "METRICS_PATH": "logs/metrics_refreshed.json",
+        "PACK_UNDO_PATH": "logs/pack_undo.json",
         "SETUP_CHECK_PATH": "logs/setup_check.json",
         "PMS_SYNC_PATH": "logs/pms_sync.json",
         "SETTINGS_PATH": "content/settings.json",
@@ -33,6 +34,7 @@ def isolated_project(tmp_path, monkeypatch):
         "LOCK_PATH": ".store.lock",
         "OUTPUT_DIR": "output/posters",
         "PHOTOS_DIR": "content/photos",
+        "LIBRARY_DIR": "content/library",
         "VIDEOS_DIR": "content/videos",
         "DASHBOARD_SECRET_KEY_PATH": ".dashboard_secret",
     }.items():

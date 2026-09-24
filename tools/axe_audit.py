@@ -32,6 +32,8 @@ NOT_PAGES = {
     "history_export": "a CSV download", "leads_export": "a CSV download", "leads_template": "a CSV download",
     "static_logo": "an image", "photo_file": "a file", "poster_file": "a file", "thumb_file": "a file",
     "video_file": "a file", "static": "a file", "style_preview": "an image",
+    "queue_look_thumbnail": "an image", "queue_font_sample": "an image", "library_thumb": "an image",
+    "library_file": "a file",
     "whatsapp_link_status": "JSON for the page's own script",
     "whatsapp_import": "needs the WhatsApp helper running; without it, it goes back to the WhatsApp page",
 }
@@ -41,7 +43,8 @@ def audit_pages(post_id: str, lead_id: str) -> list[str]:
     """The pages to audit, with the sample post and lead filled in."""
     return [
         "/", "/queue", "/queue?view=list", f"/queue?item={post_id}", "/queue?new=1", f"/queue/{post_id}/design",
-        f"/queue/{post_id}/preview", "/schedule", "/styles", f"/styles?post={post_id}", "/leads", "/leads?view=list",
+        f"/queue/{post_id}/preview", "/schedule", "/styles", f"/styles?post={post_id}", "/packs", "/packs/luxury",
+        "/library", "/leads", "/leads?view=list",
         f"/leads/{lead_id}", "/leads/new", "/leads/inbox", "/leads/import", "/analytics", "/history", "/setup",
         "/settings", "/settings/display", "/channels", "/whatsapp", f"/whatsapp/send/{post_id}", "/search?q=ajman",
         "/search?q=nothing-matches-this", "/login?preview=1", "/no-such-page",
@@ -62,6 +65,7 @@ def use_copy(tmp: Path) -> None:
                       "LEADS_PATH": "content/leads.json", "FB_INBOX_PATH": "content/fb_inbox.json",
                       "WA_TOKEN_PATH": ".wa_bridge_token", "WA_LOCK_PATH": ".wa_auto.lock", "LOCK_PATH": ".store.lock",
                       "OUTPUT_DIR": "output/posters", "PHOTOS_DIR": "content/photos", "VIDEOS_DIR": "content/videos",
+                      "LIBRARY_DIR": "content/library", "PACK_UNDO_PATH": "logs/pack_undo.json",
                       "DASHBOARD_SECRET_KEY_PATH": ".dashboard_secret"}.items():
         setattr(config, name, tmp / rel)
     for name in ("ANTHROPIC_API_KEY", "FB_PAGE_ID", "FB_PAGE_ACCESS_TOKEN", "FB_APP_SECRET", "FB_WEBHOOK_VERIFY_TOKEN",
@@ -70,10 +74,29 @@ def use_copy(tmp: Path) -> None:
     config.PMS_API_URL, config.WA_BRIDGE_URL = "", ""
 
 
+def _sample_photo(width: int, height: int, level: int) -> bytes:
+    """A plain picture with some texture, as the bytes of a JPEG: `level` sets how bright it is."""
+    import io
+    import random
+
+    from PIL import Image, ImageDraw
+    rng = random.Random(level)
+    image = Image.new("RGB", (width, height), (level, level, min(255, level + 20)))
+    draw = ImageDraw.Draw(image)
+    for _ in range(120):
+        x, y = rng.randrange(width), rng.randrange(height)
+        shade = max(0, min(255, level + rng.randint(-40, 40)))
+        draw.rectangle([x, y, x + rng.randint(10, 80), y + rng.randint(10, 60)], fill=(shade, shade, shade))
+    out = io.BytesIO()
+    image.save(out, "JPEG")
+    return out.getvalue()
+
+
 def seed() -> tuple[str, str]:
     """Sample data for the pages that would otherwise be empty. Returns (a post id, a lead id)."""
     import config
     import leads
+    import photo_library
     import store
     import whatsapp
     queue = store.load_queue()
@@ -88,6 +111,9 @@ def seed() -> tuple[str, str]:
     leads.add_note(lead["id"], "call", "Called; she will view on Saturday.")
     leads.add_lead({"name": "Omar Khan", "email": "omar@example.com", "source": "call"})
     whatsapp.add_group("Ajman tenants", "https://chat.whatsapp.com/AbCdEfGhIjKlMn", "both", "Weekly posts")
+    if not photo_library.count():                       # so the Photos page shows cards, one good and one weak
+        photo_library.add(_sample_photo(1280, 960, 150), "Sample street")
+        photo_library.add(_sample_photo(400, 300, 30), "Sample dark room")
     now = store.now_iso()
     common = {"fb_post_id": "", "post_item": post_id, "at": now, "received_at": now, "status": "new"}
     store.atomic_write(config.FB_INBOX_PATH, json.dumps({"items": [

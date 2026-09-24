@@ -7,7 +7,9 @@ import approvals
 import arabic
 import config
 import content_generator
+import look_previews
 import permits
+import photo_library
 import poster_designs
 import poster_generator
 import setup_check
@@ -26,6 +28,9 @@ def _settings(part: str) -> str:
                            permit_rule=permits.rule(), permit_rules=permits.RULES, permit_print=permits.print_on_ads(),
                            approval_mode=approvals.mode(), approval_modes=approvals.MODES,
                            style_mode=poster_generator.style_mode(), style_modes=poster_generator.STYLE_MODES,
+                           active_pack=poster_generator.active_pack(),
+                           photo_mode=poster_generator.photo_mode(), photo_modes=poster_generator.PHOTO_MODES,
+                           library_count=photo_library.count(),
                            counts={"themes": len(poster_generator.THEMES), "fonts": len(poster_generator.FONT_PAIRS),
                                    "layouts": len(poster_generator.TEXT_CARD_TEMPLATES)
                                    + len(poster_generator.LISTING_TEMPLATES)})
@@ -64,7 +69,7 @@ def channels_page():
 
 # --- poster styles ------------------------------------------------------------
 
-STYLE_PREVIEW_VERSION = 1  # bump when a layout's drawing changes, so cached gallery previews are redrawn
+STYLE_PREVIEW_VERSION = 2  # bump when a layout's drawing changes, so cached gallery previews are redrawn
 STYLE_SAMPLE_COPY = {
     "headline": "Five things people forget to check during a property viewing",
     "body": "A quick checklist so you are not surprised after you have signed.",
@@ -94,10 +99,15 @@ def styles_page():
     # Rotation entries are whole (layout, theme, font) triples; theme and font are fixed for this page view, so what
     # varies card to card is just which layouts happen to pair with them in the curated list.
     rotation_keys = {t for t, th, f in rotation if th == theme and f == font}
+    pack = poster_generator.active_pack() if poster_generator.style_mode() == "pack" else None
+    if pack:                                     # with a look pack in use, "the rotation" is the pack's own looks
+        rotation_keys = {look["template"] for look in poster_generator.pack_looks(pack, "listing" if kind == "listing"
+                                                                                  else "tip")
+                         if look["theme"] == theme and look["font"] == font}
     return render_template(
         "styles.html", kind=kind, templates=templates, themes=poster_generator.THEMES,
         fonts=poster_generator.FONT_PAIRS, theme=theme, font=font, item=item, current=current,
-        mode=poster_generator.style_mode(), modes=poster_generator.STYLE_MODES, rotation_keys=rotation_keys,
+        mode=poster_generator.style_mode(), modes=poster_generator.STYLE_MODES, rotation_keys=rotation_keys, pack=pack,
         default_template=poster_generator.DEFAULT_TEMPLATE,
         is_brand_combo=theme == poster_generator.DEFAULT_THEME and font == poster_generator.DEFAULT_FONT,
     )
@@ -110,7 +120,8 @@ def style_preview(kind, template, theme, font):
     if kind not in ("text", "listing") or template not in templates or theme not in poster_generator.THEMES \
             or font not in poster_generator.FONT_PAIRS:
         abort(404)
-    target = config.OUTPUT_DIR / "styles" / f"v{STYLE_PREVIEW_VERSION}-{kind}-{template}-{theme}-{font}.jpg"
+    target = config.OUTPUT_DIR / "styles" / (f"v{STYLE_PREVIEW_VERSION}-{look_previews.code_digest()}-{kind}-"
+                                             f"{template}-{theme}-{font}.jpg")
     if not target.is_file():
         if kind == "listing":
             sample = {"id": "sample", "type": "listing", **STYLE_SAMPLE_LISTING,
@@ -118,10 +129,13 @@ def style_preview(kind, template, theme, font):
             copy = STYLE_SAMPLE_LISTING_COPY
         else:
             sample, copy = {"id": "sample", "type": "tip"}, STYLE_SAMPLE_COPY
+            if template in poster_generator.PHOTO_TEMPLATES:      # a sample picture, never one of your photos
+                sample["_photo_image"] = poster_designs.sample_photo(poster_generator.THEMES[theme])
         image = poster_generator.render_poster_image(sample, copy, {"template": template, "theme": theme, "font": font})
         image.thumbnail((640, 640))
         target.parent.mkdir(parents=True, exist_ok=True)
         image.convert("RGB").save(target, "JPEG", quality=86)
+        look_previews.prune(target.parent)
     return send_from_directory(target.parent, target.name, max_age=3600)
 
 
@@ -201,6 +215,18 @@ def settings_poster_language():
                 f"keep{'s' if pinned == 1 else ''} the language {'it has' if pinned == 1 else 'they have'} now.")
     flash(f"Saved: new posters are drawn in {poster_generator.LANGUAGE_MODES[mode].lower()}.{note}", "success")
     return redirect(url_for("settings_page") + "#poster-language")
+
+
+@app.route("/settings/photo-enhance", methods=["POST"])
+def settings_photo_enhance():
+    mode = request.form.get("mode", "")
+    if mode not in poster_generator.PHOTO_MODES:
+        flash("Choose one of the options.", "error")
+    else:
+        store.set_setting("photo_enhance", mode)
+        flash(f"Saved: {poster_generator.PHOTO_MODES[mode][0].lower()}{poster_generator.PHOTO_MODES[mode][1:]}. "
+              "Your stored photos are never changed; this only affects how posters are drawn.", "success")
+    return redirect(url_for("settings_page") + "#poster-photos")
 
 
 @app.route("/settings/poster-style", methods=["POST"])

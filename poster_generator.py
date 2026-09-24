@@ -15,6 +15,7 @@ Text never gets silently cut off: headlines/bodies shrink to fit their box
 from __future__ import annotations
 
 import contextvars
+import math
 import re
 import sys
 import zlib
@@ -27,6 +28,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps, ImageStat
 import arabic
 import config
 import permits
+import photo_library
+import photos
 import store
 
 W, H = config.POSTER_SIZE
@@ -119,7 +122,15 @@ _FONT_SEARCH.update({
                     f"{_LIBERATION}/LiberationSans-Regular.ttf", f"{_DEJAVU}/DejaVuSans.ttf"],
     },
 })
+_FONT_SEARCH.update({
+    "optima": _collection("Optima.ttc", ("Bold",), ("Regular",), root=_SYS),
+    "palatino": _collection("Palatino.ttc", ("Bold",), ("Regular",), sans=False, root=_SYS),
+    "charter": _collection("Charter.ttc", ("Bold",), ("Roman",), sans=False),
+    "condensed": _collection("Avenir Next Condensed.ttc", ("Heavy", "Bold"), ("Medium", "Regular"), root=_SYS),
+})
 _FONT_LABELS.update({
+    "optima": "Optima (elegant, flared)", "palatino": "Palatino (book serif)", "charter": "Charter (modern serif)",
+    "condensed": "Condensed (tall poster type)",
     "futura": "Futura (modern geometric)", "avenir": "Avenir (clean modern)", "didot": "Didot (elegant serif)",
     "baskerville": "Baskerville (classic serif)", "rockwell": "Rockwell (friendly slab)",
     "impact": "Impact (bold poster)",
@@ -198,6 +209,68 @@ THEMES.update({
         "gradient": [(217, 249, 157), (101, 163, 13), (10, 30, 14)],
     },
 })
+THEMES.update({
+    "sand": {
+        "label": "Desert Sand",
+        "accent": (201, 150, 84), "accent_dark": (150, 104, 48), "on_accent": (36, 24, 12),
+        "bg_top": (48, 36, 24), "bg_bottom": (28, 20, 12),
+        "gradient": [(244, 222, 186), (201, 150, 84), (70, 44, 24)],
+    },
+    "teal": {
+        "label": "Gulf Teal",
+        "accent": (20, 184, 166), "accent_dark": (13, 130, 120), "on_accent": (3, 32, 30),
+        "bg_top": (6, 38, 40), "bg_bottom": (3, 22, 24),
+        "gradient": [(153, 246, 228), (20, 150, 140), (4, 40, 48)],
+    },
+    "rose": {
+        "label": "Pearl Rose",
+        "accent": (226, 120, 150), "accent_dark": (168, 60, 100), "on_accent": (60, 10, 30),
+        "bg_top": (52, 20, 36), "bg_bottom": (30, 10, 22),
+        "gradient": [(255, 214, 224), (232, 121, 155), (80, 24, 60)],
+    },
+    "burgundy": {
+        "label": "Burgundy & Champagne",
+        "accent": (201, 168, 106), "accent_dark": (160, 126, 62), "on_accent": (48, 10, 20),
+        "bg_top": (64, 12, 28), "bg_bottom": (36, 6, 16),
+        "gradient": [(196, 90, 110), (122, 24, 52), (30, 4, 14)],
+    },
+    "sage": {
+        "label": "Sage Green",
+        "accent": (132, 169, 140), "accent_dark": (82, 121, 96), "on_accent": (14, 32, 20),
+        "bg_top": (24, 38, 30), "bg_bottom": (14, 24, 18),
+        "gradient": [(214, 232, 214), (122, 160, 132), (30, 52, 40)],
+    },
+    "cobalt": {
+        "label": "Cobalt Blue",
+        "accent": (37, 99, 235), "accent_dark": (29, 78, 216), "on_accent": (255, 255, 255),
+        "bg_top": (10, 22, 58), "bg_bottom": (5, 12, 34),
+        "gradient": [(147, 197, 253), (37, 99, 235), (10, 20, 70)],
+    },
+    "copper": {
+        "label": "Onyx & Copper",
+        "accent": (205, 127, 50), "accent_dark": (160, 90, 30), "on_accent": (24, 14, 6),
+        "bg_top": (26, 26, 29), "bg_bottom": (12, 12, 14),
+        "gradient": [(232, 180, 130), (160, 96, 44), (20, 20, 22)],
+    },
+    "slate": {
+        "label": "Slate",
+        "accent": (148, 163, 184), "accent_dark": (100, 116, 139), "on_accent": (15, 23, 42),
+        "bg_top": (18, 26, 44), "bg_bottom": (8, 12, 26),
+        "gradient": [(203, 213, 225), (100, 116, 139), (15, 23, 42)],
+    },
+    "saffron": {
+        "label": "Saffron",
+        "accent": (245, 158, 11), "accent_dark": (204, 110, 6), "on_accent": (40, 22, 2),
+        "bg_top": (44, 28, 8), "bg_bottom": (24, 14, 4),
+        "gradient": [(254, 240, 138), (245, 158, 11), (90, 40, 10)],
+    },
+    "forest": {
+        "label": "Forest & Gold",
+        "accent": (212, 175, 55), "accent_dark": (166, 130, 20), "on_accent": (10, 30, 18),
+        "bg_top": (8, 38, 24), "bg_bottom": (4, 22, 14),
+        "gradient": [(134, 194, 150), (22, 101, 52), (4, 30, 20)],
+    },
+})
 DEFAULT_THEME = "orange"
 
 TEXT_CARD_TEMPLATES = {
@@ -274,17 +347,40 @@ def _ellipsize(draw: ImageDraw.ImageDraw, line: str, font: ImageFont.FreeTypeFon
     return line[:low].rstrip() + "…"
 
 
+def _widest_word(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont) -> float:
+    return max((draw.textlength(word, font=font) for word in text.split()), default=0)
+
+
+def balance_lines(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, max_width: int,
+                  lines: list[str]) -> list[str]:
+    """The same number of lines as `lines`, but with their lengths evened out: the narrowest width that still wraps
+    into that many lines. Greedy wrapping leaves a lone word on the last line ("...back in / full"); this doesn't."""
+    if len(lines) < 2:
+        return lines
+    low, high = max(max_width // 2, math.ceil(_widest_word(draw, text, font))), max_width   # never narrower than a word
+    while low < high:
+        mid = (low + high) // 2
+        if len(wrap_text(draw, text, font, mid)) <= len(lines):
+            high = mid
+        else:
+            low = mid + 1
+    balanced = wrap_text(draw, text, font, high)
+    return balanced if len(balanced) == len(lines) else lines
+
+
 def fit_text(draw: ImageDraw.ImageDraw, text: str, font_path: str, start_size: int, min_size: int,
-             max_width: int, max_lines: int) -> tuple[ImageFont.FreeTypeFont, list[str]]:
-    """Largest font size (start_size down to min_size) at which `text` wraps into
-    at most `max_lines` lines. If it still doesn't fit at min_size, the last
-    line ends in an ellipsis - text is shortened visibly, never dropped silently."""
+             max_width: int, max_lines: int, balance: bool = False) -> tuple[ImageFont.FreeTypeFont, list[str]]:
+    """Largest font size (start_size down to min_size) at which `text` wraps into at most `max_lines` lines without
+    cutting a word in half (a word is only ever split at min_size, as a last resort). If it still doesn't fit at
+    min_size, the last line ends in an ellipsis - text is shortened visibly, never dropped silently.
+    `balance` evens the line lengths out (headlines) instead of leaving a short last line."""
     size = start_size
     while True:
         font = _font(font_path, size)
         lines = wrap_text(draw, text, font, max_width)
-        if len(lines) <= max_lines:
-            return font, lines
+        whole_words = _widest_word(draw, text, font) <= max_width
+        if len(lines) <= max_lines and (whole_words or size <= min_size):
+            return font, balance_lines(draw, text, font, max_width, lines) if balance else lines
         if size <= min_size:
             break
         size = max(min_size, size - 2)
@@ -297,21 +393,29 @@ def line_pitch(font: ImageFont.FreeTypeFont, ratio: float = 1.18) -> int:
     return round(font.size * ratio)
 
 
+ARABIC_SCALE = 1.14      # Arabic letters are drawn smaller than Latin ones at the same size
+
+
 def layout_text_block(draw: ImageDraw.ImageDraw, headline: str, body: str, fonts: dict, max_w: int, avail_h: int,
                       head: tuple[int, int, int], body_cfg: tuple[int, int, int], gap: int) -> dict:
     """Fit a headline + body pair into a box: shrinks both (never below their
     minimums) until they satisfy the line limits AND the available height.
-    head / body_cfg are (start_size, min_size, max_lines)."""
+    head / body_cfg are (start_size, min_size, max_lines). Both wrap to even line lengths, and right-to-left text
+    starts (and stops shrinking) at ARABIC_SCALE times the size."""
+    rtl = bool(getattr(draw, "rtl", False))
+    scale = ARABIC_SCALE if rtl else 1
+    head = (round(head[0] * scale), round(head[1] * scale), head[2])
+    body_cfg = (round(body_cfg[0] * scale), round(body_cfg[1] * scale), body_cfg[2])
     h_size, b_size = head[0], body_cfg[0]
     while True:
-        hf, hl = fit_text(draw, headline, fonts["bold"], h_size, head[1], max_w, head[2])
-        bf, bl = fit_text(draw, body, fonts["regular"], b_size, body_cfg[1], max_w, body_cfg[2])
+        hf, hl = fit_text(draw, headline, fonts["bold"], h_size, head[1], max_w, head[2], balance=True)
+        bf, bl = fit_text(draw, body, fonts["regular"], b_size, body_cfg[1], max_w, body_cfg[2], balance=True)
         h_pitch, b_pitch = line_pitch(hf), line_pitch(bf, 1.35)
         content_h = len(hl) * h_pitch + (gap + len(bl) * b_pitch if bl else 0)
         if content_h <= avail_h or (h_size <= head[1] and b_size <= body_cfg[1]):
             return {"head_font": hf, "head_lines": hl, "head_pitch": h_pitch,
                     "body_font": bf, "body_lines": bl, "body_pitch": b_pitch, "height": content_h,
-                    "rtl": bool(getattr(draw, "rtl", False)), "max_w": max_w}
+                    "rtl": rtl, "max_w": max_w}
         h_size, b_size = max(head[1], h_size - 2), max(body_cfg[1], b_size - 1)
 
 
@@ -369,15 +473,25 @@ def soft_blur(image: Image.Image, radius: float) -> Image.Image:
     return small.filter(ImageFilter.GaussianBlur(radius / factor)).resize(image.size, Image.BICUBIC)
 
 
+# What lies behind a frosted panel swings from dark to bright, and one text colour can't be read against all of it. So
+# the tint evens the panel out: milky white under dark text where the backdrop is light overall, smoky black under
+# white text where it is dark. Measured at the extremes of the panel, that keeps text at or above 4.5:1.
+GLASS_LIGHT_TINT = (255, 255, 255, 158)
+GLASS_DARK_TINT = (8, 10, 16, 128)
+GLASS_LIGHT_ABOVE = 128          # mean brightness (0-255) of the blurred backdrop at which the panel turns light
+
+
 def glass_panel(canvas: Image.Image, box: tuple[int, int, int, int], radius: int = 32,
-                 blur_radius: int = 32, tint_alpha: int = 50) -> None:
-    """Frosted-glass effect in place on an RGB canvas: blurs whatever is
-    currently behind `box`, tints it translucent white, and clips to rounded
-    corners - the whole visual trick behind glassmorphism in three steps."""
+                 blur_radius: int = 32, tint_alpha: int | None = None) -> bool:
+    """Frosted-glass effect in place on an RGB canvas: blurs whatever is currently behind `box`, tints it (light or
+    dark, whichever the backdrop needs for readable text), and clips to rounded corners. Returns True when the panel
+    came out light (dark text), False when dark (white text). `tint_alpha` overrides the tint's strength."""
     x0, y0, x1, y1 = box
     region = canvas.crop(box).convert("RGBA")
     blurred = region.filter(ImageFilter.GaussianBlur(blur_radius))
-    tint = Image.new("RGBA", blurred.size, (255, 255, 255, tint_alpha))
+    light = ImageStat.Stat(blurred.convert("L").resize((48, 48))).mean[0] >= GLASS_LIGHT_ABOVE
+    color = GLASS_LIGHT_TINT if light else GLASS_DARK_TINT
+    tint = Image.new("RGBA", blurred.size, (*color[:3], color[3] if tint_alpha is None else tint_alpha))
     glass = Image.alpha_composite(blurred, tint).convert("RGB")
 
     mask = Image.new("L", (x1 - x0, y1 - y0), 0)
@@ -386,6 +500,7 @@ def glass_panel(canvas: Image.Image, box: tuple[int, int, int, int], radius: int
 
     draw = ImageDraw.Draw(canvas)
     draw.rounded_rectangle(box, radius=radius, outline=(255, 255, 255), width=2)
+    return light
 
 
 def readable_on_light(color: tuple[int, int, int]) -> tuple[int, int, int]:
@@ -398,15 +513,15 @@ def readable_on_light(color: tuple[int, int, int]) -> tuple[int, int, int]:
     return tuple(int(c * 0.35) for c in color)
 
 
-def panel_palette(canvas: Image.Image, box: tuple[int, int, int, int], theme: dict) -> dict:
+def panel_palette(canvas: Image.Image, box: tuple[int, int, int, int], theme: dict, light: bool | None = None) -> dict:
     """Text colors for a frosted panel that stay readable whatever is behind it.
 
-    The glass tint is only ~20% white, so over a dark theme or a dark photo the
-    panel itself is dark - fixed dark text would vanish. Measure the finished
-    panel's brightness and pick dark or light text (and eyebrow) to match."""
-    mean = ImageStat.Stat(canvas.crop(box).convert("L").resize((48, 48))).mean[0]
-    if mean >= 135:
-        return {"dark": False, "head": (26, 27, 30), "body": (60, 61, 67), "meta": (70, 71, 77),
+    `light` is what glass_panel() returned (dark text on a light panel, white text on a dark one); without it the
+    finished panel's brightness is measured and dark or light text (and eyebrow) chosen to match."""
+    if light is None:
+        light = ImageStat.Stat(canvas.crop(box).convert("L").resize((48, 48))).mean[0] >= 135
+    if light:
+        return {"dark": False, "head": (20, 21, 24), "body": (42, 43, 48), "meta": (52, 53, 58),
                 "eyebrow": readable_on_light(theme["accent_dark"])}
     return {"dark": True, "head": (255, 255, 255), "body": (228, 230, 236), "meta": (232, 234, 238),
             "eyebrow": (255, 255, 255)}
@@ -468,20 +583,23 @@ def draw_footer_bar(canvas: Image.Image, draw: ImageDraw.ImageDraw, theme: dict,
 
     paste_logo(canvas, 40, bar_top + 20, 260, bar_h - 40)
 
-    contact_font = _font(fonts["bold"], 26)
-    sub_font = _font(fonts["regular"], 22)
+    # The contact details are always in the plain brand sans: Impact squeezes a phone number and Didot's hairlines
+    # vanish at this size, and the number is the one thing on the poster that has to be read.
+    plain = FONT_PAIRS[DEFAULT_FONT]
+    contact_font = _font(plain["bold"] or fonts["bold"], 36)
+    sub_font = _font(plain["regular"] or fonts["regular"], 26)
     right_x = W - 40
     line1 = config.PHONE
     line2 = f"{config.WEBSITE}  ·  {config.EMAIL}"
     w1 = draw.textlength(line1, font=contact_font)
     w2 = draw.textlength(line2, font=sub_font)
     permit = _permit_line.get()
-    up = 14 if permit else 0  # make room for the permit line under the contact details
-    draw.text((right_x - w1, bar_top + 38 - up), line1, font=contact_font, fill=config.COLOR_NAVY)
-    draw.text((right_x - w2, bar_top + 78 - up), line2, font=sub_font, fill=(90, 90, 90))
+    up = 18 if permit else 0  # make room for the permit line under the contact details
+    draw.text((right_x - w1, bar_top + 30 - up), line1, font=contact_font, fill=config.COLOR_NAVY)
+    draw.text((right_x - w2, bar_top + 80 - up), line2, font=sub_font, fill=(80, 80, 80))
     if permit:
-        permit_font = _font(fonts["regular"], 24)
-        draw.text((right_x - draw.textlength(permit, font=permit_font), bar_top + 108), permit, font=permit_font,
+        permit_font = _font(plain["regular"] or fonts["regular"], 24)
+        draw.text((right_x - draw.textlength(permit, font=permit_font), bar_top + 112), permit, font=permit_font,
                   fill=(60, 60, 60))
 
 
@@ -491,11 +609,11 @@ def render_text_card_classic(item: dict, copy: dict, eyebrow: str, theme: dict, 
     draw = new_draw(canvas)
 
     draw.rectangle([0, 0, W, 14], fill=theme["accent"])
-    draw_eyebrow(draw, eyebrow, _font(fonts["bold"], 30), theme["accent"], 60, W - 60, 90)
+    draw_eyebrow(draw, eyebrow, _font(fonts["bold"], 34), theme["accent"], 60, W - 60, 90)
 
     top, bottom, gap = 200, H - 150 - 40, 30
     block = layout_text_block(draw, copy.get("headline", ""), copy.get("body", ""), fonts, W - 120, bottom - top,
-                              head=(64, 40, 5), body_cfg=(32, 24, 6), gap=gap)
+                              head=(96, 54, 5), body_cfg=(44, 30, 5), gap=gap)
     draw_text_block(draw, block, 60, top, bottom, gap, config.COLOR_WHITE, (210, 214, 222))
 
     draw_footer_bar(canvas, draw, theme, fonts)
@@ -507,11 +625,11 @@ def render_text_card_bold(item: dict, copy: dict, eyebrow: str, theme: dict, fon
     canvas = Image.new("RGB", (W, H), theme["accent"])
     draw = new_draw(canvas)
 
-    draw_eyebrow(draw, eyebrow, _font(fonts["bold"], 26), theme["on_accent"], 60, W - 60, 70)
+    draw_eyebrow(draw, eyebrow, _font(fonts["bold"], 32), theme["on_accent"], 60, W - 60, 70)
 
     top, bottom, gap = 150, H - 150 - 40, 26
     block = layout_text_block(draw, copy.get("headline", ""), copy.get("body", ""), fonts, W - 120, bottom - top,
-                              head=(76, 46, 5), body_cfg=(30, 22, 5), gap=gap)
+                              head=(112, 60, 5), body_cfg=(42, 30, 5), gap=gap)
     body_color = theme["on_accent"] if theme["on_accent"] != (255, 255, 255) else (255, 240, 235)
     draw_text_block(draw, block, 60, top, bottom, gap, theme["on_accent"], body_color)
 
@@ -530,12 +648,12 @@ def render_text_card_glass(item: dict, copy: dict, eyebrow: str, theme: dict, fo
     ])
 
     panel_box = (56, 150, W - 56, H - 150 - 40)
-    glass_panel(canvas, panel_box, radius=36, blur_radius=34, tint_alpha=54)
+    light = glass_panel(canvas, panel_box, radius=36, blur_radius=34)
     draw = new_draw(canvas)
 
     pad = 42
-    colors = panel_palette(canvas, panel_box, theme)
-    draw_eyebrow(draw, eyebrow, _font(fonts["bold"], 27), colors["eyebrow"], panel_box[0] + pad, panel_box[2] - pad,
+    colors = panel_palette(canvas, panel_box, theme, light)
+    draw_eyebrow(draw, eyebrow, _font(fonts["bold"], 32), colors["eyebrow"], panel_box[0] + pad, panel_box[2] - pad,
                  panel_box[1] + 36)
     if colors["dark"]:  # white eyebrow keeps it legible; a short accent bar keeps the theme color present
         bar_x = (panel_box[2] - pad - 64) if getattr(draw, "rtl", False) else panel_box[0] + pad
@@ -545,7 +663,7 @@ def render_text_card_glass(item: dict, copy: dict, eyebrow: str, theme: dict, fo
     top, bottom, gap = panel_box[1] + 96, panel_box[3] - 40, 24
     block = layout_text_block(draw, copy.get("headline", ""), copy.get("body", ""), fonts,
                               (panel_box[2] - panel_box[0]) - pad * 2, bottom - top,
-                              head=(56, 38, 5), body_cfg=(30, 22, 5), gap=gap)
+                              head=(88, 50, 5), body_cfg=(42, 30, 5), gap=gap)
     draw_text_block(draw, block, panel_box[0] + pad, top, bottom, gap, colors["head"], colors["body"])
 
     draw_footer_bar(canvas, draw, theme, fonts)
@@ -569,6 +687,38 @@ def _listing_cover_photo(item: dict) -> Path:
     return config.BASE_DIR / cover if cover else Path("")
 
 
+PHOTO_MODES = {
+    "auto": "Improve my photos for posters (recommended)",
+    "off": "Use my photos exactly as they are",
+}
+
+
+def photo_mode() -> str:
+    """"auto": every photo drawn on a poster is improved and cropped smartly (photos.prepare); "off": the plain
+    centre crop of the photo as uploaded. The stored photo is never changed either way."""
+    mode = store.get_setting("photo_enhance", "auto")
+    return mode if isinstance(mode, str) and mode in PHOTO_MODES else "auto"
+
+
+def fit_photo(image: Image.Image, width: int, height: int) -> Image.Image:
+    """A photo as exactly width x height, the way the photo setting says."""
+    if photo_mode() == "off":
+        return cover_resize(image, width, height)
+    return photos.prepare(image, width, height)
+
+
+def photo_signature(item: dict, language: str = "en") -> list | None:
+    """What decides which photo pixels a poster shows, for the approval: None if it uses no photo, else [the photo
+    setting, the library photo it is drawn over (None for a listing, which shows its own photos)]."""
+    style = style_for(item, language)
+    listing_photos = item.get("type") == "listing" and bool(item.get("photo") or item.get("photos"))
+    behind = style["template"] in PHOTO_TEMPLATES
+    if not (listing_photos or behind):
+        return None
+    chosen = photo_library.resolve(item) if behind else None
+    return [photo_mode(), chosen.name if chosen else None]
+
+
 def _cover_photo(item: dict, width: int, height: int) -> Image.Image | None:
     """The listing's cover photo cropped to width x height, or None (-> gradient placeholder)."""
     if item.get("_photo_image") is not None:  # in-memory sample picture, only ever set by the style gallery
@@ -578,7 +728,7 @@ def _cover_photo(item: dict, width: int, height: int) -> Image.Image | None:
         if path != Path(""):  # a photo was set but the file isn't there - worth knowing about
             print(f"WARNING: photo {path} not found - using the placeholder background.", file=sys.stderr)
         return None
-    return cover_resize(_open_photo(path), width, height)
+    return fit_photo(_open_photo(path), width, height)
 
 
 BADGE_H = 68  # price badge: 36px text + 16px padding top and bottom
@@ -588,12 +738,18 @@ def _draw_price_badge(draw: ImageDraw.ImageDraw, price: str, x: int, bottom_y: i
                       max_w: int = W - 80) -> None:
     if not price:
         return
-    pad_x, pad_y = 26, 16
-    badge_font, lines = fit_text(draw, price, fonts["bold"], 36, 22, max_w - pad_x * 2, 1)
+    pad_x, pad_y = 28, 11
+    badge_font, lines = fit_text(draw, price, fonts["bold"], 42, 24, max_w - pad_x * 2, 1)
     text = lines[0] if lines else price
     badge_w = int(draw.textlength(text, font=badge_font) + pad_x * 2)
     draw.rounded_rectangle([x, bottom_y - BADGE_H, x + badge_w, bottom_y], radius=14, fill=theme["accent"])
     draw.text((x + pad_x, bottom_y - BADGE_H + pad_y), text, font=badge_font, fill=theme["on_accent"])
+
+
+def _sentence_case(text) -> str:
+    """The first letter capitalised, nothing else touched: highlights are typed "swimming pool" or "Covered parking"."""
+    text = str(text).strip()
+    return text[:1].upper() + text[1:]
 
 
 def _spec_line(item: dict) -> str:
@@ -626,7 +782,7 @@ def render_listing_classic(item: dict, copy: dict, theme: dict, fonts: dict) -> 
     _draw_price_badge(draw, item.get("price", ""), 40, photo_h - 30, theme, fonts)
 
     panel_top = photo_h + 24
-    title_font, title_lines = fit_text(draw, copy.get("headline", ""), fonts["bold"], 46, 30, W - 80, 2)
+    title_font, title_lines = fit_text(draw, copy.get("headline", ""), fonts["bold"], 56, 34, W - 80, 2, balance=True)
     pitch = line_pitch(title_font)
     for i, line in enumerate(title_lines):
         draw.text((40, panel_top + i * pitch), line, font=title_font, fill=config.COLOR_NAVY)
@@ -634,22 +790,22 @@ def render_listing_classic(item: dict, copy: dict, theme: dict, fonts: dict) -> 
     meta_y = panel_top + pitch * len(title_lines) + 14
     location = item.get("location", "")
     if location:
-        meta_font, loc_lines = fit_text(draw, location, fonts["regular"], 30, 22, W - 64 - 40, 1)
+        meta_font, loc_lines = fit_text(draw, location, fonts["regular"], 34, 24, W - 64 - 40, 1)
         draw.ellipse([40, meta_y + 8, 52, meta_y + 20], fill=theme["accent"])
         draw.text((64, meta_y), loc_lines[0], font=meta_font, fill=(80, 80, 80))
 
     next_y = meta_y + 42
     spec_line = _spec_line(item)
     if spec_line:
-        draw.text((64, next_y), spec_line, font=_font(fonts["regular"], 30), fill=(80, 80, 80))
-        next_y += 44
+        draw.text((64, next_y), spec_line, font=_font(fonts["regular"], 34), fill=(80, 80, 80))
+        next_y += 48
 
-    line_h = 38
+    line_h = 42
     next_y += 14
     footer_margin = H - 150 - 12
     max_highlights = max(0, (footer_margin - next_y) // line_h)
     for highlight in item.get("highlights", [])[:max_highlights]:
-        hl_font, hl_lines = fit_text(draw, str(highlight), fonts["regular"], 26, 18, W - 64 - 40, 1)
+        hl_font, hl_lines = fit_text(draw, _sentence_case(highlight), fonts["regular"], 30, 20, W - 64 - 40, 1)
         if not hl_lines:
             continue
         draw.ellipse([44, next_y + 6, 54, next_y + 16], fill=config.COLOR_NAVY)
@@ -673,9 +829,9 @@ def render_listing_magazine(item: dict, copy: dict, theme: dict, fonts: dict) ->
 
     # Measure the text block bottom-up first, so the scrim can be sized to
     # exactly cover it regardless of how many title lines/highlights there are.
-    title_font, title_lines = fit_text(draw, copy.get("headline", ""), fonts["bold"], 50, 32, W - 80, 2)
+    title_font, title_lines = fit_text(draw, copy.get("headline", ""), fonts["bold"], 62, 36, W - 80, 2, balance=True)
     title_pitch = line_pitch(title_font)
-    meta_font, meta_lines = fit_text(draw, _meta_line(item), fonts["regular"], 28, 20, W - 80, 1)
+    meta_font, meta_lines = fit_text(draw, _meta_line(item), fonts["regular"], 32, 22, W - 80, 1)
     meta_line = meta_lines[0] if meta_lines else ""
 
     price = item.get("price", "")
@@ -726,9 +882,9 @@ def render_listing_glass(item: dict, copy: dict, theme: dict, fonts: dict) -> Im
     panel_pad = 30
     panel_left, panel_right = 40, W - 40
     text_w = (panel_right - panel_left) - panel_pad * 2
-    title_font, title_lines = fit_text(draw, copy.get("headline", ""), fonts["bold"], 42, 28, text_w, 2)
+    title_font, title_lines = fit_text(draw, copy.get("headline", ""), fonts["bold"], 54, 32, text_w, 2, balance=True)
     title_pitch = line_pitch(title_font)
-    meta_font, meta_lines = fit_text(draw, _meta_line(item), fonts["regular"], 26, 18, text_w, 1)
+    meta_font, meta_lines = fit_text(draw, _meta_line(item), fonts["regular"], 31, 20, text_w, 1)
     meta_line = meta_lines[0] if meta_lines else ""
 
     price = item.get("price", "")
@@ -739,9 +895,9 @@ def render_listing_glass(item: dict, copy: dict, theme: dict, fonts: dict) -> Im
 
     panel_top = photo_h - panel_h - 30
     panel_box = (panel_left, panel_top, panel_right, panel_top + panel_h)
-    glass_panel(canvas, panel_box, radius=28, blur_radius=30, tint_alpha=62)
+    light = glass_panel(canvas, panel_box, radius=28, blur_radius=30)
     draw = ImageDraw.Draw(canvas)
-    colors = panel_palette(canvas, panel_box, theme)
+    colors = panel_palette(canvas, panel_box, theme, light)
 
     y = panel_top + panel_pad
     for line in title_lines:
@@ -831,6 +987,142 @@ LISTING_ROTATION = [
     ("tiles", "midnight", "avenir"), ("magazine", "navy_gold", "georgia"), ("frame", "royal", "baskerville"),
     ("band", "terracotta", "rockwell"), ("tiles", "orange", "trebuchet"),
 ]
+# Ready-made looks: named (layout, colour theme, font) combinations for the poster editor's picker, chosen so each one
+# is legible and on-brand. The first of each list is the brand default. Arabic posters only get the ones whose layout
+# is right-to-left aware.
+TEXT_LOOKS = [
+    {"key": "swiss-orange", "name": "Swiss Orange", "template": "glass", "theme": "orange", "font": "arial"},
+    {"key": "desert-luxe", "name": "Desert Luxe", "template": "arch", "theme": "sand", "font": "optima"},
+    {"key": "gulf-steps", "name": "Gulf Steps", "template": "steps", "theme": "teal", "font": "avenir"},
+    {"key": "night-city", "name": "Night City", "template": "skyline", "theme": "midnight", "font": "futura"},
+    {"key": "paper-editorial", "name": "Paper Editorial", "template": "editorial", "theme": "terracotta",
+     "font": "didot"},
+    {"key": "loud-and-proud", "name": "Loud & Proud", "template": "statement", "theme": "orange", "font": "condensed"},
+    {"key": "calm-checklist", "name": "Calm Checklist", "template": "checklist", "theme": "sage", "font": "charter"},
+    {"key": "royal-gold", "name": "Royal Gold", "template": "glass", "theme": "burgundy", "font": "palatino"},
+    {"key": "swiss-grid", "name": "Swiss Grid", "template": "swiss", "theme": "cobalt", "font": "arial"},
+    {"key": "spotlight", "name": "Spotlight", "template": "glow", "theme": "copper", "font": "avenir"},
+    {"key": "topic-icon", "name": "Topic Icon", "template": "icon", "theme": "ocean", "font": "trebuchet"},
+    {"key": "blueprint", "name": "Blueprint", "template": "blueprint", "theme": "ocean", "font": "futura"},
+    {"key": "sunset-quote", "name": "Sunset Quote", "template": "quote", "theme": "sunset", "font": "baskerville"},
+    {"key": "slate-split", "name": "Slate Split", "template": "split", "theme": "slate", "font": "avenir"},
+    {"key": "forest-aurora", "name": "Forest Aurora", "template": "aurora", "theme": "forest", "font": "georgia"},
+    {"key": "saffron-pop", "name": "Saffron Pop", "template": "bold", "theme": "saffron", "font": "impact"},
+    {"key": "midnight-classic", "name": "Midnight Classic", "template": "classic", "theme": "midnight",
+     "font": "avenir"},
+    {"key": "ocean-glass", "name": "Ocean Glass", "template": "glass", "theme": "ocean", "font": "avenir"},
+    {"key": "emerald-bold", "name": "Emerald Bold", "template": "bold", "theme": "emerald", "font": "trebuchet"},
+    {"key": "sage-glass", "name": "Sage Glass", "template": "glass", "theme": "sage", "font": "charter"},
+    {"key": "teal-icon", "name": "Teal Icon", "template": "icon", "theme": "teal", "font": "avenir"},
+    {"key": "cobalt-statement", "name": "Cobalt Statement", "template": "statement", "theme": "cobalt",
+     "font": "condensed"},
+    # these four put your photo library behind the words, so they are only offered once the library has a photo
+    {"key": "photo-story", "name": "Photo Story", "template": "photo_story", "theme": "orange", "font": "arial",
+     "photo": True},
+    {"key": "photo-frost", "name": "Photo Frost", "template": "photo_frost", "theme": "navy_gold", "font": "georgia",
+     "photo": True},
+    {"key": "photo-split", "name": "Photo Split", "template": "photo_split", "theme": "teal", "font": "avenir",
+     "photo": True},
+    {"key": "photo-tint", "name": "Photo Tint", "template": "photo_tint", "theme": "cobalt", "font": "condensed",
+     "photo": True},
+]
+LISTING_LOOKS = [
+    {"key": "swiss-orange", "name": "Swiss Orange", "template": "glass", "theme": "orange", "font": "arial"},
+    {"key": "magazine-night", "name": "Magazine Night", "template": "magazine", "theme": "navy_gold",
+     "font": "georgia"},
+    {"key": "ribbon-cobalt", "name": "Ribbon Cobalt", "template": "ribbon", "theme": "cobalt", "font": "avenir"},
+    {"key": "split-luxe", "name": "Split Luxe", "template": "split", "theme": "burgundy", "font": "optima"},
+    {"key": "gallery-sage", "name": "Gallery Sage", "template": "gallery", "theme": "sage", "font": "charter"},
+    {"key": "round-sunset", "name": "Round Sunset", "template": "round", "theme": "sunset", "font": "avenir"},
+    {"key": "polaroid", "name": "Polaroid", "template": "frame", "theme": "royal", "font": "baskerville"},
+    {"key": "ocean-band", "name": "Ocean Band", "template": "band", "theme": "ocean", "font": "futura"},
+    {"key": "midnight-tiles", "name": "Midnight Tiles", "template": "tiles", "theme": "midnight",
+     "font": "avenir"},
+    {"key": "desert-ribbon", "name": "Desert Ribbon", "template": "ribbon", "theme": "sand", "font": "optima"},
+    {"key": "classic-card", "name": "Classic Card", "template": "classic", "theme": "orange", "font": "arial"},
+    {"key": "teal-gallery", "name": "Teal Gallery", "template": "gallery", "theme": "teal", "font": "avenir"},
+    {"key": "sage-split", "name": "Sage Split", "template": "split", "theme": "sage", "font": "charter"},
+]
+
+# Look packs: a set of ready-made looks with one mood, in an order that never puts the same layout next to itself
+# (going round the list and back to its start), so a feed in one pack still varies from post to post.
+LOOK_PACKS = [
+    {"key": "brand", "name": "Brand orange",
+     "blurb": "One look for every post: Glass in Swiss Orange. Instantly recognisable.",
+     "text": ["swiss-orange"], "listing": ["swiss-orange"]},
+    {"key": "luxury", "name": "Luxury",
+     "blurb": "Deep colours, serif type and gold: for premium homes and a calm, confident voice.",
+     "text": ["royal-gold", "desert-luxe", "paper-editorial", "spotlight", "forest-aurora"],
+     "listing": ["magazine-night", "split-luxe", "desert-ribbon"]},
+    {"key": "modern", "name": "Modern and clean",
+     "blurb": "Sharp sans type, cool blues and slate: tidy, professional and easy to scan.",
+     "text": ["swiss-grid", "slate-split", "topic-icon", "ocean-glass", "blueprint", "midnight-classic"],
+     "listing": ["ribbon-cobalt", "ocean-band", "midnight-tiles", "teal-gallery"]},
+    {"key": "warm", "name": "Warm and local",
+     "blurb": "Sand, copper and sunset colours: friendly, and at home in the Emirates.",
+     "text": ["swiss-orange", "sunset-quote", "paper-editorial", "saffron-pop", "desert-luxe", "spotlight"],
+     "listing": ["desert-ribbon", "round-sunset", "classic-card", "swiss-orange"]},
+    {"key": "fresh", "name": "Fresh and calm",
+     "blurb": "Greens and teals, with lists and steps: light, helpful, good for tips.",
+     "text": ["gulf-steps", "sage-glass", "calm-checklist", "teal-icon", "emerald-bold", "forest-aurora"],
+     "listing": ["gallery-sage", "sage-split", "teal-gallery", "ocean-band"]},
+    {"key": "bold", "name": "Bold offers",
+     "blurb": "Loud colour and big capitals: made to stop the scroll for an offer or a launch.",
+     "text": ["loud-and-proud", "saffron-pop", "swiss-grid", "cobalt-statement", "emerald-bold"],
+     "listing": ["ribbon-cobalt", "round-sunset", "desert-ribbon", "ocean-band"]},
+    {"key": "photos", "name": "Your photos",
+     "blurb": "Your own photography with the words over it. Needs photos in your library (Posts, Photos).",
+     "text": ["photo-story", "photo-frost", "photo-split", "photo-tint"],
+     "listing": ["magazine-night", "ribbon-cobalt", "split-luxe", "round-sunset"]},
+    {"key": "night", "name": "Night mode",
+     "blurb": "Dark and dramatic: a skyline, a spotlight and deep blues.",
+     "text": ["night-city", "spotlight", "blueprint", "midnight-classic", "royal-gold", "topic-icon"],
+     "listing": ["magazine-night", "midnight-tiles", "split-luxe"]},
+    {"key": "everything", "name": "Everything",
+     "blurb": "Every ready-made look in turn: the widest variety.",
+     "text": [look["key"] for look in TEXT_LOOKS], "listing": [look["key"] for look in LISTING_LOOKS]},
+]
+
+
+def pack_by_key(key) -> dict | None:
+    return next((pack for pack in LOOK_PACKS if pack["key"] == key), None)
+
+
+def pack_looks(pack: dict | None, item_type: str, language: str = "en") -> list[dict]:
+    """A pack's looks for this kind of post and language, in the pack's order (an Arabic text poster only gets the
+    looks whose layout is right-to-left aware)."""
+    if not pack:
+        return []
+    by_key = {look["key"]: look for look in (LISTING_LOOKS if item_type == "listing" else TEXT_LOOKS)}
+    looks = [by_key[key] for key in pack["listing" if item_type == "listing" else "text"]
+             if key in by_key and _usable(by_key[key])]
+    if language == "ar" and item_type != "listing":
+        looks = [look for look in looks if look["template"] in ARABIC_TEMPLATES]
+    return looks
+
+
+def active_pack() -> dict | None:
+    """The look pack posts without a look of their own are drawn from (Settings or the Packs page chose it)."""
+    return pack_by_key(store.get_setting("poster_pack"))
+
+
+def _usable(look: dict) -> bool:
+    """A look that puts your photos behind the words needs at least one photo in the library."""
+    return not look.get("photo") or photo_library.count() > 0
+
+
+def looks_for(item_type: str, language: str = "en") -> list[dict]:
+    """The ready-made looks that suit this kind of post in this language."""
+    looks = LISTING_LOOKS if item_type == "listing" else [look for look in TEXT_LOOKS if _usable(look)]
+    if language == "ar" and item_type != "listing":
+        looks = [look for look in looks if look["template"] in ARABIC_TEMPLATES]
+    return looks
+
+
+def look_by_key(item_type: str, key, language: str = "en") -> dict | None:
+    return next((look for look in looks_for(item_type, language) if look["key"] == key), None)
+
+
 STYLE_MODES = {
     "rotate": "Vary the look from post to post",
     "brand": "Always use the brand look (Glass, Swiss Orange, Arial)",
@@ -838,10 +1130,11 @@ STYLE_MODES = {
 
 
 # ---- poster language ----------------------------------------------------------------------------------
-# An Arabic poster is the same design with Arabic text, right-aligned. Only the three original text layouts are
-# right-to-left aware (the newer ones draw letter-spaced text piece by piece, which would break Arabic joining), and
-# only text posters have an Arabic version: a listing is a sheet of facts (price, place, rooms) that stay English.
-ARABIC_TEMPLATES = ("glass", "classic", "bold")
+# An Arabic poster is the same design with Arabic text, right-aligned. Only some text layouts are right-to-left aware
+# (the ones that draw letter-spaced text piece by piece would break Arabic joining), and only text posters have an
+# Arabic version: a listing is a sheet of facts (price, place, rooms) that stay English.
+PHOTO_TEMPLATES = ("photo_story", "photo_tint", "photo_frost", "photo_split")     # the layouts that use a photo
+ARABIC_TEMPLATES = ("glass", "classic", "bold", *PHOTO_TEMPLATES)
 ARABIC_TYPES = ("tip", "awareness", "promotion")
 POSTER_LANGUAGES = {"en": "English", "ar": "Arabic"}
 LANGUAGE_MODES = {"en": "English", "ar": "Arabic", "mix": "Mix: alternate English and Arabic"}
@@ -882,7 +1175,10 @@ def language_for(item: dict, copy: dict | None = None) -> str:
 
 
 def style_mode() -> str:
+    """"rotate" (the curated mix), "brand", or "pack" (a look pack chosen on the Packs page, which is still there)."""
     mode = store.get_setting("poster_style", config.POSTER_STYLE_DEFAULT)
+    if mode == "pack" and active_pack():
+        return "pack"
     return mode if isinstance(mode, str) and mode in STYLE_MODES else "rotate"
 
 
@@ -899,8 +1195,14 @@ def style_for(item: dict, language: str = "en") -> dict:
     if language == "ar" and not is_listing:
         templates = {k: v for k, v in templates.items() if k in ARABIC_TEMPLATES}
         rotation = [r for r in rotation if r[0] in ARABIC_TEMPLATES]
-    if style_mode() == "rotate":
-        base = rotation[zlib.crc32(str(item.get("id", "")).encode()) % len(rotation)]
+    mode = style_mode()
+    spread = zlib.crc32(str(item.get("id", "")).encode())
+    picks = pack_looks(active_pack(), item.get("type", ""), language) if mode == "pack" else []
+    if picks:                                                # a look pack: one of its looks, the same one every time
+        look = picks[spread % len(picks)]
+        base = (look["template"], look["theme"], look["font"])
+    elif mode in ("rotate", "pack"):
+        base = rotation[spread % len(rotation)]
     else:
         base = (DEFAULT_TEMPLATE, DEFAULT_THEME, DEFAULT_FONT)
     template = item.get("template") if item.get("template") in templates else base[0]

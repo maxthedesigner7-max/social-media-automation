@@ -83,12 +83,38 @@
           {% endfor %}
         </div>
       </fieldset>
+      {% if style_mode == 'pack' and active_pack %}
+      <p class="notice notice-info" role="status">{{ icon('info') }}<span class="notice-body">New posts use the <strong>{{ active_pack.name }}</strong> look pack, so neither option above is selected. Choosing one of them replaces the pack.</span></p>
+      {% endif %}
       <div class="actions">
         <button type="submit" class="btn btn-ink">{{ icon('check') }}Save</button>
+        <a class="btn" href="{{ url_for('packs_page') }}">{{ icon('layout') }}Look packs</a>
         <a class="btn" href="{{ url_for('styles_page') }}">{{ icon('layout') }}Browse all styles</a>
       </div>
     </form>
     <p class="hint" style="margin-top:.75rem">"Vary the look" picks from a curated set, the same one every time for a given post, so the preview is exactly what gets posted.</p>
+  </section>
+  {% endif %}
+
+  {% if part == "posting" %}
+  <section class="panel" id="poster-photos" aria-labelledby="poster-photos-heading">
+    <h2 id="poster-photos-heading">Poster photos</h2>
+    <p class="muted" style="margin-bottom:.75rem">Photos on listing posters, and the photos behind the Photo layouts, can be improved each time a poster is drawn: brightness, colour and sharpness are adjusted only as much as the photo needs, and a photo is cropped to keep its most detailed part. Your stored photos are never changed, so switching this off gives you the plain photo straight back. A poster with a photo needs approving again if you change this.</p>
+    <form method="post" action="{{ url_for('settings_photo_enhance') }}" class="stack">
+      {{ csrf_input() }}
+      <fieldset>
+        <legend class="sr-only">How photos are drawn on posters</legend>
+        <div class="pills">
+          {% for key, label in photo_modes.items() %}
+          <label class="pill"><input type="radio" name="mode" value="{{ key }}"{% if photo_mode == key %} checked{% endif %}><span>{{ label }}</span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button type="submit" class="btn btn-ink">{{ icon('check') }}Save</button>
+        <a class="btn" href="{{ url_for('photos_page') }}">{{ icon('image') }}Photo library{% if library_count %} ({{ library_count }}){% endif %}</a>
+      </div>
+    </form>
   </section>
   {% endif %}
 

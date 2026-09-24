@@ -410,6 +410,33 @@
     });
   }
 
+  /* ---- design page picker: the pictures follow the choices, and "Surprise me" tries a ready-made look ---- */
+  var lookBase = $('[data-look-base]');
+  if (instantForm && lookBase) {
+    var chosen = function (name) {
+      var input = $('input[name="' + name + '"]:checked', instantForm) || $('input[type="hidden"][name="' + name + '"]', instantForm);
+      return input ? input.value : '';
+    };
+    var redraw = function () {                        /* only needed when a pick doesn't redraw the page itself */
+      if (prefs().instant !== 'off') { return; }
+      $$('img[data-look-kind]', lookBase).forEach(function (img) {
+        var now = { template: chosen('template'), theme: chosen('theme'), font: chosen('font') };
+        now[img.getAttribute('data-look-kind')] = img.getAttribute('data-look-value');
+        img.src = lookBase.getAttribute('data-look-base').replace('__t__', now.template).replace('__h__', now.theme)
+          .replace('__f__', now.font);
+      });
+    };
+    $$('input[type="radio"]', lookBase).forEach(function (radio) { radio.addEventListener('change', redraw); });
+    var surprise = $('[data-surprise]', lookBase);
+    if (surprise) {
+      surprise.hidden = false;
+      surprise.addEventListener('click', function () {
+        var others = $$('[data-look-pick]:not(.is-current)', lookBase);
+        if (others.length) { others[Math.floor(Math.random() * others.length)].click(); }
+      });
+    }
+  }
+
   /* ---- sign-in page: show or hide the password, and a Caps Lock warning; the preview's form does nothing ---- */
   $$('[data-toggle-password]').forEach(function (button) {
     var input = document.getElementById(button.getAttribute('data-toggle-password'));

@@ -19,6 +19,8 @@ from web import (  # noqa: F401 - importing a pages module registers its routes 
     home_pages,
     inbox_pages,
     leads_pages,
+    packs_pages,
+    photos_pages,
     queue_pages,
     run_pages,
     settings_pages,

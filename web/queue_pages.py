@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import timedelta
 
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import abort, flash, redirect, render_template, request, send_from_directory, url_for
 
 import approvals
 import config
@@ -13,7 +13,10 @@ import content_generator
 import facebook_poster
 import forecast
 import generate_posters
+import look_previews
 import permits
+import photo_library
+import photos
 import post_preview
 import poster_generator
 import run_cycle
@@ -34,6 +37,7 @@ from web.common import (
     _collect_uploads,
     _fail,
     _first_value,
+    _flash_photo_notes,
     _get_item,
     _parse_fields,
     _persist_uploads,
@@ -87,6 +91,7 @@ def queue_add():
     if item.get("scheduled_for"):
         message += f" Scheduled for {schedule.label(schedule.at(item))} (UAE time)."
     flash(message, "success")
+    _flash_photo_notes(item.get("photos"))
     return redirect(url_for("queue_page", item=item["id"]))
 
 
@@ -128,6 +133,7 @@ def queue_edit(item_id):
     except store.QueueError as e:
         return _fail(str(e), item_id)
     flash(f"Saved {item_id}.", "success")
+    _flash_photo_notes(upload_fields.get("photos"))
     saved = store.find_item(store.load_queue(), item_id) or {}
     if saved.get("status") == "pending" and (waiting := permits.problem(saved)):
         flash(f"{waiting} This ad won't be posted until it has a valid ad permit.", "info")
@@ -392,11 +398,89 @@ def queue_preview_page(item_id):
         fb=post_preview.lines_for(caption, post_preview.FB_FOLD) if caption else None,
         ig=post_preview.lines_for(ig_caption, post_preview.IG_FOLD) if caption else None,
         gallery=gallery,
-        checks=post_preview.checks(item, copy, caption, ig_caption, gallery=len(gallery),
-                                   permit_needed=permit["message"] if permit else None,
-                                   instagram_linked=tested["instagram"] is not False) if copy else [],
+        checks=(post_preview.checks(item, copy, caption, ig_caption, gallery=len(gallery),
+                                    permit_needed=permit["message"] if permit else None,
+                                    instagram_linked=tested["instagram"] is not False) if copy else [])
+        + _photo_checks(item),
         instagram_tested=tested["instagram"],
     )
+
+
+def _layouts_for(item: dict, language: str) -> dict:
+    """The layouts this post can be drawn in (an Arabic poster only has the right-to-left aware ones)."""
+    if item["type"] == "listing":
+        return poster_generator.LISTING_TEMPLATES
+    return {k: v for k, v in poster_generator.TEXT_CARD_TEMPLATES.items()
+            if language != "ar" or k in poster_generator.ARABIC_TEMPLATES}
+
+
+@app.route("/queue/<item_id>/look/<template>/<theme>/<font>.jpg")
+def queue_look_thumbnail(item_id, template, theme, font):
+    """This post drawn in one layout, colour theme and font: the pictures in the poster editor's picker. Drawn the first
+    time it is asked for and then kept; it only draws, and never writes to the queue or calls Claude."""
+    _, item = _get_item(item_id)
+    copy = (item or {}).get("copy_override") or {}
+    if item is None or not copy.get("headline"):
+        abort(404, "Nothing to draw yet.")
+    language = poster_generator.language_for(item, copy)
+    if template not in _layouts_for(item, language) or theme not in poster_generator.THEMES \
+            or font not in poster_generator.FONT_PAIRS:
+        abort(404, "That look isn't available for this post.")
+    try:
+        path = look_previews.look_thumbnail(item, copy, template, theme, font, language)
+    except RuntimeError as e:                              # a photo that can't be read: no picture, not a crash
+        abort(404, str(e))
+    return send_from_directory(path.parent, path.name, max_age=0)
+
+
+@app.route("/queue/<item_id>/font/<font>.jpg")
+def queue_font_sample(item_id, font):
+    """The post's headline set in one typeface (the font choices in the poster editor)."""
+    _, item = _get_item(item_id)
+    copy = (item or {}).get("copy_override") or {}
+    if item is None or font not in poster_generator.FONT_PAIRS:
+        abort(404, "Unknown font.")
+    path = look_previews.font_sample(font, str(copy.get("headline") or ""), str(copy.get("body") or ""))
+    return send_from_directory(path.parent, path.name, max_age=0)
+
+
+def _photo_checks(item: dict) -> list[dict]:
+    """Weak photos on a post, as preview checks: a listing's own photos, or the library photo behind a text poster."""
+    found = []
+    if item.get("type") == "listing":
+        for number, relative in enumerate((item.get("photos") or [])[:8], 1):
+            path = config.BASE_DIR / relative
+            if path.is_file():
+                found += [(f"Photo {number}", photos.report_for(path))]
+    elif item.get("type") != "video":
+        style = poster_generator.style_for(item, poster_generator.language_for(item, item.get("copy_override") or {}))
+        behind = photo_library.resolve(item) if style["template"] in poster_generator.PHOTO_TEMPLATES else None
+        if behind is not None:
+            found += [("The photo behind the words", photos.report_for(behind))]
+    out = []
+    for label, report in found:
+        bad = any(i["level"] == "bad" for i in (report or {}).get("issues", []))
+        for note in photos.notes(report, label)[:2]:
+            out.append({"tone": "warning" if bad else "info", "text": note})
+    return out
+
+
+def _photo_context(item: dict, style: dict) -> dict:
+    """What the poster editor shows about photos: the library to choose a background from (text posts, when a Photo
+    layout is chosen), what is weak about the photo behind the words, and how each of a listing's photos looks."""
+    library = photo_library.names()
+    behind = style["template"] in poster_generator.PHOTO_TEMPLATES
+    used = photo_library.resolve(item) if behind and item["type"] != "listing" else None
+    listing = []
+    if item["type"] == "listing":
+        for number, relative in enumerate((item.get("photos") or [])[:8], 1):
+            path = config.BASE_DIR / relative
+            report = photos.report_for(path) if path.is_file() else None
+            listing.append({"url": url_for("photo_file", filename=path.name), "report": report,
+                            "notes": photos.notes(report), "number": number, "missing": not path.is_file()})
+    return {"library_names": library, "uses_photo_layout": behind,
+            "background_choice": item.get("background_photo") or "",
+            "background_notes": photos.notes(photos.report_for(used)) if used else [], "listing_photos": listing}
 
 
 @app.route("/queue/<item_id>/design", methods=["GET", "POST"])
@@ -408,12 +492,6 @@ def queue_design(item_id):
     _, item = _get_item(item_id)
     if item is None:
         return _fail(f"{item_id} not found.")
-
-    def layouts_for(language: str) -> dict:
-        if item["type"] == "listing":
-            return poster_generator.LISTING_TEMPLATES
-        return {k: v for k, v in poster_generator.TEXT_CARD_TEMPLATES.items()
-                if language != "ar" or k in poster_generator.ARABIC_TEMPLATES}
 
     # What this post is drawn with right now (the language needs the saved copy: no Arabic headline, no Arabic poster).
     saved_copy = item.get("copy_override") or {}
@@ -454,7 +532,18 @@ def queue_design(item_id):
         # Now the copy is known, so is the language the poster can really be drawn in, and the layouts that suit it.
         language = poster_generator.language_for(item, item.get("copy_override") or {})
         current_style = poster_generator.style_for(item, language)
-        item["template"] = pick("template", layouts_for(language))
+        look = poster_generator.look_by_key(item["type"], request.form.get("look", ""), language)
+        if look:                                            # a ready-made look sets layout, colour and font together
+            item["theme"], item["font"] = look["theme"], look["font"]
+        item["template"] = look["template"] if look else pick("template", _layouts_for(item, language))
+        clear_background = False
+        if "background_photo" in request.form and item["type"] != "listing":     # the photo behind the words
+            wanted = request.form.get("background_photo", "")
+            if wanted == "":
+                clear_background = True                                        # automatic
+                item.pop("background_photo", None)
+            elif wanted == photo_library.NONE or photo_library.path_for(wanted) is not None:
+                item["background_photo"] = wanted
 
         if (item.get("copy_override") or {}).get("headline"):
             try:
@@ -466,8 +555,10 @@ def queue_design(item_id):
 
         # Only the design fields are written back, so edits made elsewhere while the
         # (slow) render ran - status, photos, other items - are not overwritten.
-        store.update_item(item_id, {k: item[k] for k in ("template", "theme", "font", "poster_language") if k in item}
-                          | ({"copy_override": item["copy_override"]} if "copy_override" in item else {}))
+        store.update_item(item_id, {k: item[k] for k in ("template", "theme", "font", "poster_language",
+                                                         "background_photo") if k in item}
+                          | ({"copy_override": item["copy_override"]} if "copy_override" in item else {}),
+                          remove=["background_photo"] if clear_background else ())
 
     elif not content_generator.usable_override(item) and request.headers.get("Sec-Fetch-Site") != "cross-site":
         # No usable draft yet (first visit, or a past AI-seed attempt that failed and
@@ -484,18 +575,25 @@ def queue_design(item_id):
     copy = item.get("copy_override") or {}
     language = poster_generator.language_for(item, copy)
     asked_arabic = poster_generator.language_choice(item) == "ar"
+    style = poster_generator.style_for(item, language)
     return render_template(
         "design.html",
         item=item,
         copy=copy,
         poster_filename=renders[0].name if renders else None,
         poster_alt=poster_generator.describe(item, copy, language),
-        style=poster_generator.style_for(item, language),
+        style=style,
         language=language, language_choice=poster_generator.language_choice(item),
         can_choose_language=item["type"] in poster_generator.ARABIC_TYPES,
         arabic_note=poster_generator.arabic_problem(item, copy) if asked_arabic and language != "ar" else None,
         poster_languages=poster_generator.POSTER_LANGUAGES,
-        layout_options=layouts_for(language),
+        layout_options=_layouts_for(item, language),
         themes=poster_generator.THEMES,
         fonts=poster_generator.FONT_PAIRS,
+        can_preview=bool(copy.get("headline")),
+        font_sample=look_previews.FONT_SAMPLE_SIZE,
+        **_photo_context(item, style),
+        looks=[{**look, "current": (look["template"], look["theme"]) == (style["template"], style["theme"])
+                and (language == "ar" or look["font"] == style["font"])}
+               for look in poster_generator.looks_for(item["type"], language)],
     )

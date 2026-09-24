@@ -20,6 +20,7 @@ import gates
 import generate_posters
 import leads
 import permits
+import photos as photo_pipeline
 import poster_generator
 import schedule
 import setup_check
@@ -168,6 +169,27 @@ def _collect_uploads(files, item_type: str) -> tuple[list[tuple], list[str]]:
     return saves, errors
 
 
+def _save_clean_photo(upload, dest) -> None:
+    """Store an uploaded photo upright, without its metadata (camera, time, GPS location) and at a sensible size. If it
+    can't be re-encoded it is kept as it came rather than lost."""
+    data = upload.read()
+    upload.stream.seek(0)
+    try:
+        clean, _ = photo_pipeline.clean_upload(data)
+    except (OSError, ValueError, Image.DecompressionBombError):
+        upload.save(dest)
+        return
+    dest.write_bytes(clean)
+
+
+def _flash_photo_notes(relative_paths) -> None:
+    """After a post is saved: what is weak about the photos that came with it, so the person can retake them."""
+    for number, relative in enumerate(relative_paths or [], 1):
+        report = photo_pipeline.report_for(config.BASE_DIR / relative)
+        for note in photo_pipeline.notes(report, f"Photo {number}")[:2]:
+            flash(note, "info")
+
+
 def _persist_uploads(saves: list[tuple], item_id: str) -> dict:
     """Write validated uploads to disk. Returns the item fields they produce."""
     fields: dict = {}
@@ -175,8 +197,12 @@ def _persist_uploads(saves: list[tuple], item_id: str) -> dict:
     for kind, upload, ext in saves:
         folder = config.PHOTOS_DIR if kind == "photo" else config.VIDEOS_DIR
         folder.mkdir(parents=True, exist_ok=True)
-        dest = folder / f"{item_id}_{uuid.uuid4().hex[:6]}.{ext}"
-        upload.save(dest)
+        if kind == "photo":
+            dest = folder / f"{item_id}_{uuid.uuid4().hex[:6]}.jpg"
+            _save_clean_photo(upload, dest)
+        else:
+            dest = folder / f"{item_id}_{uuid.uuid4().hex[:6]}.{ext}"
+            upload.save(dest)
         relative = str(dest.relative_to(config.BASE_DIR))
         if kind == "photo":
             photos.append(relative)

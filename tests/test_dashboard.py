@@ -3,6 +3,7 @@ import io
 import re
 
 import pytest
+from PIL import Image
 
 import config
 import content_generator
@@ -205,7 +206,9 @@ def test_add_listing_with_photos(client, queue_file, png_bytes, isolated_project
     item = queue_file.read()[0]
     assert item["bedrooms"] == 2 and item["highlights"] == ["Parking", "Sea view"] and len(item["photos"]) == 2
     for rel in item["photos"]:
-        assert rel.startswith("content/photos/") and rel.endswith(".png") and (isolated_project / rel).is_file()
+        assert rel.startswith("content/photos/") and rel.endswith(".jpg") and (isolated_project / rel).is_file()
+        with Image.open(isolated_project / rel) as stored:
+            assert stored.format == "JPEG"                     # every photo is stored as a clean JPEG, whatever came in
 
 
 def test_fake_and_unsupported_images_are_rejected(client, queue_file, png_bytes):

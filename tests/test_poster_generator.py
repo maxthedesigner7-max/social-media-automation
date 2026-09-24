@@ -157,3 +157,88 @@ def test_dark_glass_theme_switches_to_light_text():
     canvas = Image.new("RGB", (200, 200), (20, 20, 30))
     assert pg.panel_palette(canvas, (0, 0, 200, 200), pg.THEMES["orange"])["dark"] is True
     assert pg.panel_palette(Image.new("RGB", (200, 200), (240, 240, 240)), (0, 0, 200, 200), pg.THEMES["orange"])["dark"] is False
+
+
+# ---------------------------------------------------------------- readable text: balanced lines, whole words, contrast
+
+def probe():
+    return ImageDraw.Draw(Image.new("RGB", (1, 1)))
+
+
+def font_path():
+    return pg.FONT_PAIRS["arial"]["bold"]
+
+
+def test_balanced_lines_leave_no_lone_word_on_the_last_line():
+    draw, font = probe(), pg._font(font_path(), 88)
+    text = "Get your security deposit back in full"
+    widows = 0
+    for width in range(500, 900, 10):                       # widths where plain wrapping strands a single word
+        greedy = pg.wrap_text(draw, text, font, width)
+        if len(greedy) < 2 or len(greedy[-1].split()) != 1:
+            continue
+        widows += 1
+        balanced = pg.balance_lines(draw, text, font, width, greedy)
+        assert len(balanced) == len(greedy) and " ".join(balanced) == text
+        assert len(balanced[-1].split()) >= 2, (width, balanced)
+        assert max(draw.textlength(line, font=font) for line in balanced) <= width
+    assert widows, "the widths tried never produced a lone last word, so this test proves nothing"
+
+
+def test_balancing_never_narrows_the_lines_below_the_longest_word():
+    draw, font = probe(), pg._font(font_path(), 88)
+    text = "Chiller-free vs non-chiller-free: what's the difference?"
+    lines = pg.balance_lines(draw, text, font, 884, pg.wrap_text(draw, text, font, 884))
+    assert "non-chiller-free:" in lines and " ".join(lines) == text          # not "non-chiller-fr" + "ee:"
+
+
+def test_a_word_is_shrunk_to_fit_before_it_is_ever_split():
+    draw = probe()
+    font, lines = pg.fit_text(draw, "45000/year", font_path(), 78, 34, 340, 2)
+    assert lines == ["45000/year"] and font.size < 78 and draw.textlength("45000/year", font=font) <= 340
+    _, forced = pg.fit_text(draw, "45000/year", font_path(), 60, 60, 200, 2)   # only at the minimum size
+    assert len(forced) == 2 and "".join(forced) == "45000/year"
+
+
+def test_a_short_headline_is_balanced_across_its_lines():
+    font, lines = pg.fit_text(probe(), "Get your security deposit back in full", font_path(), 88, 50, 884, 5, balance=True)
+    assert " ".join(lines) == "Get your security deposit back in full" and len(lines) == 2
+    assert abs(len(lines[0]) - len(lines[1])) <= 8
+
+
+def test_arabic_text_starts_larger_than_latin_text():
+    latin, arabic = probe(), probe()
+    arabic.rtl = True
+    fonts = pg.FONT_PAIRS["arial"]
+    args = ("Headline here", "Body text here", fonts, 884, 600, (88, 50, 5), (42, 30, 5), 24)
+    assert pg.layout_text_block(arabic, *args)["head_font"].size > pg.layout_text_block(latin, *args)["head_font"].size
+
+
+def test_highlights_start_with_a_capital_and_are_otherwise_untouched():
+    assert pg._sentence_case("swimming pool") == "Swimming pool"
+    assert pg._sentence_case("  Near the Corniche") == "Near the Corniche" and pg._sentence_case("") == ""
+    assert pg._sentence_case("24/7 security") == "24/7 security"
+
+
+def _luminance(rgb):
+    def channel(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    return 0.2126 * channel(rgb[0]) + 0.7152 * channel(rgb[1]) + 0.0722 * channel(rgb[2])
+
+
+@pytest.mark.parametrize("theme", list(pg.THEMES))
+def test_text_on_the_glass_panel_keeps_a_readable_contrast_in_every_theme(theme):
+    """The panel is measured with no text on it, at the lightest and darkest few percent of what lies behind the text
+    (a frosted panel is uneven, and one text colour has to work over all of it)."""
+    box = (56, 150, pg.W - 56, pg.H - 150 - 40)
+    blank = pg.render_poster_image({"id": "c", "type": "tip"}, {"headline": " ", "body": ""},
+                                   {"template": "glass", "theme": theme, "font": "arial"})
+    colors = pg.panel_palette(blank, box, pg.THEMES[theme])
+    shades = sorted(_luminance(px) for px in blank.crop(box).resize((64, 64)).get_flattened_data()) \
+        if hasattr(Image.Image, "get_flattened_data") else sorted(_luminance(px) for px in blank.crop(box).resize((64, 64)).getdata())
+    darkest, lightest = shades[len(shades) // 20], shades[-len(shades) // 20]
+    for name in ("head", "body"):
+        text = _luminance(colors[name])
+        worst = min((max(text, edge) + 0.05) / (min(text, edge) + 0.05) for edge in (darkest, lightest))
+        assert worst >= 4.5, (theme, name, round(worst, 2))

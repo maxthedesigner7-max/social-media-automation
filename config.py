@@ -37,6 +37,7 @@ CONTENT_QUEUE_PATH = BASE_DIR / "content" / "content_queue.json"
 POSTED_LOG_PATH = BASE_DIR / "logs" / "posted_log.csv"
 LAST_RUN_PATH = BASE_DIR / "logs" / "last_run.json"
 METRICS_PATH = BASE_DIR / "logs" / "metrics_refreshed.json"  # when engagement was last fetched
+PACK_UNDO_PATH = BASE_DIR / "logs" / "pack_undo.json"  # the looks posts had before the last "restyle with a pack"
 SETUP_CHECK_PATH = BASE_DIR / "logs" / "setup_check.json"  # the last "Test connections" result (never holds a secret)
 PMS_SYNC_PATH = BASE_DIR / "logs" / "pms_sync.json"  # how the last PMS listing sync went (never holds a secret)
 SETTINGS_PATH = BASE_DIR / "content" / "settings.json"  # choices made in the dashboard (poster style mode, ...)
@@ -55,6 +56,7 @@ POSTED_LOG_FIELDS = [
     "poster_template", "poster_theme", "poster_font", "poster_language",
 ]
 PHOTOS_DIR = BASE_DIR / "content" / "photos"
+LIBRARY_DIR = BASE_DIR / "content" / "library"   # your own photos that text posters can use as backgrounds
 VIDEOS_DIR = BASE_DIR / "content" / "videos"
 
 # An item that fails to post this many times in a row is parked as "failed"

@@ -59,7 +59,7 @@ def test_new_generated_files_are_git_ignored():
     """Personal details and local state must never be committed by accident."""
     ignored = (BASE / ".gitignore").read_text().splitlines()
     for path in ("content/leads.json", "content/fb_inbox.json", "content/whatsapp.json", "logs/setup_check.json",
-                 "logs/metrics_refreshed.json", "logs/last_run.json", "logs/cron.log", "logs/cron-scheduled.log", ".env", ".dashboard_secret", ".wa_bridge_token"):
+                 "logs/metrics_refreshed.json", "logs/pack_undo.json", "logs/last_run.json", "logs/cron.log", "logs/cron-scheduled.log", ".env", ".dashboard_secret", ".wa_bridge_token"):
         assert path in ignored or any(line.strip("/") == path.split("/")[0] for line in ignored), path
 
 
