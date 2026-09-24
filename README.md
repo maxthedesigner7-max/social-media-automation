@@ -310,8 +310,16 @@ The dashboard aims for WCAG 2.2 AA and is checked by automated tests (`tests/tes
 - Works entirely from the keyboard, with a "Skip to main content" link, visible focus rings, and native dialogs that trap focus and close with Esc. The default button in every confirmation is Cancel.
 - Messages appear at the top of the page, are announced by screen readers, get keyboard focus, and stay until you dismiss them (they never time out).
 - Status is always shown as text plus an icon, never colour alone.
-- **Settings** lets you choose: light / dark / follow your device; text size (standard, large, extra large - the whole layout scales); high contrast; compact spacing; reduced motion; single-key shortcuts on/off (`/` search, `n` new post); and whether poster-editor changes apply instantly. These are saved in your browser only.
+- **Settings** lets you choose: light / dark / follow your device; text size (standard, large, extra large - the whole layout scales); high contrast; compact spacing; reduced motion; single-key shortcuts on/off (press `?` for the list: `/` search, `n` new post, `j`/`k` between posts, `g` then a letter for a tab); and whether poster-editor changes apply instantly. These are saved in your browser only.
 - Reflows down to phone width with no sideways scrolling, and respects your system's dark-mode, reduced-motion and forced-colours settings. No fonts, icons or scripts are loaded from other websites.
+
+**Checking it with axe.** axe-core is the standard automated accessibility checker. `tools/axe_audit.py` runs it over every page (WCAG 2.2 A/AA and axe's best practices; desktop and phone width; light, dark and high contrast) on a throwaway copy of the dashboard, so nothing in the project changes:
+
+```bash
+.venv/bin/python tools/axe_audit.py --axe /path/to/node_modules/axe-core/axe.min.js
+```
+
+then open http://127.0.0.1:5098/__audit. axe-core isn't part of the project: `npm install axe-core` in any folder gives you the file (or set `AXE_CORE` to its path). The last run (2026-09-24, 168 page checks) found no problems. What axe can't decide on its own - mostly text partly scrolled out of view, like the tab row on a phone - is listed for you to look at by eye. A test (`tests/test_axe_audit_tool.py`) makes sure every new page is added to the audit. Automated checks still don't replace a screen reader: try the main tasks with VoiceOver (Cmd+F5) now and then.
 
 ### Dashboard security
 

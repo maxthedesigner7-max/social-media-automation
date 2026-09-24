@@ -35,3 +35,7 @@ logs/whatsapp_auto.log
 # Leads (marketing CRM): names, phone numbers and emails of people who enquired
 content/leads.json
 content/fb_inbox.json
+
+# axe-core for the accessibility audit (tools/axe_audit.py), if installed with npm in tools/
+tools/node_modules/
+tools/package*.json
