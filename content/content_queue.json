@@ -450,9 +450,9 @@
     "photos": [
       "content/photos/listing-392a1b82_99df15.jpg"
     ],
-    "template": "glass",
+    "template": "tiles",
     "theme": "orange",
-    "font": "baskerville",
+    "font": "arial",
     "copy_override": {
       "headline": "Studio in Ajman",
       "body": "",
@@ -460,7 +460,9 @@
       "caption_ar": "",
       "hashtags": [
         "studio #Ajman"
-      ]
+      ],
+      "headline_ar": "",
+      "body_ar": ""
     }
   }
 ]
