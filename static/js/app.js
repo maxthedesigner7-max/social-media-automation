@@ -65,16 +65,88 @@
       .catch(function () { rememberPlace(); location.href = url; });
     return true;
   }
+  /* ---- the queue: filtering, sorting, searching, paging and bulk actions refresh the toolbar and the list the
+     same way - one fetch of the address a full page load would use, with the toolbar and list swapped in from it.
+     The inspector (if shown) is refreshed too, so it never shows a post the new list disagrees with. ---- */
+  function swapQueue(url, opts) {
+    opts = opts || {};
+    var toolbar = $('#queue-toolbar');
+    var list = $('#queue-list');
+    if (!toolbar || !list || !window.fetch || !window.DOMParser || !history.pushState) { return false; }
+    list.setAttribute('aria-busy', 'true');
+    fetch(url, opts.body ? { credentials: 'same-origin', method: 'POST', body: opts.body }
+                          : { credentials: 'same-origin' })
+      .then(function (response) {
+        if (!response.ok) { throw new Error('bad response'); }
+        return response.text();
+      })
+      .then(function (html) {
+        var page = new DOMParser().parseFromString(html, 'text/html');
+        var freshToolbar = page.querySelector('#queue-toolbar');
+        var freshList = page.querySelector('#queue-list');
+        if (!freshToolbar || !freshList) { throw new Error('not the queue'); }
+        $('#queue-toolbar').replaceWith(document.importNode(freshToolbar, true));
+        $('#queue-list').replaceWith(document.importNode(freshList, true));
+        var freshInspector = page.querySelector('aside.inspector');
+        var oldInspector = $('aside.inspector');
+        if (freshInspector && oldInspector) { oldInspector.replaceWith(document.importNode(freshInspector, true)); }
+        else if (!freshInspector && oldInspector) { oldInspector.remove(); }
+        var notices = page.querySelector('.notices');
+        var oldNotices = $('main .notices');
+        if (notices) {
+          if (oldNotices) { oldNotices.replaceWith(document.importNode(notices, true)); }
+          else { $('#main').insertBefore(document.importNode(notices, true), $('#main').firstChild); }
+        } else if (oldNotices) { oldNotices.remove(); }
+        initBulk();
+        var landed = (opts.pushUrl || url).split('#')[0];
+        shown = landed;
+        if (opts.pushUrl !== null) { history.pushState({ queueList: true }, '', opts.pushUrl || url); }
+        if (!opts.fromHistory) {
+          var target = $('[data-notice]') || $('.result-line');   /* a flash message wins; otherwise say what shows */
+          if (target) { target.focus({ preventScroll: false }); }
+        }
+      })
+      .catch(function () { rememberPlace(); location.href = url; });
+    return true;
+  }
   document.addEventListener('click', function (event) {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
     var link = event.target.closest('a.card-link, a.row-link');
-    if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey ||
-        event.altKey) { return; }
-    event.preventDefault();
-    if (!openPost(link.href, false)) { rememberPlace(); location.href = link.href; }
+    if (link) {
+      event.preventDefault();
+      if (!openPost(link.href, false)) { rememberPlace(); location.href = link.href; }
+      return;
+    }
+    var nav = event.target.closest('a.q-nav');
+    if (nav) {
+      event.preventDefault();
+      if (!swapQueue(nav.href, { pushUrl: nav.href })) { rememberPlace(); location.href = nav.href; }
+    }
+  });
+  document.addEventListener('submit', function (event) {
+    var form = event.target;
+    if (form.matches('[data-queue-filter]')) {
+      var query = new URLSearchParams(new FormData(form)).toString();
+      var url = form.getAttribute('action') + (query ? '?' + query : '');
+      event.preventDefault();
+      if (!swapQueue(url, { pushUrl: url })) { form.submit(); }
+    } else if (form.matches('[data-bulk]')) {
+      if (!$('#queue-toolbar') || !$('#queue-list') || !window.fetch || !window.DOMParser || !history.pushState) {
+        return;                                          /* let the browser submit it the plain way */
+      }
+      event.preventDefault();
+      var data = new FormData(form);
+      if (event.submitter && event.submitter.name) { data.append(event.submitter.name, event.submitter.value); }
+      swapQueue(form.getAttribute('action'), { body: data, pushUrl: null });   /* the address doesn't change */
+    }
   });
   window.addEventListener('popstate', function () {
     var here = location.href.split('#')[0];
-    if (here !== shown && $('aside.inspector')) { openPost(here, true); }
+    if (here === shown) { return; }
+    if ($('#queue-list')) { swapQueue(here, { pushUrl: null, fromHistory: true }); }
+    else if ($('aside.inspector')) { openPost(here, true); }
   });
   try {
     var saved = JSON.parse(sessionStorage.getItem(SCROLL_KEY) || 'null');
@@ -157,9 +229,11 @@
   var chosen = typeRadios.filter(function (r) { return r.checked; })[0];
   if (chosen) { showType(chosen.value); }
 
-  /* ---- bulk selection ---- */
-  var bulkBar = $('[data-bulk-bar]');
-  if (bulkBar) {
+  /* ---- bulk selection. swapQueue (above) calls this again after the list is swapped in: it's fresh DOM, so
+     needs its own listeners again - re-running is cheap and always correct, unlike patching old listeners onto it. ---- */
+  function initBulk() {
+    var bulkBar = $('[data-bulk-bar]');
+    if (!bulkBar) { return; }
     var boxes = $$('.card-select');
     var countEl = $('[data-bulk-count]');
     var live = $('[data-bulk-live]');
@@ -180,6 +254,7 @@
     }
     update();
   }
+  initBulk();
 
   /* ---- schedule page: select all / none in the list ---- */
   $$('[data-check-all]').forEach(function (button) {
