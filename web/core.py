@@ -373,7 +373,8 @@ NAV_SECTIONS = (
 )
 # Pages that aren't tabs themselves, and the tab they belong under (a post's editor under Queue, and so on).
 NAV_PLACES = {
-    "queue_design": "queue_page", "whatsapp_send": "queue_page", "lead_detail": "leads_page", "lead_new": "leads_page",
+    "queue_design": "queue_page", "queue_preview_page": "queue_page", "whatsapp_send": "queue_page",
+    "lead_detail": "leads_page", "lead_new": "leads_page",
     "whatsapp_page": "channels_page", "whatsapp_import": "channels_page",
 }
 

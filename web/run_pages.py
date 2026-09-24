@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from flask import abort, flash, send_from_directory
+from flask import abort, flash, redirect, send_from_directory, url_for
 from werkzeug.utils import safe_join
 
 import config
@@ -118,12 +118,11 @@ def queue_preview(item_id):
     if not store.ID_PATTERN.match(item_id):
         abort(404, "Unknown item.")
     try:
-        result = run_cycle.post_item_now(item_id, dry_run=True)
-        note = f" Poster: {result['poster_path'].name}" if result["poster_path"] else " (video - no poster)"
-        flash(f"Preview of {item_id}:{note}\n\n{result['final_caption']}", "success")
+        run_cycle.post_item_now(item_id, dry_run=True)       # saved text or a new draft, and the poster: nothing posted
     except Exception as e:
         flash(f"Preview of {item_id} failed: {e}", "error")
-    return _after("queue_page", item=item_id)
+        return _after("queue_page", item=item_id)
+    return redirect(url_for("queue_preview_page", item_id=item_id))
 
 
 # --- files -------------------------------------------------------------------

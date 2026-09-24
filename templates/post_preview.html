@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Preview: {{ item._title }}{% endblock %}
+
+{# Hashtags and links look the way each app shows them; nothing in a preview goes anywhere. #}
+{% macro pieces(segments, network) -%}
+{% for kind, text in segments %}{% if kind == 'tag' %}<span class="pv-tag">{{ text }}</span>{% elif kind == 'link' %}<span class="{{ 'pv-tag' if network == 'fb' else 'pv-dead-link' }}">{{ text }}</span>{% else %}{{ text }}{% endif %}{% endfor %}
+{%- endmacro %}
+
+{# The caption, line by line. app.js hides what falls after the fold and adds a working "See more" / "more". #}
+{% macro caption_lines(pv, network) -%}
+{% for line in pv.lines %}<p class="pv-line{% if line.blank %} is-blank{% endif %}" dir="auto"{% if line.arabic %} lang="ar"{% endif %}{% if line.hidden %} data-more-rest{% endif %}{% if line.fold_here %} data-more-at{% endif %}>{{ pieces(line.segments, network) }}{% if line.rest %}<span data-more-rest>{{ pieces(line.rest, network) }}</span>{% endif %}</p>{% endfor %}
+{%- endmacro %}
+
+{% macro poster_img(css='') -%}
+<img class="{{ css }}" src="{{ url_for('poster_file', filename=item._poster) }}" alt="{{ item._alt }}"{% if item._alt_lang == 'ar' %} lang="ar"{% endif %} width="1080" height="1080">
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Preview</h1>
+  <p class="lead"{{ text_attrs(item._title) }}>{{ item._title }}</p>
+  <span class="spacer"></span>
+  <a class="btn" href="{{ url_for('queue_page', item=item.id) }}">{{ icon('chevron-left') }}Back to the post</a>
+  <a class="btn" href="{{ url_for('queue_design', item_id=item.id) }}">{{ icon('edit') }}Edit text and poster</a>
+</div>
+
+{% if not copy %}
+<div class="notice notice-info">{{ icon('info') }}<div class="notice-body">
+  <strong>There is nothing to preview yet:</strong> this post has no saved text.
+  {% if item.status == 'pending' %}Claude can write it and draw the poster now (one request; nothing is posted), or you can write it yourself in the poster editor.
+  <form method="post" action="{{ url_for('queue_preview', item_id=item.id) }}" style="margin-top:.75rem">
+    {{ csrf_input() }}<button type="submit" class="btn btn-primary"{{ busy_attrs('queue_preview') }}>{{ icon('zap') }}Write the text and draw the poster</button>
+  </form>
+  {% else %}Write it in the poster editor, or set the post to pending and Claude can write it for you.{% endif %}
+</div></div>
+{% else %}
+
+<p class="pv-when">
+  {% if item.status == 'posted' %}{{ icon('check') }}Posted {{ posted or '' }}.{% if item.fb_post_id %} <a href="https://www.facebook.com/{{ item.fb_post_id }}" target="_blank" rel="noopener noreferrer">See it on Facebook<span class="sr-only"> (opens in a new tab)</span></a>{% endif %}
+  {% elif item.status == 'draft' %}{{ icon('file') }}A draft: it won't go out until you set it to pending.
+  {% elif when %}{{ icon('clock') }}Expected to go out {{ when }}.
+  {% endif %}
+  <span class="muted">Where the feeds cut the text off is about where a phone shows "See more"; it varies with the screen.</span>
+</p>
+
+<div class="pv-layout">
+  <section class="pv-col" aria-labelledby="pv-fb-h">
+    <h2 class="pv-network" id="pv-fb-h">{{ icon('facebook') }}Facebook</h2>
+    <article class="pv-card pv-fb" aria-labelledby="pv-fb-h">
+      <div class="pv-head">
+        <img class="pv-avatar" src="{{ url_for('static_logo') }}" alt="" width="40" height="40">
+        <div class="pv-who"><strong>{{ page_name }}</strong><span class="pv-meta">{{ when or ('Just now' if item.status != 'posted' else posted) }} &middot; {{ icon('globe') }}<span class="sr-only">Public</span></span></div>
+        <span class="pv-more-dots" aria-hidden="true">{{ icon('more') }}</span>
+      </div>
+      <div class="pv-text" data-fold="See more">{{ caption_lines(fb, 'fb') }}</div>
+      {% if item.type == 'video' %}
+        {% if item._video_exists %}<video class="pv-media" controls preload="metadata" src="{{ url_for('video_file', filename=item.video_path.split('/')[-1]) }}">Your browser can't play this video.</video>
+        {% else %}<div class="pv-media pv-missing">{{ icon('film') }}The video file isn't in the project folder.</div>{% endif %}
+      {% elif item._poster %}
+        {% if gallery %}
+        <div class="pv-fb-grid">
+          {{ poster_img('pv-fb-main') }}
+          {% for name in gallery[:3] %}
+          <div class="pv-fb-cell">
+            <img src="{{ url_for('photo_file', filename=name) }}" alt="Photo {{ loop.index + 1 }} of {{ gallery|length + 1 }}" width="360" height="360" loading="lazy">
+            {% if loop.last and gallery|length > 3 %}<span class="pv-plus">+{{ gallery|length - 3 }}<span class="sr-only"> more photos</span></span>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}{{ poster_img('pv-media') }}{% endif %}
+      {% else %}
+        <div class="pv-media pv-missing">{{ icon('image') }}No poster yet. <a href="{{ url_for('queue_design', item_id=item.id) }}">Draw it in the poster editor</a>.</div>
+      {% endif %}
+      <div class="pv-fb-actions" aria-hidden="true"><span>{{ icon('thumbs-up') }}Like</span><span>{{ icon('message') }}Comment</span><span>{{ icon('share') }}Share</span></div>
+    </article>
+  </section>
+
+  <section class="pv-col" aria-labelledby="pv-ig-h">
+    <h2 class="pv-network" id="pv-ig-h">{{ icon('instagram') }}Instagram</h2>
+    {% if item.type == 'video' %}
+    <div class="pv-card pv-none">{{ icon('film') }}<p>Videos are posted to Facebook only, so Instagram gets nothing for this post.</p></div>
+    {% else %}
+    <article class="pv-card pv-ig" aria-labelledby="pv-ig-h">
+      <div class="pv-head">
+        <img class="pv-avatar" src="{{ url_for('static_logo') }}" alt="" width="32" height="32">
+        <div class="pv-who"><strong>{{ page_name }}</strong></div>
+        <span class="pv-more-dots" aria-hidden="true">{{ icon('more') }}</span>
+      </div>
+      {% if item._poster %}
+      <div class="pv-ig-media">
+        {{ poster_img('pv-media') }}
+        {% if gallery %}<span class="pv-count">1/{{ [gallery|length + 1, 10]|min }}<span class="sr-only"> pictures, swipe for the rest</span></span>{% endif %}
+      </div>
+      {% else %}
+      <div class="pv-media pv-missing">{{ icon('image') }}No poster yet.</div>
+      {% endif %}
+      <div class="pv-ig-actions" aria-hidden="true">
+        <span>{{ icon('heart') }}</span><span>{{ icon('message') }}</span><span>{{ icon('send') }}</span>
+        {% if gallery %}<span class="pv-dots">{% for n in range([gallery|length + 1, 10]|min) %}<i{% if loop.first %} class="is-on"{% endif %}></i>{% endfor %}</span>{% endif %}
+        <span class="pv-save">{{ icon('bookmark') }}</span>
+      </div>
+      <div class="pv-text pv-ig-text" data-fold="more"><strong class="pv-user">{{ page_name }}</strong> {{ caption_lines(ig, 'ig') }}</div>
+    </article>
+    {% if instagram_tested is none %}<p class="hint" style="margin-top:.5rem">Instagram hasn't been tested yet: see Settings, Channels.</p>{% endif %}
+    {% endif %}
+  </section>
+
+  <aside class="panel pv-checks" aria-labelledby="pv-checks-h">
+    <h2 id="pv-checks-h">Before it goes out</h2>
+    <ul class="pv-check-list">
+      {% for c in checks %}
+      <li class="pv-check pv-check-{{ c.tone }}">{{ icon({'ok': 'check-circle', 'warning': 'alert'}.get(c.tone, 'info')) }}<span><span class="sr-only">{{ {'ok': 'Good: ', 'warning': 'Check: ', 'info': 'Note: '}[c.tone] }}</span>{{ c.text }}</span></li>
+      {% endfor %}
+    </ul>
+    <dl class="pv-facts">
+      <div><dt>Caption</dt><dd>{{ '{:,}'.format(caption|length) }} characters</dd></div>
+      <div><dt>Instagram's limit</dt><dd>2,200 characters, 30 hashtags</dd></div>
+    </dl>
+  </aside>
+</div>
+{% endif %}
+{% endblock %}

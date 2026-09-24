@@ -359,6 +359,31 @@
     if (busyToast) { busyToast.hidden = true; }
   });
 
+  /* ---- post preview: fold a long caption where the feed does, behind a "See more" that works ---- */
+  $$('[data-fold]').forEach(function (box) {
+    var rest = $$('[data-more-rest]', box);
+    var at = $('[data-more-at]', box);
+    if (!rest.length || !at) { return; }
+    rest.forEach(function (el) { el.hidden = true; });
+    var dots = document.createElement('span');
+    dots.textContent = '\u2026 ';
+    var more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'pv-more';
+    more.textContent = box.getAttribute('data-fold');
+    more.setAttribute('aria-expanded', 'false');
+    var inside = $('[data-more-rest]', at);          /* the fold falls inside this line: the button goes before */
+    at.insertBefore(dots, inside);
+    at.insertBefore(more, inside);
+    more.addEventListener('click', function () {
+      rest.forEach(function (el) { el.hidden = false; });
+      dots.remove();
+      more.remove();
+      rest[0].setAttribute('tabindex', '-1');           /* carry on reading where the text was cut */
+      rest[0].focus();
+    });
+  });
+
   /* ---- tab rows that don't fit (phones): show the current tab, and fade an edge while more tabs are past it ---- */
   $$('.ptabs, .psub').forEach(function (nav) {
     function edge() {

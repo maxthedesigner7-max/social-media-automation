@@ -71,7 +71,7 @@ def test_no_table_is_hidden_by_putting_the_visually_hidden_class_on_the_table_it
 
 
 NEW_STYLE_SECTIONS = ("cards, numbers and charts (Home, Performance, Setup, WhatsApp)", "queue: health strip, list view and calendar",
-                      "login: the sign-in page")
+                      "login: the sign-in page", "post preview: a post as Facebook and Instagram show it")
 
 
 def test_a_new_style_section_never_redefines_a_class_another_part_of_the_stylesheet_owns():

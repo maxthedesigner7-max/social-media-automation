@@ -162,7 +162,7 @@ def test_every_slow_button_says_it_is_working_and_quick_ones_do_not(client, queu
         assert form and f'data-busy="{label}"' in form.group(0), action
     inspector = page(client, "/queue?item=tip-1")
     assert re.search(r'action="/queue/tip-1/post-now".*?data-busy="Posting…"', inspector, re.S)
-    assert re.search(r'action="/queue/tip-1/preview".*?data-busy="Preparing…"', inspector, re.S)
+    assert 'href="/queue/tip-1/preview"' in inspector                         # a page now: nothing to wait for
     delete = re.search(r'<form method="post" action="/queue/tip-1/delete".*?</form>', inspector, re.S).group(0)
     assert "data-busy" not in delete                                            # quick: nothing to wait for
     assert 'data-busy="Testing…"' in page(client, "/setup")

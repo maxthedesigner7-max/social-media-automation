@@ -336,12 +336,13 @@ def set_alert_group(group_id: str) -> dict | None:
         return alert_settings(data)["group"]
 
 
-def record_alert(status: str, error: str, detail: str = "") -> None:
-    """Remember the last alert attempt: what it was about, and whether it went out."""
+def record_alert(status: str, error: str, detail: str = "", at: str | None = None) -> None:
+    """Remember the last alert attempt: what it was about, and whether it went out. `at` is the moment the decision
+    to send was made (the one the next "same problem within 24 hours?" check measures from); default: now."""
     with store.file_lock():
         data = _read()
-        data["alerts"] = {**data["alerts"], "last": {"at": store.now_iso(), "status": status, "error": error[:600],
-                                                     "detail": detail[:300]}}
+        last = {"at": at or store.now_iso(), "status": status, "error": error[:600], "detail": detail[:300]}
+        data["alerts"] = {**data["alerts"], "last": last}
         _write(data)
 
 

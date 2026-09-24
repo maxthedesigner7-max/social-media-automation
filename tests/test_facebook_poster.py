@@ -186,9 +186,9 @@ def test_no_linked_instagram_account_is_explained(api):
 
 def test_instagram_caption_is_trimmed_to_the_2200_limit():
     long = "word " * 1000
-    trimmed = fb._ig_caption(long)
+    trimmed = fb.ig_caption(long)
     assert len(trimmed) <= fb.IG_CAPTION_LIMIT and trimmed.endswith("…")
-    assert fb._ig_caption("short") == "short"
+    assert fb.ig_caption("short") == "short"
 
 
 def test_delete_helpers_use_delete_verb(api):

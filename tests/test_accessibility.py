@@ -67,6 +67,7 @@ TEXT_PAIRS = [
     ("--accent-text", "--surface"), ("--accent-text", "--bg"), ("--accent-soft-text", "--accent-soft"),
     ("--success", "--success-bg"), ("--danger", "--danger-bg"), ("--warning", "--warning-bg"), ("--info", "--info-bg"),
     ("--danger", "--surface"),
+    ("--focus", "--surface"),              # hashtags in the Facebook / Instagram preview
 ]
 
 
@@ -212,7 +213,8 @@ def seeded(queue_file):
 PAGES = ["/", "/queue", "/queue?item=aw-1", "/queue?item=l-1", "/queue?item=v-1", "/queue?item=pr-1", "/queue?status=failed",
          "/queue?q=nothing-at-all", "/queue?new=1", "/history", "/settings", "/styles", "/styles?post=tip-1", "/styles?kind=listing",
          "/queue/pr-1/design", "/whatsapp", "/whatsapp/send/tip-1", "/whatsapp/send/aw-1", "/no-such-page",
-         "/schedule", "/settings/display", "/channels"]
+         "/schedule", "/settings/display", "/channels",
+         "/queue/tip-1/preview", "/queue/pr-1/preview", "/queue/aw-1/preview", "/queue/v-1/preview"]
 
 
 @pytest.fixture

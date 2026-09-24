@@ -55,7 +55,13 @@ def build_final_caption(copy: dict, permit_lines: str = "") -> str:
     return "\n\n".join(parts).strip()
 
 
-def _gallery_extras(item: dict) -> list[Path]:
+def final_caption(item: dict, copy: dict) -> str:
+    """Exactly the text a post goes out with: its saved copy plus the ad-permit line(s) this post needs."""
+    permit = permits.caption_lines(permits.number_to_print(item), "both" if copy.get("caption_ar") else "en")
+    return build_final_caption(copy, permit)
+
+
+def gallery_extras(item: dict) -> list[Path]:
     """Extra gallery photos beyond the cover image, for a listing carousel post."""
     paths = [config.BASE_DIR / p for p in (item.get("photos") or [])[1:]]
     return [p for p in paths if p.is_file()]
@@ -90,8 +96,7 @@ def preview(item: dict) -> dict:
     copy = content_generator.usable_override(item) or content_generator.generate_copy(item)
     has_poster = item["type"] != "video"
     poster_path = poster_generator.generate_poster(item, copy) if has_poster else None
-    permit = permits.caption_lines(permits.number_to_print(item), "both" if copy.get("caption_ar") else "en")
-    return {"copy": copy, "final_caption": build_final_caption(copy, permit), "poster_path": poster_path,
+    return {"copy": copy, "final_caption": final_caption(item, copy), "poster_path": poster_path,
             "look": poster_generator.look_for(item, copy) if has_poster else None}
 
 
@@ -101,7 +106,7 @@ def _publish_to_facebook(item: dict, poster_path, caption: str) -> str:
         if not video_path.is_file():
             raise RuntimeError(f"Video file not found: {video_path}")
         return facebook_poster.post_video(video_path, caption)
-    if item["type"] == "listing" and (gallery := _gallery_extras(item)):
+    if item["type"] == "listing" and (gallery := gallery_extras(item)):
         return facebook_poster.post_carousel([poster_path, *gallery], caption)
     return facebook_poster.post_photo(poster_path, caption)
 
@@ -137,7 +142,7 @@ def _post_claimed(item: dict, log: Log) -> dict:
     # at most 10 images); everything else as a single image. Never video.
     if item["type"] != "video":
         try:
-            gallery = _gallery_extras(item) if item["type"] == "listing" else []
+            gallery = gallery_extras(item) if item["type"] == "listing" else []
             if gallery:
                 images = [result["poster_path"], *gallery][:facebook_poster.IG_CAROUSEL_MAX]
                 result["ig_post_id"] = facebook_poster.post_instagram_carousel(images, result["final_caption"])

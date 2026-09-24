@@ -215,7 +215,7 @@ def _to_jpeg(image_path: Path, folder: Path, shape: tuple[int, int] | None = Non
     return jpeg_path
 
 
-def _ig_caption(caption: str) -> str:
+def ig_caption(caption: str) -> str:
     """Instagram rejects captions over 2,200 characters - trim at a word boundary."""
     if len(caption) <= IG_CAPTION_LIMIT:
         return caption
@@ -272,7 +272,7 @@ def post_instagram_photo(image_path: Path, caption: str) -> str:
 
     # Creating the container makes nothing visible yet, so it is safe to retry.
     container = _graph("POST", f"{ig_id}/media", action="create the Instagram post", retry=True,
-                       data={"image_url": image_url, "caption": _ig_caption(caption)})
+                       data={"image_url": image_url, "caption": ig_caption(caption)})
     return _publish_container(ig_id, container["id"])
 
 
@@ -299,7 +299,7 @@ def post_instagram_carousel(image_paths: list[Path], caption: str) -> str:
     ]
     container = _graph("POST", f"{ig_id}/media", action="create the Instagram carousel", retry=True,
                        data={"media_type": "CAROUSEL", "children": ",".join(children),
-                             "caption": _ig_caption(caption)})
+                             "caption": ig_caption(caption)})
     return _publish_container(ig_id, container["id"])
 
 

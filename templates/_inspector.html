@@ -94,7 +94,7 @@ It will be retried after the other pending posts.</div></div>
     {% if it.status == 'posted' %}<a class="btn btn-sm" href="{{ url_for('lead_new', post=it.id) }}">{{ icon('plus') }}Log a lead</a>{% endif %}
     {% if it.status == 'pending' %}
       {% if it._approval %}{% if it._approval.state == 'approved' %}{{ item_action('queue_revoke', it.id, 'Take back approval', 'undo') }}{% else %}{{ item_action('queue_approve', it.id, 'Approve', 'check', 'btn-primary') }}{% endif %}{% endif %}
-      {{ item_action('queue_preview', it.id, 'Preview', 'eye') }}
+      <a class="btn btn-sm" href="{{ url_for('queue_preview_page', item_id=it.id) }}">{{ icon('eye') }}Preview</a>
       {% if not (it._permit and it._permit.blocked) %}{{ item_action('queue_post_now', it.id, 'Post now', 'send', 'btn-primary', 'Post "' ~ it._title ~ '" to Facebook and Instagram right now, out of turn?', 'Post now') }}{% endif %}
       {% if not it._next_up %}{{ item_action('queue_move_to_front', it.id, 'Move to front', 'arrow-up') }}{% endif %}
     {% endif %}

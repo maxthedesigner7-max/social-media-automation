@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -549,6 +550,17 @@ def run_connection_tests(now: datetime | None = None) -> dict:
     saved = {"at": (now or datetime.now().astimezone()).isoformat(), "results": results}
     store.atomic_write(config.SETUP_CHECK_PATH, json.dumps(saved, indent=2) + "\n")
     return saved
+
+
+def tested_connections() -> dict:
+    """What the last "Test connections" found out: the Facebook Page's name (None if it didn't say), and whether
+    Instagram is linked (None if never tested)."""
+    saved = last_connection_test()
+    results = saved["results"] if saved else {}
+    found = re.search(r'Connected to the Page "(.+)"\.', (results.get("facebook_connection") or {}).get("detail", ""))
+    instagram = results.get("instagram_connection")
+    return {"page_name": found.group(1) if found else None,
+            "instagram": None if instagram is None else instagram["state"] == "done"}
 
 
 def last_connection_test() -> dict | None:

@@ -8,11 +8,15 @@ from datetime import datetime, timedelta
 from flask import abort, flash, redirect, render_template, request, url_for
 
 import approvals
+import config
 import content_generator
+import facebook_poster
 import forecast
 import generate_posters
 import permits
+import post_preview
 import poster_generator
+import run_cycle
 import schedule
 import setup_check
 import store
@@ -25,6 +29,7 @@ from web.common import (
     PERMIT_FIELDS,
     TEXT_FIELDS,
     _after,
+    _ago,
     _all_items,
     _collect_uploads,
     _fail,
@@ -327,6 +332,47 @@ def queue_generate_posters():
         message += f"\n{summary['remaining']} more still need one - press the button again."
     flash(message, "error" if failed else "success")
     return _after("queue_page")
+
+
+@app.route("/queue/<item_id>/preview", methods=["GET"])
+def queue_preview_page(item_id):
+    """The post as it will look on Facebook and on Instagram: its poster (or photos, or video) with exactly the text
+    posting sends. Read-only. Without saved text or a poster it offers to make them (a POST to the same address)."""
+    if not store.ID_PATTERN.match(item_id):
+        abort(404, "Unknown item.")
+    items, _ = _all_items()
+    item = next((i for i in items if i.get("id") == item_id), None)
+    if item is None:
+        abort(404, "Unknown item.")
+    copy = content_generator.usable_override(item)
+    caption = run_cycle.final_caption(item, copy) if copy else ""
+    ig_caption = facebook_poster.ig_caption(caption)
+    gallery = [p.name for p in run_cycle.gallery_extras(item)] if item.get("type") == "listing" else []
+    tested = setup_check.tested_connections()
+
+    # When it should go out: its own time, or where the queue forecast puts it.
+    when = None
+    if item.get("status") in ("pending", "draft"):
+        now = schedule.now()
+        names = {i["id"]: i["_poster"] for i in items if i.get("_poster")}
+        projection = forecast.project(items, now, forecast.slots_from_cron(setup_check.cron_lines()), names,
+                                      tz=datetime.now().astimezone().tzinfo)
+        chip = next((c for week in projection["weeks"] for day in week for c in day["posts"] if c["id"] == item_id),
+                    None)
+        when = schedule.label(chip["at"]) if chip else None
+    permit = item.get("_permit")
+    return render_template(
+        "post_preview.html", item=item, copy=copy, caption=caption, when=when,
+        posted=_ago(item.get("posted_at")) if item.get("status") == "posted" else None,
+        page_name=tested["page_name"] or config.BRAND_NAME.replace(" LLC", ""),
+        fb=post_preview.lines_for(caption, post_preview.FB_FOLD) if caption else None,
+        ig=post_preview.lines_for(ig_caption, post_preview.IG_FOLD) if caption else None,
+        gallery=gallery,
+        checks=post_preview.checks(item, copy, caption, ig_caption, gallery=len(gallery),
+                                   permit_needed=permit["message"] if permit else None,
+                                   instagram_linked=tested["instagram"] is not False) if copy else [],
+        instagram_tested=tested["instagram"],
+    )
 
 
 @app.route("/queue/<item_id>/design", methods=["GET", "POST"])

@@ -183,7 +183,7 @@ def test_post_now_is_not_offered_for_a_held_back_ad_but_is_for_the_rest(client, 
     queue_file.write([listing("blocked"), listing("ok", **GOOD), tip("t1")])
     assert "/queue/blocked/post-now" not in page(client, "/queue?item=blocked")
     assert 'action="/queue/ok/post-now"' in page(client, "/queue?item=ok") and 'action="/queue/t1/post-now"' in page(client, "/queue?item=t1")
-    assert 'action="/queue/blocked/preview"' in page(client, "/queue?item=blocked")           # previewing is still fine
+    assert 'href="/queue/blocked/preview"' in page(client, "/queue?item=blocked")           # previewing is still fine
     store.set_setting("permit_rule", "warn")
     assert 'action="/queue/blocked/post-now"' in page(client, "/queue?item=blocked")           # warn: allowed, so offered
 

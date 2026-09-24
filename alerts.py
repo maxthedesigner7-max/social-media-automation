@@ -83,11 +83,12 @@ def notify_failure(error: str, *, now: datetime | None = None, log: Log = print,
             log("Failure alert not repeated: the same problem was reported in the last 24 hours.")
             return "repeat"
         status, detail = _send(settings["group"], message_for(error, now), sleep, wait)
-        whatsapp.record_alert(status, error, detail)
+        whatsapp.record_alert(status, error, detail, at=now.isoformat())
     except Exception as e:  # noqa: BLE001 - an alert must never turn one failure into two
         status, detail = "failed", f"{type(e).__name__}: {e}"
         try:
-            whatsapp.record_alert(status, str(error)[:ERROR_MAX], _scrub(detail))
+            whatsapp.record_alert(status, str(error)[:ERROR_MAX], _scrub(detail),
+                                  at=now.isoformat() if isinstance(now, datetime) else None)
         except Exception:  # noqa: BLE001 - even recording can fail (unreadable whatsapp.json); nothing left to do
             pass
     log(f"Failure alert on WhatsApp: {detail}" if status != "failed" else f"Failure alert not sent: {detail}")
