@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_replies.html" import quick_replies %}
 {% from "_macros.html" import icon %}
 {% block title %}{{ lead.name }}{% endblock %}
 {% block content %}
@@ -137,6 +138,12 @@
         <dt>{{ lead._age_label }}</dt><dd>{{ lead._age_text }}</dd>
       </dl>
       {% endif %}
+    </section>
+
+    <section class="panel" aria-labelledby="replies-h">
+      <h2 id="replies-h">Quick replies</h2>
+      <p class="hint" style="margin:.35rem 0 .85rem">Pick a reply and change anything you like.{% if lead.phone %} Open in WhatsApp starts a chat with {{ lead.name }} with it ready; you press Send there.{% endif %} Nothing is sent from here.</p>
+      {{ quick_replies('lead', reply_options, lead.phone, reply_language, url_for('lead_note', lead_id=lead.id)) }}
     </section>
 
     <section class="panel" aria-labelledby="edit-h">

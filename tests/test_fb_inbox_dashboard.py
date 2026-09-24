@@ -149,7 +149,7 @@ def test_hostile_text_is_shown_as_text_and_never_becomes_a_link(client):
     assert "<script>alert(1)</script>" not in html and "<img src=x" not in html
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html and "&lt;img src=x onerror=alert(1)&gt;" in html
     links = re.findall(r'href="(https://www\.facebook\.com/[^"]*)"', html)
-    assert links == ["https://www.facebook.com/222_1"]        # an id that isn't digits gets no link at all
+    assert set(links) == {"https://www.facebook.com/222_1"}   # (View / Reply on Facebook); a non-digit id gets none
 
 
 def test_arabic_text_is_directed_by_its_own_script(client):

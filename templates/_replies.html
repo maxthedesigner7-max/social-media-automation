@@ -1,0 +1,23 @@
+{% from "_macros.html" import icon %}
+{# Ready-made replies (replies.py): pick one and a language, change anything, then open it in WhatsApp (the person
+   presses Send there), copy it, or reply on Facebook. `uid` keeps several on one page apart; `phone` adds the
+   WhatsApp button, `log_url` the "Log it as sent" button (a lead's page), `fb_url` a link to reply on Facebook. #}
+{% macro quick_replies(uid, opts, phone='', language='en', log_url='', fb_url='') -%}
+<div class="replies" data-replies data-phone="{{ phone }}">
+  <fieldset class="replies-row"><legend class="label">Language</legend>
+    <div class="pills">{% for code, label in reply_languages.items() %}<label class="pill"><input type="radio" name="reply-lang-{{ uid }}" value="{{ code }}" data-reply-lang{% if code == language %} checked{% endif %}><span{% if code == 'ar' %} lang="ar"{% endif %}>{{ label }}</span></label>{% endfor %}</div>
+  </fieldset>
+  <fieldset class="replies-row"><legend class="label">Reply</legend>
+    <div class="pills">{% for o in opts %}<label class="pill"><input type="radio" name="reply-pick-{{ uid }}" value="{{ o.key }}" data-reply-pick data-en="{{ o.en }}" data-ar="{{ o.ar }}"{% if loop.first %} checked{% endif %}><span>{{ o.label }}</span></label>{% endfor %}</div>
+  </fieldset>
+  <label class="label" for="reply-text-{{ uid }}">Message <span class="muted">(change anything before you send it)</span></label>
+  <textarea id="reply-text-{{ uid }}" rows="7" dir="auto"{% if language == 'ar' %} lang="ar"{% endif %} data-reply-text>{{ opts[0][language] }}</textarea>
+  <div class="row replies-actions">
+    {% if phone %}<a class="btn btn-sm btn-ink" href="{{ whatsapp_link(phone, opts[0][language]) }}" target="_blank" rel="noopener noreferrer" data-reply-open>{{ icon('message') }}Open in WhatsApp<span class="sr-only"> (opens in a new tab)</span></a>{% endif %}
+    <button type="button" class="btn btn-sm" data-copy="reply-text-{{ uid }}">{{ icon('copy') }}Copy<span class="sr-only"> the message</span></button>
+    {% if fb_url %}<a class="btn btn-sm" href="{{ fb_url }}" target="_blank" rel="noopener noreferrer">{{ icon('external') }}Reply on Facebook<span class="sr-only"> (opens in a new tab)</span></a>{% endif %}
+    {% if log_url %}<form method="post" action="{{ log_url }}" class="inline">{{ csrf_input() }}<input type="hidden" name="kind" value="whatsapp"><input type="hidden" name="text" value="Sent a reply on WhatsApp." data-reply-log-text><button type="submit" class="btn btn-sm">{{ icon('check') }}Log it as sent</button></form>{% endif %}
+  </div>
+  <p class="sr-only" role="status" data-copy-status></p>
+</div>
+{%- endmacro %}

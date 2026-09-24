@@ -5,9 +5,11 @@ import re
 
 from flask import abort, flash, redirect, render_template, request, url_for
 
+import arabic
 import config
 import fb_inbox
 import leads
+import replies
 import store
 
 from web.core import app
@@ -21,11 +23,17 @@ INBOX_TABS = (("new", "New"), ("added", "Added as leads"), ("dismissed", "Dismis
 INBOX_LIMIT = 100  # items shown at a time (newest first)
 
 
-def _inbox_view(item: dict, titles: dict, lead_by_id: dict) -> dict:
+def _inbox_view(item: dict, titles: dict, lead_by_id: dict, queue: dict | None = None) -> dict:
     """An inbox item plus the display-only fields (underscore-prefixed) the template uses."""
     ext = str(item.get("ext_id") or "")
     post_id = item.get("post_item") or ""
     fields = item.get("fields") if isinstance(item.get("fields"), dict) else {}
+    post = (queue or {}).get(post_id)
+    name = item.get("from_name") or fields.get("full_name") or ""
+    try:
+        phone = leads.normalize_phone(fields.get("phone_number") or fields.get("phone") or "")
+    except ValueError:
+        phone = ""          # not a number WhatsApp can open: the reply can still be copied
     return {
         **item, "_kind_label": fb_inbox.KINDS[item["kind"]],
         "_name": item.get("from_name") or ("Facebook user" if item["kind"] != "leadform" else "Unnamed lead form"),
@@ -35,6 +43,9 @@ def _inbox_view(item: dict, titles: dict, lead_by_id: dict) -> dict:
         "_fb_url": (f"https://www.facebook.com/{ext}"
                     if item["kind"] == "comment" and re.fullmatch(r"[0-9_]+", ext) else ""),
         "_fields": [(str(k).replace("_", " ").capitalize(), v) for k, v in fields.items() if v],
+        # Ready-made replies: about the listing they wrote on, in the language they wrote in.
+        "_replies": replies.options(name, post if post and post.get("type") == "listing" else None),
+        "_reply_phone": phone, "_reply_language": "ar" if arabic.mostly_arabic(item.get("text") or name) else "en",
     }
 
 
@@ -46,6 +57,7 @@ def leads_inbox():
     kind = request.args.get("kind", "")
     kind = kind if kind in fb_inbox.KINDS else ""
     titles = {p["id"]: p["title"] for p in _post_choices()}
+    queue = {i.get("id"): i for i in store.load_queue()}
     try:
         lead_by_id = {lead["id"]: lead for lead in leads.load()}
     except store.QueueError:
@@ -53,7 +65,7 @@ def leads_inbox():
     shown = fb_inbox.listing(every, status, kind)
     last = fb_inbox.last_delivery()
     return render_template(
-        "leads_inbox.html", cards=[_inbox_view(i, titles, lead_by_id) for i in shown[:INBOX_LIMIT]],
+        "leads_inbox.html", cards=[_inbox_view(i, titles, lead_by_id, queue) for i in shown[:INBOX_LIMIT]],
         total_shown=len(shown), limit=INBOX_LIMIT, counts=fb_inbox.counts(every), status=status, kind=kind,
         tabs=INBOX_TABS, kinds=fb_inbox.KINDS, last_delivery=_ago(last) if last else "",
         missing=[n for n in ("FB_APP_SECRET", "FB_WEBHOOK_VERIFY_TOKEN") if not getattr(config, n)],

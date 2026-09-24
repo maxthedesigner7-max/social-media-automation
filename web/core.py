@@ -19,6 +19,7 @@ from werkzeug.exceptions import NotFound, RequestEntityTooLarge
 
 import arabic
 import config
+import replies
 import fb_inbox
 import leads
 import store
@@ -127,7 +128,8 @@ def busy_attrs(action: str) -> Markup:
     return Markup(' data-busy="%s" data-busy-note="%s"') % found if found else Markup("")
 
 
-app.jinja_env.globals.update(text_attrs=text_attrs, busy_attrs=busy_attrs)
+app.jinja_env.globals.update(text_attrs=text_attrs, busy_attrs=busy_attrs, whatsapp_link=replies.whatsapp_link,
+                              reply_languages=replies.LANGUAGES)
 
 
 def _same_origin(url: str) -> bool:

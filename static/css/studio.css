@@ -753,6 +753,16 @@ video.pv-media { aspect-ratio: auto; }
   .pv-layout { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* ---------- quick replies: ready-made answers on a lead's page and in the Facebook inbox ---------- */
+.replies { display: grid; gap: .75rem; }
+.replies-row { margin: 0; padding: 0; border: 0; min-width: 0; }
+.replies-row .pills { margin-top: .35rem; }
+.replies textarea { width: 100%; min-height: 9rem; line-height: 1.5; }
+.replies-actions { gap: .5rem; }
+.inbox-reply { margin-top: .75rem; }
+.inbox-reply > summary { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; font-weight: 600; font-size: .875rem; }
+.inbox-reply[open] > summary { margin-bottom: .75rem; }
+
 /* ---------- login: the sign-in page ---------- */
 .login-body { min-height: 100vh; background: radial-gradient(60rem 30rem at 10% -10%, var(--accent-soft), transparent 60%), var(--bg); }
 .login { position: relative; display: grid; align-content: center; justify-items: center; gap: 1.25rem; min-height: 100vh; padding: 2rem 1rem; }

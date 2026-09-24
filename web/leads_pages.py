@@ -8,6 +8,7 @@ from datetime import timedelta
 from flask import Response, flash, redirect, render_template, request, url_for
 
 import leads
+import replies
 import store
 
 from web.core import app
@@ -161,7 +162,10 @@ def _lead_page(lead_id: str, error: str | None = None, values: dict | None = Non
         values = {k: lead.get(k, "") for k in LEAD_FIELDS}
         values["consent"] = "on" if lead.get("consent") else ""
     orphan = lead.get("post_id") and not any(p["id"] == lead["post_id"] for p in posts)
+    post = store.find_item(store.load_queue(), lead["post_id"]) if lead.get("post_id") else None
+    reply_options = replies.options(lead.get("name"), post if post and post.get("type") == "listing" else None)
     return render_template("lead.html", lead=view, history=history, posts=posts, values=values, error=error,
+                           reply_options=reply_options, reply_language="ar" if lead.get("language") == "ar" else "en",
                            duplicate=duplicate, orphan_post=lead.get("post_id") if orphan else "",
                            follow_days=FOLLOW_UP_DAYS, preview=request.args.get("preview") == "1"), code
 

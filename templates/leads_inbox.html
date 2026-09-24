@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon %}
+{% from "_replies.html" import quick_replies %}
 {% block title %}Facebook inbox{% endblock %}
 
 {# One small form per action. It remembers which tab and filter you were on, so you land back in the same place. #}
@@ -62,6 +63,10 @@
       {% elif c.kind == 'leadform' and c.needs_details %}
       <p class="muted">Facebook hasn't given this form's answers yet. Choose Fetch answers to ask again (this needs the Facebook connection in <code>.env</code>).</p>
       {% endif %}
+      <details class="inbox-reply">
+        <summary>{{ icon('message') }}Quick reply<span class="sr-only"> to {{ c._name }}</span></summary>
+        {{ quick_replies(c.id, c._replies, c._reply_phone, c._reply_language, '', c._fb_url) }}
+      </details>
       {% if c._fb_url %}<p style="margin:0"><a href="{{ c._fb_url }}" target="_blank" rel="noopener noreferrer">View on Facebook<span class="sr-only"> (comment by {{ c._name }}, opens in a new tab)</span> {{ icon('external') }}</a></p>{% endif %}
     </div>
     <div class="inbox-actions">

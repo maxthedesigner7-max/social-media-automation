@@ -501,6 +501,30 @@
     });
   }
 
+  /* ---- quick replies (a lead's page, the Facebook inbox): pick a reply and a language, change anything, then open
+     it in WhatsApp with the text ready or copy it. Choosing another reply or language replaces the text. ---- */
+  $$('[data-replies]').forEach(function (box) {
+    var text = $('[data-reply-text]', box);
+    var open = $('[data-reply-open]', box);
+    var log = $('[data-reply-log-text]', box);
+    var phone = (box.getAttribute('data-phone') || '').replace(/\D/g, '');
+    var sync = function () {
+      if (open) { open.href = 'https://wa.me/' + phone + (text.value ? '?text=' + encodeURIComponent(text.value) : ''); }
+      if (log) { log.value = ('Sent on WhatsApp:\n' + text.value).slice(0, 1000); }
+    };
+    var fill = function () {
+      var language = ($('[data-reply-lang]:checked', box) || {}).value || 'en';
+      var chosen = $('[data-reply-pick]:checked', box);
+      if (!chosen) { return; }
+      text.value = chosen.getAttribute('data-' + language);
+      if (language === 'ar') { text.setAttribute('lang', 'ar'); } else { text.removeAttribute('lang'); }
+      sync();
+    };
+    $$('[data-reply-lang], [data-reply-pick]', box).forEach(function (input) { input.addEventListener('change', fill); });
+    text.addEventListener('input', sync);
+    sync();
+  });
+
   /* ---- tab rows that don't fit (phones): show the current tab, and fade an edge while more tabs are past it ---- */
   $$('.ptabs, .psub').forEach(function (nav) {
     function edge() {
