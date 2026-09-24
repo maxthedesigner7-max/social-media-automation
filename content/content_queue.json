@@ -155,7 +155,8 @@
     },
     "template": "glass",
     "theme": "orange",
-    "font": "arial"
+    "font": "arial",
+    "scheduled_for": "2026-09-27T11:00+04:00"
   },
   {
     "id": "tip-006",
@@ -205,7 +206,8 @@
     },
     "template": "split",
     "theme": "sunset",
-    "font": "avenir"
+    "font": "avenir",
+    "scheduled_for": "2026-09-27T16:00+04:00"
   },
   {
     "id": "tip-008",
