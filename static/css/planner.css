@@ -73,6 +73,17 @@
 .d-planner .card { border-radius: 16px; box-shadow: none; }
 .d-planner .card.is-selected { box-shadow: 0 0 0 2px var(--accent); border-color: var(--accent); }
 .d-planner .thumb { border-radius: 12px; }
+
+/* clickable cards and stat tiles lift on hover instead of sitting flat; not selection rings or touch, which have
+   no hover to lift on and would otherwise get stuck "hovered" after a tap */
+.d-planner .kpi, .d-planner .tile, .d-planner .card, .d-planner a.qs {
+  transition: transform .16s ease, box-shadow .16s ease, border-color .12s ease;
+}
+@media (hover: hover) {
+  .d-planner .kpi:hover, .d-planner .tile:hover, .d-planner a.qs:hover, .d-planner .card:hover:not(.is-selected) {
+    transform: translateY(-2px); box-shadow: var(--shadow-lift);
+  }
+}
 .d-planner .empty-state { padding: 3.25rem 1.5rem; gap: .9rem; }
 .d-planner .empty-state > .icon { width: 3rem; height: 3rem; padding: .75rem; border-radius: 50%; background: var(--sunken); color: var(--text-2); }
 .d-planner .empty-state h2 { font-size: 1.25rem; font-weight: 750; letter-spacing: -.01em; }
@@ -138,8 +149,12 @@
 .plan-post {
   display: block; overflow: hidden; border-radius: 12px; border: 1px solid var(--border); background: var(--sunken);
   color: var(--text); text-decoration: none; position: relative;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .12s ease;
 }
 .plan-post:hover { border-color: var(--border-strong); }
+@media (hover: hover) {
+  .plan-post:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+}
 .plan-slot { position: relative; min-width: 0; }
 .plan-slot .move-btn { position: absolute; top: .4rem; right: .4rem; width: 1.75rem; height: 1.75rem; }
 .plan-day.is-drop-target { outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: 12px; }
