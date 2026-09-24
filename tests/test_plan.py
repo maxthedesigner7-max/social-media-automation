@@ -92,3 +92,16 @@ def test_the_to_do_list_puts_what_blocks_posting_first_and_reads_as_actions():
 def test_greeting_follows_the_time_of_day():
     assert plan._greeting(NOW.replace(hour=9)) == "Good morning" and plan._greeting(NOW.replace(hour=13)) == \
         "Good afternoon" and plan._greeting(NOW) == "Good evening"
+
+
+def test_a_missed_run_is_not_reported_as_being_on_schedule():
+    setup = [*READY, row("cron_missed", "attention", detail="The 11:00 today run didn't happen.", fix="Keep it awake.")]
+    state = build([tip("t0")], setup)["state"]
+    assert state == {"tone": "paused", "title": "A scheduled run was missed",
+                     "detail": "The 11:00 today run didn't happen.", "fix": "Keep it awake."}
+    assert [t["title"] for t in build([tip("t0")], setup)["todo"]["rows"]] == ["Keep the Mac awake at the posting times"]
+
+
+def test_something_that_blocks_posting_still_outranks_a_missed_run():
+    setup = [row("facebook_page", "todo", detail="Not set."), row("cron"), row("cron_missed", "attention")]
+    assert build([tip("t0")], setup)["state"]["title"] == "Posting is paused"

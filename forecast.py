@@ -64,6 +64,36 @@ def next_run(slots: list[tuple[int, int]], now: datetime, tz=UAE) -> datetime:
     return now + timedelta(days=1)                       # unreachable with any slot; keeps the type honest
 
 
+RUN_GRACE = timedelta(minutes=30)       # a run takes a few minutes; a slot only counts as missed after this long
+MISSED_LOOKBACK = timedelta(hours=36)
+
+
+def missed_runs(slots: list[tuple[int, int]], last_run: datetime | None, now: datetime, tz=UAE) -> list[datetime]:
+    """Run times in the last 36 hours that came and went with no run recorded after them (oldest first, in UAE time).
+    macOS cron does not make up for a run it slept through, so a missed run is a post that was simply not made.
+    `last_run` is when the posting job last finished; with no known last run nothing can be called missed."""
+    if last_run is None or not slots:
+        return []
+    today = now.astimezone(tz).date()
+    missed = set()
+    for offset in range(-2, 1):
+        for slot in slots:
+            when = _slot_at(today + timedelta(days=offset), slot, tz)
+            if now - MISSED_LOOKBACK <= when <= now - RUN_GRACE and last_run < when:
+                missed.add(when)
+    return sorted(missed)
+
+
+def describe_runs(runs: list[datetime], now: datetime) -> str:
+    """"11:00 today", "16:00 yesterday and 11:00 today"."""
+    today = now.astimezone(UAE).date()
+    parts = []
+    for when in (w.astimezone(UAE) for w in runs):
+        day = "yesterday" if when.date() == today - timedelta(days=1) else _day_word(when, now.astimezone(UAE))
+        parts.append(f"{when:%H:%M} {day}")
+    return " and ".join([", ".join(parts[:-1]), parts[-1]] if len(parts) > 1 else parts)
+
+
 def _in(when: datetime, now: datetime) -> str:
     minutes = max(int((when - now).total_seconds() // 60), 0)
     if minutes < 60:

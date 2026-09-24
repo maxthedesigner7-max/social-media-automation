@@ -34,6 +34,10 @@ def _state(setup_rows: list[dict], strip: dict) -> dict:
         return {"tone": "paused", "title": "Nothing posts by itself yet",
                 "detail": cron["detail"] if cron else "No posting schedule was found.",
                 "fix": cron["fix"] if cron else ""}
+    missed = next((r for r in setup_rows if r["key"] == "cron_missed" and r["state"] == "attention"), None)
+    if missed:                      # set up correctly, but a run was slept through: don't say "On schedule"
+        return {"tone": "paused", "title": "A scheduled run was missed", "detail": missed["detail"],
+                "fix": missed["fix"]}
     return {"tone": "ok", "title": "On schedule",
             "detail": f"The next post goes out {strip['next_run']} ({strip['next_run_in']}).", "fix": ""}
 
@@ -47,7 +51,8 @@ TODO_TITLES = {
     "fonts": "Install the poster fonts", "queue_file": "Repair the queue file", "content_next": "Add something to post",
     "content_permits": "Add the missing ad permit", "content_schedule": "Fix the post times that were missed",
     "arabic_reviewed": "Have the Arabic captions checked", "cron": "Turn on the posting schedule",
-    "cron_scheduled": "Add the every-15-minutes job", "whatsapp": "Link WhatsApp",
+    "cron_scheduled": "Add the every-15-minutes job", "cron_missed": "Keep the Mac awake at the posting times",
+    "whatsapp": "Link WhatsApp",
     "alerts": "Choose a group for alerts",
     "lead_capture": "Finish Facebook lead capture", "pms": "Fix the listing sync",
 }

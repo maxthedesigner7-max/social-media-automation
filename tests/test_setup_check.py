@@ -374,8 +374,9 @@ def test_a_job_that_has_never_written_its_log_says_what_to_check(monkeypatch):
     assert "hasn't run yet" in detail and "logs/cron.log" in detail and "local mailbox" in detail
 
 
-@pytest.mark.parametrize("seconds, expected", [(5, "just now"), (600, "10 minutes ago"), (3 * 3600, "3 hours ago"),
-                                               (2 * 86400, "2 days ago")])
+@pytest.mark.parametrize("seconds, expected", [(5, "just now"), (90, "1 minute ago"), (600, "10 minutes ago"),
+                                               (3700, "1 hour ago"), (3 * 3600, "3 hours ago"),
+                                               (90000, "1 day ago"), (2 * 86400, "2 days ago")])
 def test_a_job_that_has_run_says_when(monkeypatch, isolated_project, seconds, expected):
     import time
     cron_says(monkeypatch, CRON_NORMAL)
@@ -385,6 +386,79 @@ def test_a_job_that_has_run_says_when(monkeypatch, isolated_project, seconds, ex
     os.utime(log, (time.time() - seconds, time.time() - seconds))
     detail = by_key()["cron"]["detail"]
     assert f"It last ran {expected}." in detail and "hasn't run yet" not in detail
+
+
+# a run that was slept through (macOS cron doesn't make it up)
+
+def last_run_was(monkeypatch, isolated_project, when):
+    """Pretend the posting job last wrote its log at `when` (an aware datetime)."""
+    log = config.BASE_DIR / "logs" / "cron.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text("ok")
+    os.utime(log, (when.timestamp(), when.timestamp()))
+
+
+def clock_is(monkeypatch, when):
+    monkeypatch.setattr(schedule, "now", lambda: when)
+    monkeypatch.setattr(schedule, "local_tz", lambda: schedule.UAE)
+
+
+def test_runs_that_were_slept_through_are_named_and_say_why_the_post_was_not_made(monkeypatch, isolated_project):
+    cron_says(monkeypatch, CRON_NORMAL)
+    clock_is(monkeypatch, datetime(2026, 9, 24, 15, 20, tzinfo=schedule.UAE))
+    last_run_was(monkeypatch, isolated_project, datetime(2026, 9, 23, 11, 0, 3, tzinfo=schedule.UAE))
+    rows = by_key()
+    assert rows["cron"]["state"] == "done"                              # the job itself is set up correctly
+    row = rows["cron_missed"]
+    assert row["state"] == "attention" and row["group"] == "automation"
+    assert "The posting job didn't run at 16:00 yesterday and 11:00 today" in row["detail"]
+    assert "asleep or off" in row["detail"] and "not made up later" in row["detail"]
+    assert "those posts were not made" in row["detail"]
+    assert "Prevent automatic sleeping" in row["fix"] and "GitHub Actions" in row["fix"]
+
+
+def test_a_job_that_ran_on_time_has_no_missed_row(monkeypatch, isolated_project):
+    cron_says(monkeypatch, CRON_NORMAL)
+    clock_is(monkeypatch, datetime(2026, 9, 24, 15, 20, tzinfo=schedule.UAE))
+    last_run_was(monkeypatch, isolated_project, datetime(2026, 9, 24, 11, 0, 3, tzinfo=schedule.UAE))
+    assert "cron_missed" not in by_key()
+
+
+def test_a_run_recorded_only_in_last_run_json_counts_too(monkeypatch, isolated_project):
+    cron_says(monkeypatch, CRON_NORMAL)
+    clock_is(monkeypatch, datetime(2026, 9, 24, 15, 20, tzinfo=schedule.UAE))
+    config.LAST_RUN_PATH.parent.mkdir(parents=True, exist_ok=True)
+    config.LAST_RUN_PATH.write_text('{"status": "success", "message": "x", "at": "2026-09-24T07:00:02+00:00"}')
+    assert "cron_missed" not in by_key()                                # 07:00 UTC is 11:00 in the UAE
+    config.LAST_RUN_PATH.write_text('{"status": "success", "message": "x", "at": "2026-09-23T07:00:02+00:00"}')
+    assert "16:00 yesterday and 11:00 today" in by_key()["cron_missed"]["detail"]
+
+
+def test_a_hand_run_that_failed_does_not_hide_a_missed_run(monkeypatch, isolated_project):
+    """The real case: keys not set, someone pressed Run live now at 15:29 - it stopped before doing anything."""
+    cron_says(monkeypatch, CRON_NORMAL)
+    clock_is(monkeypatch, datetime(2026, 9, 24, 15, 40, tzinfo=schedule.UAE))
+    last_run_was(monkeypatch, isolated_project, datetime(2026, 9, 23, 11, 0, 3, tzinfo=schedule.UAE))
+    config.LAST_RUN_PATH.write_text('{"status": "error", "message": "Missing keys", "at": "2026-09-24T11:29:16+00:00"}')
+    assert "16:00 yesterday and 11:00 today" in by_key()["cron_missed"]["detail"]
+    config.LAST_RUN_PATH.write_text('{"status": "success", "message": "Posted", "at": "2026-09-24T11:29:16+00:00"}')
+    assert "cron_missed" not in by_key()                       # the same hand run, had it posted, makes up for it
+
+
+def test_nothing_is_called_missed_when_no_run_was_ever_recorded(monkeypatch):
+    cron_says(monkeypatch, CRON_NORMAL)
+    clock_is(monkeypatch, datetime(2026, 9, 24, 15, 20, tzinfo=schedule.UAE))
+    assert "cron_missed" not in by_key()                                # the "hasn't run yet" text covers this case
+
+
+def test_a_damaged_last_run_file_is_ignored_not_a_crash(monkeypatch, isolated_project):
+    cron_says(monkeypatch, CRON_NORMAL)
+    clock_is(monkeypatch, datetime(2026, 9, 24, 15, 20, tzinfo=schedule.UAE))
+    config.LAST_RUN_PATH.parent.mkdir(parents=True, exist_ok=True)
+    for text in ("not json", "[]", '{"status": "success", "at": "yesterday"}',
+                 '{"status": "success", "at": "2026-09-23T07:00:02"}'):                # the last has no time zone
+        config.LAST_RUN_PATH.write_text(text)
+        assert "cron_missed" not in by_key(), text
 
 
 def test_a_project_in_a_folder_macos_protects_is_flagged_even_with_a_job(monkeypatch, tmp_path):

@@ -23,11 +23,12 @@ import re
 import socket
 import subprocess
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import config
 import content_generator
+import forecast
 import gates
 import poster_generator
 import schedule
@@ -76,10 +77,12 @@ def _ago(seconds: float) -> str:
     if seconds < 60:
         return "just now"
     if seconds < 3600:
-        return f"{int(seconds // 60)} minutes ago"
-    if seconds < 86400:
-        return f"{int(seconds // 3600)} hours ago"
-    return f"{int(seconds // 86400)} days ago"
+        count, unit = int(seconds // 60), "minute"
+    elif seconds < 86400:
+        count, unit = int(seconds // 3600), "hour"
+    else:
+        count, unit = int(seconds // 86400), "day"
+    return f"{count} {unit}{'' if count == 1 else 's'} ago"
 
 
 # --- what is on disk and in the queue ---------------------------------------------------------------
@@ -279,6 +282,42 @@ def protected_folder(project: Path, home: Path) -> str | None:
     return None
 
 
+def _last_posting_run() -> datetime | None:
+    """When the posting job last ran: the newer of logs/cron.log's last write (the job wrote it, whether it worked or
+    not) and the time in last_run.json when that run succeeded (a run started by hand that posted, or found nothing to
+    post, makes up for a missed one; a hand run that failed, say for missing keys, does not). None if neither says."""
+    found = []
+    try:
+        found.append(datetime.fromtimestamp((config.BASE_DIR / "logs" / "cron.log").stat().st_mtime, tz=timezone.utc))
+    except OSError:
+        pass
+    try:
+        record = json.loads(config.LAST_RUN_PATH.read_text(encoding="utf-8"))
+        if record["status"] == "success":
+            found.append(datetime.fromisoformat(record["at"]))
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return max((when for when in found if when.tzinfo), default=None)
+
+
+def _missed_runs(lines: list[str]) -> list[dict]:
+    """A row (only when there is something to say) for posting runs that came and went with nothing recorded, most
+    often because the Mac was asleep or off: macOS cron doesn't catch up, so that day's post was never made."""
+    slots = forecast.slots_from_cron(lines)
+    now = schedule.now()
+    missed = forecast.missed_runs(slots, _last_posting_run(), now, tz=schedule.local_tz()) if slots else []
+    if not missed:
+        return []
+    when = forecast.describe_runs(missed, now)
+    made = "that post was" if len(missed) == 1 else "those posts were"
+    return [_check("cron_missed", "automation", "Scheduled runs happen on time", "attention",
+                   f"The posting job didn't run at {when}: nothing was recorded then, so this Mac was most likely "
+                   f"asleep or off. A missed run is not made up later, so {made} not made.",
+                   "Keep the Mac awake at the run times: plugged in, with System Settings, Battery, \"Prevent "
+                   "automatic sleeping on power adapter when the display is off\" on. Or use GitHub Actions instead "
+                   "(README step 7, Option B), which doesn't need this Mac.")]
+
+
 def _cron(queue: list[dict]) -> list[dict]:
     title = "It runs on a schedule"
     lines = _crontab()
@@ -316,6 +355,7 @@ def _cron(queue: list[dict]) -> list[dict]:
                        "cron's errors are emailed to this Mac's local mailbox (run: mail); README step 7 covers the "
                        "usual cause.")
         rows.append(_check("cron", "automation", title, "done", detail))
+        rows.extend(_missed_runs(lines))
     counts = schedule.summary(queue)
     waiting = counts["waiting"] + counts["due"]
     if waiting or frequent:

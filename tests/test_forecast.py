@@ -226,3 +226,51 @@ def test_the_forecast_reads_and_writes_nothing(isolated_project):
     forecast.project([item("a")], NOW, SLOTS, {})
     forecast.summary([item("a")], NOW, SLOTS, {})
     assert sorted(p.relative_to(isolated_project) for p in isolated_project.rglob("*")) == before
+
+
+# ---------------------------------------------------------------- runs that were slept through
+
+def at_time(day, hour, minute=0):
+    return datetime(2026, 9, day, hour, minute, tzinfo=UAE)
+
+
+def test_a_run_with_nothing_recorded_after_it_is_missed_once_the_grace_period_is_over():
+    now = at_time(24, 15, 20)                              # Thursday afternoon; last recorded run: Wednesday 11:00
+    last = at_time(23, 11, 0)
+    assert forecast.missed_runs(SLOTS, last, now) == [at_time(23, 16), at_time(24, 11)]
+
+
+def test_a_run_is_not_missed_while_it_may_still_be_running_or_just_ran():
+    assert forecast.missed_runs(SLOTS, at_time(24, 10, 0), at_time(24, 11, 20)) == []      # 11:00 is only 20 min ago
+    assert forecast.missed_runs(SLOTS, at_time(24, 10, 0), at_time(24, 11, 31)) == [at_time(24, 11)]
+    assert forecast.missed_runs(SLOTS, at_time(24, 11, 2), at_time(24, 15, 0)) == []       # ran at 11:02: not missed
+
+
+def test_a_run_by_hand_after_a_slot_counts_as_the_job_having_run():
+    assert forecast.missed_runs(SLOTS, at_time(24, 12, 30), at_time(24, 15, 20)) == []
+
+
+def test_only_the_last_36_hours_are_looked_at_so_an_old_gap_is_not_a_permanent_alarm():
+    now = at_time(24, 15, 20)
+    assert forecast.missed_runs(SLOTS, at_time(20, 11), now) == [at_time(23, 11), at_time(23, 16), at_time(24, 11)]
+    assert at_time(22, 16) not in forecast.missed_runs(SLOTS, at_time(20, 11), now)
+
+
+def test_no_known_last_run_or_no_slots_means_nothing_can_be_called_missed():
+    assert forecast.missed_runs(SLOTS, None, NOW) == []
+    assert forecast.missed_runs([], at_time(20, 11), NOW) == []
+
+
+def test_slots_are_read_in_the_machines_own_zone():
+    india = timezone(timedelta(hours=5, minutes=30))          # 11:00 there is 09:30 in the UAE
+    now = datetime(2026, 9, 24, 15, 20, tzinfo=UAE)
+    missed = forecast.missed_runs([(11, 0)], at_time(23, 12), now, tz=india)
+    assert missed == [datetime(2026, 9, 24, 11, 0, tzinfo=india).astimezone(UAE)]
+
+
+def test_runs_are_described_in_words():
+    now = at_time(24, 15, 20)
+    assert forecast.describe_runs([at_time(24, 11)], now) == "11:00 today"
+    assert forecast.describe_runs([at_time(23, 16), at_time(24, 11)], now) == "16:00 yesterday and 11:00 today"
+    assert forecast.describe_runs([at_time(22, 11), at_time(23, 16), at_time(24, 11)], now) == \
+        "11:00 Tue 22 Sep, 16:00 yesterday and 11:00 today"
