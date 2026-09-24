@@ -18,8 +18,10 @@ import overview
 import plan
 import poster_generator
 import schedule
+import search
 import setup_check
 import store
+import whatsapp
 
 from web.core import app
 from web.common import (
@@ -56,6 +58,24 @@ def index():
     week = plan.build(queue, now, slots, renders, setup_rows, tz=datetime.now().astimezone().tzinfo)
     return render_template("plan.html", p=week, d=d, type_labels=TYPE_LABELS, last_run=load_last_run(),
                            status=compute_status(), today_iso=now.date().isoformat())
+
+
+@app.route("/search")
+def search_page():
+    """One search over posts, leads, the Facebook inbox, WhatsApp groups and the dashboard's own pages."""
+    q = request.args.get("q", "").strip()[:100]
+    found = None
+    if q:
+        def quietly(load, fallback):
+            try:
+                return load()
+            except (store.QueueError, OSError, ValueError):
+                return fallback       # a damaged file must not take the search down; the rest is still searched
+        found = search.run(q, queue=quietly(store.load_queue, []), leads=quietly(leads.load, []),
+                           inbox=quietly(fb_inbox.load, []), groups=quietly(lambda: whatsapp.load()["groups"], []),
+                           labels={"types": TYPE_LABELS, "sources": leads.SOURCES, "stages": leads.STAGES,
+                                   "kinds": fb_inbox.KINDS})
+    return render_template("search.html", q=q, found=found, min_query=search.MIN_QUERY)
 
 
 @app.route("/queue")

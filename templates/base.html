@@ -28,9 +28,9 @@
       {% endfor %}
     </ul>
   </nav>
-  <form class="topsearch" method="get" action="{{ url_for('queue_page') }}" role="search" aria-label="Search posts">
-    <label for="top-q" class="sr-only">Search posts</label>
-    <span class="search-wrap">{{ icon('search') }}<input id="top-q" type="search" name="q" placeholder="Search posts" autocomplete="off" data-header-search></span>
+  <form class="topsearch" method="get" action="{{ url_for('search_page') }}" role="search" aria-label="Search the dashboard">
+    <label for="top-q" class="sr-only">Search posts, leads and messages</label>
+    <span class="search-wrap">{{ icon('search') }}<input id="top-q" type="search" name="q" placeholder="Search everything" maxlength="100" dir="auto" autocomplete="off" data-header-search></span>
   </form>
   {% if attention_count %}<a class="chip chip-danger" href="{{ url_for('queue_page', status='failed') }}">{{ icon('alert') }}{{ attention_count }} need{{ 's' if attention_count == 1 else '' }} attention</a>{% endif %}
   <a class="btn btn-sm btn-primary" href="{{ url_for('queue_page', new=1) }}">{{ icon('plus') }}New post</a>

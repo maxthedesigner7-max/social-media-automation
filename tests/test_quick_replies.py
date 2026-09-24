@@ -121,7 +121,7 @@ def inbox_item(item_id, kind, **extra):
 
 
 def card(html, name):
-    return re.search(rf'<li class="inbox-item">(?:(?!</li>).)*?{re.escape(name)}.*?</li>', html, re.S).group(0)
+    return re.search(rf'<li class="inbox-item"[^>]*>(?:(?!</li>).)*?{re.escape(name)}.*?</li>', html, re.S).group(0)
 
 
 def test_a_lead_form_with_a_phone_can_be_answered_on_whatsapp(client, queue_file):

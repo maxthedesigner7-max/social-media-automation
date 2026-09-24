@@ -47,7 +47,7 @@
 {% if cards %}
 <ul class="inbox-list">
   {% for c in cards %}
-  <li class="inbox-item">
+  <li class="inbox-item" id="inbox-{{ c.id }}">
     <div class="inbox-main">
       <div class="inbox-head">
         <strong{{ text_attrs(c._name) }}>{{ c._name }}</strong>

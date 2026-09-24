@@ -763,6 +763,18 @@ video.pv-media { aspect-ratio: auto; }
 .inbox-reply > summary { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; font-weight: 600; font-size: .875rem; }
 .inbox-reply[open] > summary { margin-bottom: .75rem; }
 
+/* ---------- search: one box over posts, leads, the inbox, groups and pages ---------- */
+.search-again { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.search-again .search-wrap { flex: 1 1 18rem; max-width: 36rem; }
+.search-group { margin-bottom: 1rem; }
+.search-results { display: grid; gap: .85rem; margin: 0; padding: 0; list-style: none; }
+.search-results li { display: grid; gap: .15rem; }
+.search-title { font-weight: 700; }
+.search-meta { font-size: .8125rem; }
+.search-snippet { margin: 0; color: var(--text-2); font-size: .9rem; overflow-wrap: anywhere; }
+.search-results mark, .search-title mark { padding: 0 .1em; border-radius: 3px; background: var(--accent-soft); color: var(--accent-soft-text); }
+.inbox-item:target { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 /* ---------- login: the sign-in page ---------- */
 .login-body { min-height: 100vh; background: radial-gradient(60rem 30rem at 10% -10%, var(--accent-soft), transparent 60%), var(--bg); }
 .login { position: relative; display: grid; align-content: center; justify-items: center; gap: 1.25rem; min-height: 100vh; padding: 2rem 1rem; }

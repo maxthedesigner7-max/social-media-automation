@@ -65,7 +65,7 @@ def arrive(*changes, messaging=()):
 
 
 def cards(html):
-    return re.findall(r'<li class="inbox-item">(.*?)</li>', html, re.S)
+    return re.findall(r'<li class="inbox-item"[^>]*>(.*?)</li>', html, re.S)
 
 
 # ---------------------------------------------------------------- the connection line

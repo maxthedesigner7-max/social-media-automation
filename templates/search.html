@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}{{ 'Search: ' ~ q if q else 'Search' }}{% endblock %}
+
+{% macro marked(pieces) -%}
+{% for text, hit in pieces %}{% if hit %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Search</h1>
+  <p class="lead">Posts, leads, the Facebook inbox, WhatsApp groups and the dashboard's own pages. Every word you type has to match; Arabic is found with or without its diacritics, and a phone number however it was written.</p>
+</div>
+
+<form class="search-again" method="get" action="{{ url_for('search_page') }}" role="search" aria-label="Search again">
+  <label for="search-q" class="sr-only">Search for</label>
+  <span class="search-wrap">{{ icon('search') }}<input id="search-q" type="search" name="q" value="{{ q }}" maxlength="100" autocomplete="off" dir="auto" data-search{% if not q %} autofocus{% endif %}></span>
+  <button class="btn btn-ink" type="submit">{{ icon('search') }}Search</button>
+</form>
+
+{% if found %}
+<p class="result-line" role="status">
+  {% if found.too_short %}Type at least {{ min_query }} letters.
+  {% elif found.total %}{{ found.total }} result{{ '' if found.total == 1 else 's' }} for &ldquo;<span dir="auto">{{ q }}</span>&rdquo;.
+  {% else %}Nothing matches &ldquo;<span dir="auto">{{ q }}</span>&rdquo;. Try fewer words, or part of a name or number.{% endif %}
+</p>
+{% for g in found.groups %}
+<section class="panel search-group" aria-labelledby="sg-{{ g.key }}">
+  <div class="card-head">
+    <h2 id="sg-{{ g.key }}">{{ g.title }} <span class="muted">({{ g.count }})</span></h2>
+    {% if g.more and g.key == 'posts' %}<a href="{{ url_for('queue_page', q=q) }}">All {{ g.count }} in the Queue</a>
+    {% elif g.more and g.key == 'leads' %}<a href="{{ url_for('leads_page', view='list', q=q) }}">All {{ g.count }} in the Pipeline</a>
+    {% elif g.more %}<span class="muted">Showing the first {{ g.results|length }}</span>{% endif %}
+  </div>
+  <ul class="search-results">
+    {% for r in g.results %}
+    <li>
+      <a class="search-title" href="{{ url_for(r.endpoint, **r.args) }}{% if r.anchor %}#{{ r.anchor }}{% endif %}"{{ text_attrs(r.title) }}>{{ marked(r.title_marked) }}</a>
+      <span class="muted search-meta">{{ r.meta }}</span>
+      {% if r.snippet %}<p class="search-snippet"{{ text_attrs(r.snippet|map('first')|join) }}>{{ marked(r.snippet) }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}

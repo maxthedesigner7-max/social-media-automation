@@ -55,7 +55,7 @@ def test_header_has_brand_search_new_post_and_theme_switch(client, queue_file):
     html = client.get("/").get_data(as_text=True)
     header = html.split("<header", 1)[1].split("</header>", 1)[0]
     assert 'aria-label="Swiss Properties LLC - dashboard home"' in header
-    assert 'role="search"' in header and 'action="/queue"' in header and 'name="q"' in header and 'for="top-q"' in header
+    assert 'role="search"' in header and 'action="/search"' in header and 'name="q"' in header and 'for="top-q"' in header
     assert 'href="/queue?new=1"' in header and "New post" in header
     assert "data-toggle-theme" in header and 'aria-label="Switch to dark theme"' in header
 
