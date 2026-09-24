@@ -616,7 +616,7 @@ textarea[readonly] { background: var(--bg); }
 .chart-empty { fill: var(--text-3); font: 13px var(--font); }
 .key { width: .75rem; height: .75rem; border-radius: 3px; flex: none; }
 .attn { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
-.attn a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .65rem; padding: .5rem .6rem; border-radius: var(--radius-sm); color: var(--text); text-decoration: none; font-size: .9375rem; }
+.attn a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .65rem; padding: .5rem .6rem; border-radius: var(--radius-sm); color: var(--text); text-decoration: none; font-size: .9375rem; transition: background-color .12s ease; }
 .attn a:hover { background: var(--sunken); }
 .attn-icon { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 8px; }
 .attn-danger .attn-icon { background: var(--danger-bg); color: var(--danger); }

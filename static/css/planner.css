@@ -17,6 +17,7 @@
 .ptabs a {
   display: inline-flex; align-items: center; gap: .4rem; min-height: 2.35rem; padding: .35rem .85rem;
   border-radius: var(--radius-sm); color: var(--text-2); font-weight: 600; font-size: .9375rem; text-decoration: none; white-space: nowrap;
+  transition: background-color .12s ease, color .12s ease;
 }
 .ptabs a:hover { background: var(--sunken); color: var(--text); }
 .ptabs a[aria-current] { background: var(--ink); color: var(--on-ink); }
@@ -46,6 +47,7 @@
   display: inline-flex; align-items: center; gap: .4rem; min-height: 2.6rem; padding: .55rem 0 .45rem;
   border-bottom: 2px solid transparent; color: var(--text-2); font-weight: 600; font-size: .875rem;
   text-decoration: none; white-space: nowrap;
+  transition: color .12s ease, border-color .12s ease;
 }
 .psub a:hover { color: var(--text); }
 .psub a[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); }
@@ -70,17 +72,18 @@
 .d-planner .kpi { padding: 1.05rem 1.15rem; }
 .d-planner .kpi-label { font-weight: 650; }
 .d-planner .kpi-value { font-size: 2rem; font-weight: 750; }
-.d-planner .card { border-radius: 16px; box-shadow: none; }
+.d-planner .card, .d-planner .lead-card { border-radius: 16px; box-shadow: none; }
 .d-planner .card.is-selected { box-shadow: 0 0 0 2px var(--accent); border-color: var(--accent); }
 .d-planner .thumb { border-radius: 12px; }
 
 /* clickable cards and stat tiles lift on hover instead of sitting flat; not selection rings or touch, which have
    no hover to lift on and would otherwise get stuck "hovered" after a tap */
-.d-planner .kpi, .d-planner .tile, .d-planner .card, .d-planner a.qs {
+.d-planner .kpi, .d-planner .tile, .d-planner .card, .d-planner .lead-card, .d-planner a.qs {
   transition: transform .16s ease, box-shadow .16s ease, border-color .12s ease;
 }
 @media (hover: hover) {
-  .d-planner .kpi:hover, .d-planner .tile:hover, .d-planner a.qs:hover, .d-planner .card:hover:not(.is-selected) {
+  .d-planner .kpi:hover, .d-planner .tile:hover, .d-planner a.qs:hover, .d-planner .card:hover:not(.is-selected),
+  .d-planner .lead-card:hover {
     transform: translateY(-2px); box-shadow: var(--shadow-lift);
   }
 }
