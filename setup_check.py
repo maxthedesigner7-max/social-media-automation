@@ -401,7 +401,8 @@ def _lead_capture() -> dict:
                       "The receiver is running and Facebook has sent something.")
     return _check("lead_capture", "extras", title, "attention",
                   "The receiver is running, but Facebook hasn't sent anything yet.",
-                  "In your Meta app, check the callback URL and the subscribed fields, then use the Test button.")
+                  "Try python tools/send_test_webhook.py first to check the receiver itself; then, in your Meta "
+                  "app, check the callback URL and the subscribed fields, and use its own Test button.")
 
 
 def last_pms_sync() -> dict | None:
