@@ -1,6 +1,6 @@
 {% from "_macros.html" import icon, status_badge, thumb, item_action, schedule_badge, numbers %}
 {% set it = selected %}
-<aside class="inspector" aria-labelledby="inspector-heading">
+<aside class="inspector" aria-labelledby="inspector-heading" data-post="{{ it.id }}">
   {% if inspector_preview %}
   <div class="notice notice-info">{{ icon('info') }}<div class="notice-body">Preview: this panel now shows performance, WhatsApp shares and lead outcomes for the selected post. <a href="{{ qurl(preview='') }}">Turn off preview</a></div></div>
   {% endif %}

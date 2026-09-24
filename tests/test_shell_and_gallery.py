@@ -1,6 +1,7 @@
 import html as htmllib
 import re
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 from PIL import Image
@@ -172,9 +173,27 @@ def test_bulk_bar_is_always_present_so_selecting_a_card_cannot_shift_the_grid():
     assert not re.search(r"\.bulkbar\[data-empty=\"true\"\]\s*\{[^}]*display:\s*none", css)
 
 
-def test_choosing_a_post_remembers_the_scroll_position():
+def test_choosing_a_post_opens_it_in_place_and_otherwise_follows_the_link():
+    """app.js swaps the panel for the one on the post's own page and updates the address; if that fails it follows
+    the link, remembering the scroll position through the reload."""
     js = (STATIC / "js" / "app.js").read_text()
-    assert "a.card-link" in js and "sessionStorage" in js and "scrollTo" in js
+    assert "a.card-link, a.row-link" in js and "history.pushState" in js and "popstate" in js
+    assert "sessionStorage" in js and "scrollTo" in js and "location.href = url" in js
+
+
+def test_every_post_link_leads_to_a_page_whose_panel_is_that_post(client, queue_file):
+    """What the in-place opening relies on: a card or row's link is the post's own page, its panel says which post
+    it shows, and the filters and view come along."""
+    queue_file.write([tip(f"t{n}") for n in range(4)])
+    for path in ("/queue", "/queue?view=list&status=pending"):
+        links = re.findall(r'<a class="card-link(?: row-link)?" href="([^"]+)"', client.get(path).get_data(as_text=True))
+        assert len(links) == 4, path
+        for href in map(htmllib.unescape, links):
+            item = parse_qs(urlparse(href).query)["item"][0]
+            assert ("view=list" in href) is ("view=list" in path) and ("status=pending" in href) is ("status" in path)
+            page = client.get(href).get_data(as_text=True)
+            assert f'<aside class="inspector" aria-labelledby="inspector-heading" data-post="{item}">' in page
+            assert re.search(rf'href="[^"]*item={item}[^"]*" aria-current="true"', page), href
 
 
 # ---------------------------------------------------------------- the style gallery

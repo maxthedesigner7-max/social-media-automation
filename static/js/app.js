@@ -8,13 +8,71 @@
   function $$(selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); }
   function prefs() { return window.spPrefs ? window.spPrefs.read() : {}; }
 
-  /* ---- keep your place: choosing a post reloads the page, so remember how far down the list you were ---- */
+  /* ---- the queue: choosing a post opens it in the panel beside the list, without reloading the page. The panel
+     comes from the post's own page (same address as the link), so it is exactly what a reload would show; the
+     address changes too, so Back, Forward, bookmarks and a reload all land on the same post. If anything goes
+     wrong the link is simply followed, and the list keeps its scroll position through the reload. ---- */
   var SCROLL_KEY = 'sp_scroll';
-  document.addEventListener('click', function (event) {
-    var link = event.target.closest('a.card-link, a.row-link');
-    if (!link || event.button || event.metaKey || event.ctrlKey || event.shiftKey) { return; }
+  function rememberPlace() {
     try { sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ path: location.pathname, y: window.scrollY })); }
     catch (e) { /* storage blocked: the page simply opens at the top */ }
+  }
+  function itemOf(url) {
+    try { return new URL(url, location.href).searchParams.get('item'); } catch (e) { return null; }
+  }
+  function markChosen(id) {
+    $$('a.card-link, a.row-link').forEach(function (link) {
+      var chosen = itemOf(link.href) === id;
+      if (chosen) { link.setAttribute('aria-current', 'true'); } else { link.removeAttribute('aria-current'); }
+      var holder = link.closest('.card, tr');
+      if (holder) { holder.classList.toggle('is-selected', chosen); }
+    });
+  }
+  var shown = location.href.split('#')[0];
+  function openPost(url, fromHistory) {
+    var panel = $('aside.inspector');
+    if (!panel || !window.fetch || !window.DOMParser || !history.pushState) { return false; }
+    panel.setAttribute('aria-busy', 'true');
+    fetch(url, { credentials: 'same-origin' })
+      .then(function (response) {
+        if (!response.ok || response.redirected) { throw new Error('not the queue'); }
+        return response.text();
+      })
+      .then(function (html) {
+        var page = new DOMParser().parseFromString(html, 'text/html');
+        var fresh = page.querySelector('aside.inspector');
+        if (!fresh) { throw new Error('no panel'); }
+        var placed = document.importNode(fresh, true);
+        $('aside.inspector').replaceWith(placed);
+        var notices = page.querySelector('.notices');     /* a message the page had waiting (after an action) */
+        if (notices) {
+          var old = $('main .notices');
+          if (old) { old.replaceWith(document.importNode(notices, true)); }
+          else { $('#main').insertBefore(document.importNode(notices, true), $('#main').firstChild); }
+        }
+        markChosen(placed.getAttribute('data-post'));
+        shown = url.split('#')[0];
+        if (!fromHistory) {
+          history.pushState({ queuePanel: true }, '', url);
+          var heading = $('#inspector-heading', placed);  /* keyboard and screen reader users land on the post */
+          if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true }); }
+          var top = placed.getBoundingClientRect().top;
+          if (top > window.innerHeight * 0.75 || top < 0) { placed.scrollIntoView({ block: 'start' }); }  /* phones */
+        }
+      })
+      .catch(function () { rememberPlace(); location.href = url; });
+    return true;
+  }
+  document.addEventListener('click', function (event) {
+    var link = event.target.closest('a.card-link, a.row-link');
+    if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey ||
+        event.altKey) { return; }
+    event.preventDefault();
+    if (!openPost(link.href, false)) { rememberPlace(); location.href = link.href; }
+  });
+  window.addEventListener('popstate', function () {
+    var here = location.href.split('#')[0];
+    if (here !== shown && $('aside.inspector')) { openPost(here, true); }
   });
   try {
     var saved = JSON.parse(sessionStorage.getItem(SCROLL_KEY) || 'null');

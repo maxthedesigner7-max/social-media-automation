@@ -379,6 +379,7 @@ html.js .bulkbar[data-empty="true"] button[name="action"] { display: none; }
 .empty-state p { color: var(--text-2); max-width: 32rem; }
 
 /* ---------- inspector ---------- */
+.inspector[aria-busy="true"] { opacity: .55; transition: opacity .15s ease; }
 .inspector {
   position: sticky; top: var(--sticky-top); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
   padding: 1.15rem; box-shadow: var(--shadow); display: grid; grid-auto-rows: max-content; gap: 1rem; /* rows keep their content height: the panel scrolls instead of squashing */
