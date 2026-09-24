@@ -418,7 +418,7 @@ def _queue_view() -> dict:
     view = view if view in {key for key, _, _ in QUEUE_VIEWS} else "grid"
     now = schedule.now()
     slots = forecast.slots_from_cron(setup_check.cron_lines())
-    local = datetime.now().astimezone().tzinfo
+    local = schedule.local_tz()
     names = {item_id: path.name for item_id, path in poster_generator.latest_renders().items()}
     extra: dict = {"view": view, "views": QUEUE_VIEWS, "strip": forecast.summary(items, now, slots, names, tz=local)}
     if view == "list":      # the list says when each post is expected to go out

@@ -21,6 +21,7 @@ SAVED = {"headline": "Get your deposit back", "body": "Document it.", "caption":
 @pytest.fixture(autouse=True)
 def quiet_machine(monkeypatch):
     monkeypatch.setattr(schedule, "now", lambda: NOW)
+    monkeypatch.setattr(schedule, "local_tz", lambda: UAE)  # as if this Mac is set to the UAE, like the real one
     monkeypatch.setattr(setup_check, "_crontab", lambda: [])
     monkeypatch.setattr(setup_check, "_port_open", lambda host, port: False)
 

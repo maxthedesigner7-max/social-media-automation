@@ -106,6 +106,7 @@ def summary(queue: list[dict], now: datetime, slots: list[tuple[int, int]] | Non
     """The numbers for the Queue's health strip."""
     assumed = not slots
     slots = slots or list(DEFAULT_SLOTS)
+    tz = UAE if assumed else tz          # the assumed 11:00/16:00 are UAE times, not this machine's own hours
     parts = _classify(queue)
     ready = [i for i in parts["plain"] + parts["scheduled"]
              if i.get("type") != "video" and content_generator.usable_override(i) and i.get("id") in renders]
@@ -134,6 +135,7 @@ def project(queue: list[dict], now: datetime, slots: list[tuple[int, int]] | Non
     expected to. Returns {"weeks": [[day, ...7], ...], "held": [...], "beyond": n, "slots": [...], "assumed": bool}."""
     assumed = not slots
     slots = slots or list(DEFAULT_SLOTS)
+    tz = UAE if assumed else tz          # the assumed 11:00/16:00 are UAE times, not this machine's own hours
     today = now.date()
     start = today - timedelta(days=today.weekday())
     span = weeks * 7

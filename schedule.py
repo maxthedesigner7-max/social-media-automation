@@ -44,6 +44,11 @@ def now() -> datetime:
     return datetime.now(UAE)
 
 
+def local_tz():
+    """This machine's own timezone (what a crontab's hours are written in)."""
+    return datetime.now().astimezone().tzinfo
+
+
 # --- reading a time ---------------------------------------------------------------------------------
 
 def parse(value) -> datetime | None:

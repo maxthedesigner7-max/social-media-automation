@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import csv
 import io
-from datetime import datetime
 from pathlib import Path
 
 from flask import Response, redirect, render_template, request, url_for
@@ -55,7 +54,7 @@ def index():
     d = overview.build(overview.Inputs(now=now, days=overview.PERIOD_DAYS, queue=queue, log_rows=store.read_log(),
                                        leads=lead_list, inbox=inbox, setup=setup_rows))
     slots = forecast.slots_from_cron(setup_check.cron_lines())
-    week = plan.build(queue, now, slots, renders, setup_rows, tz=datetime.now().astimezone().tzinfo)
+    week = plan.build(queue, now, slots, renders, setup_rows, tz=schedule.local_tz())
     return render_template("plan.html", p=week, d=d, type_labels=TYPE_LABELS, last_run=load_last_run(),
                            status=compute_status(), today_iso=now.date().isoformat())
 

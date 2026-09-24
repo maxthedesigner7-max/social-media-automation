@@ -16,6 +16,7 @@ NOW = datetime(2026, 9, 22, 12, 0, tzinfo=UAE)  # a Tuesday, noon in the UAE
 @pytest.fixture(autouse=True)
 def clock(monkeypatch):
     monkeypatch.setattr(schedule, "now", lambda: NOW)
+    monkeypatch.setattr(schedule, "local_tz", lambda: UAE)  # as if this Mac is set to the UAE, like the real one
 
 
 @pytest.fixture

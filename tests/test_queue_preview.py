@@ -21,6 +21,7 @@ CRON = ['0 11,16 * * * cd "/x" && .venv/bin/python run_cycle.py >> logs/cron.log
 @pytest.fixture(autouse=True)
 def clock(monkeypatch):
     monkeypatch.setattr(schedule, "now", lambda: NOW)
+    monkeypatch.setattr(schedule, "local_tz", lambda: UAE)  # as if this Mac is set to the UAE, like the real one
     monkeypatch.setattr(setup_check, "_crontab", lambda: [])
     monkeypatch.setattr(setup_check, "_port_open", lambda host, port: False)
 

@@ -3,7 +3,7 @@ and the poster editor."""
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from flask import abort, flash, redirect, render_template, request, url_for
 
@@ -249,7 +249,7 @@ def schedule_page():
     # the four-week forecast, above the tools for giving a post its own time
     names = {item_id: path.name for item_id, path in poster_generator.latest_renders().items()}
     calendar = forecast.project(items, moment, forecast.slots_from_cron(setup_check.cron_lines()), names,
-                                tz=datetime.now().astimezone().tzinfo)
+                                tz=schedule.local_tz())
     return render_template(
         "schedule.html", calendar=calendar, days=schedule.days(items), stale=schedule.stale(items),
         unscheduled=schedule.unscheduled(items), summary=schedule.summary(items), gaps=SCHEDULE_GAPS,
@@ -380,7 +380,7 @@ def queue_preview_page(item_id):
         now = schedule.now()
         names = {i["id"]: i["_poster"] for i in items if i.get("_poster")}
         projection = forecast.project(items, now, forecast.slots_from_cron(setup_check.cron_lines()), names,
-                                      tz=datetime.now().astimezone().tzinfo)
+                                      tz=schedule.local_tz())
         chip = next((c for week in projection["weeks"] for day in week for c in day["posts"] if c["id"] == item_id),
                     None)
         when = schedule.label(chip["at"]) if chip else None
