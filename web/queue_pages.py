@@ -13,6 +13,7 @@ import content_generator
 import facebook_poster
 import forecast
 import generate_posters
+import jobs
 import look_previews
 import permits
 import photo_library
@@ -25,6 +26,7 @@ import setup_check
 import store
 
 from web.core import app
+from web.job_pages import POSTERS, start_job
 from web.common import (
     _SAFE_QUERY,
     COUNT_FIELDS,
@@ -341,27 +343,29 @@ def queue_unschedule(item_id):
     return _after("queue_page", item=item_id)
 
 
-@app.route("/queue/generate-posters", methods=["POST"])
-def queue_generate_posters():
-    """Write the copy and draw the poster for pending posts that don't have one, so they can be reviewed
-    before they go out. Saves the copy on each post (see generate_posters.py). Posts nothing."""
-    lines: list[str] = []
+def _make_posters(log: jobs.Log) -> jobs.Outcome:
+    """Runs as a background job: no request (flash, session, url_for) here."""
     try:
-        summary = generate_posters.run(limit=GENERATE_BATCH, log=lines.append)
+        summary = generate_posters.run(limit=GENERATE_BATCH, log=log)
     except Exception as e:
-        flash(f"Couldn't make posters: {e}", "error")
-        return _after("queue_page")
+        return jobs.Outcome(f"Couldn't make posters: {e}", "error")
     made, failed = len(summary["done"]), summary["failed"]
     if not made and not failed and not summary["skipped"]:
-        flash("Every pending post already has a poster.", "success")
-        return _after("queue_page")
+        return jobs.Outcome("Every pending post already has a poster.")
     message = f"Made {made} poster{'' if made == 1 else 's'}."
     if failed:
         message += "\nFailed: " + "; ".join(f"{i} ({why})" for i, why in failed)
     if summary["remaining"]:
         message += f"\n{summary['remaining']} more still need one - press the button again."
-    flash(message, "error" if failed else "success")
-    return _after("queue_page")
+    return jobs.Outcome(message, "error" if failed else "success")
+
+
+@app.route("/queue/generate-posters", methods=["POST"])
+def queue_generate_posters():
+    """Write the copy and draw the poster for pending posts that don't have one, so they can be reviewed
+    before they go out (a background job: the page shows its progress). Saves the copy on each post (see
+    generate_posters.py). Posts nothing."""
+    return start_job("make_posters", _make_posters, label="Make posters", lane=POSTERS, back="queue_page")
 
 
 @app.route("/queue/<item_id>/preview", methods=["GET"])

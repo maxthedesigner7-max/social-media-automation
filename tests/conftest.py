@@ -25,6 +25,7 @@ def isolated_project(tmp_path, monkeypatch):
         "PACK_UNDO_PATH": "logs/pack_undo.json",
         "SETUP_CHECK_PATH": "logs/setup_check.json",
         "PMS_SYNC_PATH": "logs/pms_sync.json",
+        "JOBS_PATH": "logs/jobs.json",
         "SETTINGS_PATH": "content/settings.json",
         "WHATSAPP_PATH": "content/whatsapp.json",
         "LEADS_PATH": "content/leads.json",
@@ -47,6 +48,18 @@ def isolated_project(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "WA_BRIDGE_URL", "")  # the WhatsApp helper is off in tests unless a test turns it on
     monkeypatch.setattr(config, "POSTER_STYLE_DEFAULT", "brand")  # deterministic looks; rotation is tested explicitly
     return tmp_path
+
+
+@pytest.fixture(autouse=True)
+def jobs_inline(isolated_project):
+    """Background jobs run at once, in the request, so a test sees a button's result on the next page. The tests of
+    the job runner itself (test_jobs*.py) switch INLINE off to exercise the real worker threads."""
+    import jobs
+    jobs.reset()
+    jobs.INLINE = True
+    yield
+    jobs.INLINE = True
+    jobs.reset()
 
 
 @pytest.fixture(autouse=True)

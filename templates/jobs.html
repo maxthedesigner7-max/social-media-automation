@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Activity{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Activity</h1>
+  <p class="lead">What the dashboard has run in the background, newest first: posting, dry runs, posters, syncing and tests. The last {{ keep }} are kept.</p>
+</div>
+
+{% if items %}
+<div class="table-wrap" tabindex="0" role="region" aria-label="Activity table (scrolls sideways on small screens)">
+  <table>
+    <caption class="sr-only">Background jobs, newest first</caption>
+    <thead>
+      <tr>
+        <th scope="col">Job</th>
+        <th scope="col">Status</th>
+        <th scope="col">Started</th>
+        <th scope="col">Took</th>
+        <th scope="col">Result</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for job in items %}
+      <tr>
+        <td><a href="{{ url_for('job_page', job_id=job.id) }}"><strong>{{ job.label }}</strong></a></td>
+        <td><span class="badge {{ job.badge }}">{{ icon(job.glyph) }}{{ job.status_label }}</span></td>
+        <td class="mono">{{ job.created }}</td>
+        <td>{{ job.took or '–' }}</td>
+        <td class="cap-cell">
+          {% if job.active %}<span{{ text_attrs(job.last) }}>{{ job.last or ('Waiting for the job before it to finish.' if job.queued else 'Starting…') }}</span>
+          {% else %}<span{{ text_attrs(job.summary) }}>{{ job.summary }}</span>{% endif %}
+          {% if job.queued %}
+          <form method="post" action="{{ url_for('job_cancel', job_id=job.id) }}" class="inline job-cancel">
+            {{ csrf_input() }}<button type="submit" class="btn btn-sm">{{ icon('x') }}Cancel<span class="sr-only"> {{ job.label }}</span></button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="muted job-note">A job you started from this browser shows its progress at the top of every page, and its result once it is done.</p>
+{% else %}
+<div class="empty-state">
+  {{ icon('clock') }}
+  <h2>Nothing has run yet</h2>
+  <p>Posting, dry runs, making posters, syncing listings and connection tests run in the background. Each one appears here with its full log.</p>
+  <a class="btn btn-ink" href="{{ url_for('index') }}">Go to Run by hand</a>
+</div>
+{% endif %}
+{% endblock %}

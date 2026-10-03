@@ -34,14 +34,15 @@ NOT_PAGES = {
     "video_file": "a file", "static": "a file", "style_preview": "an image",
     "queue_look_thumbnail": "an image", "queue_font_sample": "an image", "library_thumb": "an image",
     "library_file": "a file",
-    "whatsapp_link_status": "JSON for the page's own script",
+    "whatsapp_link_status": "JSON for the page's own script", "job_status": "JSON for the page's own script",
     "whatsapp_import": "needs the WhatsApp helper running; without it, it goes back to the WhatsApp page",
 }
 
 
-def audit_pages(post_id: str, lead_id: str) -> list[str]:
-    """The pages to audit, with the sample post and lead filled in."""
+def audit_pages(post_id: str, lead_id: str, job_id: str) -> list[str]:
+    """The pages to audit, with the sample post, lead and background job filled in."""
     return [
+        "/jobs", f"/jobs/{job_id}",
         "/", "/queue", "/queue?view=list", f"/queue?item={post_id}", "/queue?new=1", f"/queue/{post_id}/design",
         f"/queue/{post_id}/preview", "/schedule", "/styles", f"/styles?post={post_id}", "/packs", "/packs/luxury",
         "/library", "/leads", "/leads?view=list",
@@ -61,6 +62,7 @@ def use_copy(tmp: Path) -> None:
     for name, rel in {"CONTENT_QUEUE_PATH": "content/content_queue.json", "POSTED_LOG_PATH": "logs/posted_log.csv",
                       "LAST_RUN_PATH": "logs/last_run.json", "METRICS_PATH": "logs/metrics_refreshed.json",
                       "SETUP_CHECK_PATH": "logs/setup_check.json", "PMS_SYNC_PATH": "logs/pms_sync.json",
+                      "JOBS_PATH": "logs/jobs.json",
                       "SETTINGS_PATH": "content/settings.json", "WHATSAPP_PATH": "content/whatsapp.json",
                       "LEADS_PATH": "content/leads.json", "FB_INBOX_PATH": "content/fb_inbox.json",
                       "WA_TOKEN_PATH": ".wa_bridge_token", "WA_LOCK_PATH": ".wa_auto.lock", "LOCK_PATH": ".store.lock",
@@ -92,9 +94,10 @@ def _sample_photo(width: int, height: int, level: int) -> bytes:
     return out.getvalue()
 
 
-def seed() -> tuple[str, str]:
-    """Sample data for the pages that would otherwise be empty. Returns (a post id, a lead id)."""
+def seed() -> tuple[str, str, str]:
+    """Sample data for the pages that would otherwise be empty. Returns (a post id, a lead id, a job id)."""
     import config
+    import jobs
     import leads
     import photo_library
     import store
@@ -121,7 +124,14 @@ def seed() -> tuple[str, str]:
          "needs_details": False, "fields": {"full_name": "Omar Khan", "phone_number": "0509876543"}, **common},
         {"id": "f00000002", "kind": "comment", "ext_id": "111_222", "from_id": "8", "from_name": "Layla",
          "text": "كم السعر؟", **common}], "last_delivery_at": now}))
-    return post_id, lead["id"]
+
+    def sample_run(log):
+        log(f"Selected: {post_id} (tip)")
+        log("--dry-run set: skipping the actual Facebook post.")
+        return jobs.Outcome(f"Dry run finished:\nSelected: {post_id} (tip)")
+    job, _ = jobs.submit("dry_run", sample_run, label="Dry run", lane="audit")
+    jobs.wait(job["id"], 30)
+    return post_id, lead["id"], job["id"]
 
 
 def add_audit_routes(app, axe: Path, pages: list[str]) -> None:
@@ -170,8 +180,8 @@ def main() -> None:
     tmp = Path(tempfile.mkdtemp(prefix="sp-axe-"))
     use_copy(tmp)
     import dashboard_app
-    post_id, lead_id = seed()
-    add_audit_routes(dashboard_app.app, axe, audit_pages(post_id, lead_id))
+    post_id, lead_id, job_id = seed()
+    add_audit_routes(dashboard_app.app, axe, audit_pages(post_id, lead_id, job_id))
     print(f"Audit copy in {tmp} (deleted when you stop this). Open http://127.0.0.1:{args.port}/__audit", flush=True)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))      # stopped from outside: still delete the copy
     try:

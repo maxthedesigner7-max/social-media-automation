@@ -13,11 +13,13 @@ security, sign-in, error pages), common.py the helpers the pages share, and one 
 from __future__ import annotations
 
 import config
+import jobs
 from web import (  # noqa: F401 - importing a pages module registers its routes on the app
     common,
     core,
     home_pages,
     inbox_pages,
+    job_pages,
     leads_pages,
     packs_pages,
     photos_pages,
@@ -29,4 +31,10 @@ from web import (  # noqa: F401 - importing a pages module registers its routes 
 from web.core import app
 
 if __name__ == "__main__":
-    app.run(host=config.DASHBOARD_HOST, port=config.DASHBOARD_PORT, debug=config.DASHBOARD_DEBUG)
+    try:
+        app.run(host=config.DASHBOARD_HOST, port=config.DASHBOARD_PORT, debug=config.DASHBOARD_DEBUG)
+    finally:
+        still_running = jobs.stop()       # nothing new starts; a running job finishes before the process exits
+        if still_running:
+            print(f"Waiting for {', '.join(still_running)} to finish before stopping, so nothing is cut off half way.",
+                  flush=True)

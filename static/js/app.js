@@ -555,6 +555,118 @@
     if (busyToast) { busyToast.hidden = true; }
   });
 
+  /* ---- background jobs (web/job_pages.py): a slow button starts a job and the page comes straight back. Each job
+     still going has a note at the top of the page (or, on its own page, a panel with its log), kept up to date here.
+     Once it is done the page reloads, to show the result and what changed - unless that would lose something: text
+     being typed, an open dialog, or a page that came from a form (reloading it would send the form again). Then the
+     note says it is done and the person refreshes when ready. ---- */
+  var editing = false;
+  document.addEventListener('input', function (event) {
+    if (event.target.closest && event.target.closest('form')) { editing = true; }
+  });
+  function canReload() {
+    if (editing || document.body.hasAttribute('data-from-post') || $('dialog[open]')) { return false; }
+    var active = document.activeElement;
+    return !(active && active.matches &&
+             active.matches('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable]'));
+  }
+  function iconEl(name) {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    var use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', '#i-' + name);
+    svg.appendChild(use);
+    return svg;
+  }
+  function watchJob(box) {
+    var url = box.getAttribute('data-job');
+    var onItsPage = box.getAttribute('data-job-follow') === '0';
+    var since = parseInt(box.getAttribute('data-job-since') || '0', 10);
+    var log = $('[data-job-log]', box);
+    var state = $('[data-job-state]', box);
+    var began = Date.now();
+    var failures = 0;
+    var label = '';
+    var ask = function (query) {
+      return fetch(url + query, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    };
+    /* In a note the job's name is already there in bold; on its own page the sentence names it. */
+    var say = function (text) {
+      var full = onItsPage ? (label || 'This job') + ' ' + text + '.' : text;
+      if (state && state.textContent !== full) { state.textContent = full; }
+    };
+    var finish = function (status) {
+      var leave = status.redirect && !onItsPage ? status.redirect : null;
+      if (canReload()) {
+        if (leave) { location.href = leave; } else { location.reload(); }
+        return;
+      }
+      /* Shown here instead of after a reload, so it needn't come back as a message on the next page. */
+      ask('?seen=1').catch(function () { /* it will simply show again on the next page */ });
+      var error = status.level === 'error';
+      var notice = document.createElement('div');
+      notice.className = 'notice notice-' + (error ? 'error' : 'success');
+      notice.setAttribute('role', error ? 'alert' : 'status');
+      notice.setAttribute('tabindex', '-1');
+      var body = document.createElement('div');
+      body.className = 'notice-body';
+      body.textContent = status.message;
+      var again = document.createElement('button');
+      again.type = 'button';
+      again.className = 'btn btn-sm';
+      again.textContent = 'Refresh to see the changes';
+      again.addEventListener('click', function () {
+        /* A page that came from a form can't simply be reloaded: the job's own page has the result. */
+        if (leave) { location.href = leave; }
+        else if (document.body.hasAttribute('data-from-post')) { location.href = status.url; }
+        else { location.reload(); }
+      });
+      notice.appendChild(iconEl(error ? 'alert' : 'check-circle'));
+      notice.appendChild(body);
+      notice.appendChild(again);
+      box.replaceWith(notice);
+    };
+    var tick = function () {
+      ask('?since=' + since)
+        .then(function (response) {
+          if (response.status === 404) { throw new Error('gone'); }
+          if (!response.ok) { throw new Error('status ' + response.status); }
+          return response.json();
+        })
+        .then(function (status) {
+          failures = 0;
+          label = status.label;
+          if (status.active) { say(status.state_text); }
+          var last = $('[data-job-last]', box);
+          if (last && status.last) { last.textContent = status.last; }
+          var took = $('[data-job-took]', box);
+          if (took && status.took) { took.textContent = status.took; }
+          if (log && status.lines.length) {
+            var atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 8;
+            log.appendChild(document.createTextNode((log.textContent ? '\n' : '') + status.lines.join('\n')));
+            if (atEnd) { log.scrollTop = log.scrollHeight; }
+          }
+          since = status.total;
+          if (!status.active) { finish(status); return; }
+          var age = Date.now() - began;                       /* check often at first, then less */
+          window.setTimeout(tick, age < 20000 ? 1000 : age < 120000 ? 2000 : 5000);
+        })
+        .catch(function (error) {
+          if (error && error.message === 'gone') {             /* no longer on record: the page will drop it */
+            if (canReload()) { location.reload(); } else { say('is no longer on record: refresh the page'); }
+            return;
+          }
+          failures += 1;
+          if (failures >= 5) { say("can't be checked: the dashboard isn't answering. Refresh the page to try again"); return; }
+          window.setTimeout(tick, Math.min(15000, 2000 * failures));
+        });
+    };
+    window.setTimeout(tick, 1000);
+  }
+  $$('[data-job]').forEach(watchJob);
+
   /* ---- post preview: fold a long caption where the feed does, behind a "See more" that works ---- */
   $$('[data-fold]').forEach(function (box) {
     var rest = $$('[data-more-rest]', box);

@@ -2,6 +2,7 @@
 page, and WCAG 2.2 AA colour contrast computed from the actual tokens in static/css/studio.css.
 These catch regressions, not everything - keyboard and screen-reader testing still matter."""
 import re
+import threading
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -9,7 +10,9 @@ import pytest
 
 import config
 import dashboard_app
+import jobs
 import poster_generator
+import run_cycle
 import leads
 import permits
 import store
@@ -440,6 +443,41 @@ def pages(seeded, monkeypatch):
     for path in ("/queue?view=list", "/queue?view=list&item=tip-1",
                  "/queue?status=pending&view=list"):
         found[path] = client.get(path).get_data(as_text=True)
+
+    # Background jobs: Activity with nothing yet; a finished job (its result at the top of the page, and its own
+    # page); then one running with another waiting behind it (the progress notes, Activity, and both jobs' pages).
+    found["/jobs [nothing yet]"] = client.get("/jobs").get_data(as_text=True)
+    with client.session_transaction() as s:
+        token = s["csrf"]
+    monkeypatch.setattr(run_cycle, "run", lambda dry_run=False, log=print, scheduled_only=False:
+                        log("Selected: tip-1 (tip)") or 0)
+    client.post("/run/dry-run", data={"csrf_token": token})
+    finished = jobs.recent()[0]["id"]
+    found["/ [a job finished]"] = client.get("/").get_data(as_text=True)
+    found["/jobs/<finished>"] = client.get(f"/jobs/{finished}").get_data(as_text=True)
+    jobs.INLINE = False
+    gate, started = threading.Event(), threading.Event()
+
+    def slow(dry_run=False, log=print, scheduled_only=False):
+        log("Selected: tip-1 (tip)")
+        started.set()
+        gate.wait(10)
+        return 0
+    monkeypatch.setattr(run_cycle, "run", slow)
+    try:
+        client.post("/run/live", data={"csrf_token": token})
+        assert started.wait(10)
+        client.post("/run/dry-run", data={"csrf_token": token})
+        going = {j["kind"]: j["id"] for j in jobs.recent() if j["status"] in jobs.ACTIVE}
+        found["/ [jobs running]"] = client.get("/").get_data(as_text=True)
+        found["/jobs [jobs running]"] = client.get("/jobs").get_data(as_text=True)
+        found["/jobs/<running>"] = client.get(f"/jobs/{going['live_run']}").get_data(as_text=True)
+        found["/jobs/<waiting>"] = client.get(f"/jobs/{going['dry_run']}").get_data(as_text=True)
+    finally:
+        gate.set()
+    for job_id in going.values():
+        jobs.wait(job_id, 10)
+    jobs.INLINE = True
     return found
 
 

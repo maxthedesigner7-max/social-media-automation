@@ -317,7 +317,8 @@ def post_item_now(item_id: str, dry_run: bool = False, log: Log = print) -> dict
     return _post_claimed(store.claim(item_id), log)
 
 
-def _summary(lines: list[str], dry_run: bool) -> str:
+def summarize(lines: list[str], dry_run: bool) -> str:
+    """One line for a run's log: what it posted, that there was nothing to post, or what it picked."""
     for prefix in ("Posted to Facebook", "No pending content"):
         hit = next((line for line in reversed(lines) if line.startswith(prefix)), None)
         if hit:
@@ -350,7 +351,7 @@ def run_and_record(dry_run: bool = False, log: Log = print, notify: bool = False
                 alerts.notify_failure(str(e), log=log)
         raise
     if not dry_run and (not scheduled_only or any(line.startswith("Selected") for line in lines)):
-        _write_last_run("success", _summary(lines, dry_run))
+        _write_last_run("success", summarize(lines, dry_run))
     return code
 
 

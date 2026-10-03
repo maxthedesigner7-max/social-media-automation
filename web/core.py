@@ -380,6 +380,7 @@ NAV_PLACES = {
     "pack_page": "packs_page",
     "lead_detail": "leads_page", "lead_new": "leads_page",
     "whatsapp_page": "channels_page", "whatsapp_import": "channels_page",
+    "jobs_page": "index", "job_page": "index",
 }
 
 
@@ -388,9 +389,10 @@ def section_nav(endpoint: str | None) -> dict:
     tab = NAV_PLACES.get(endpoint, endpoint)
     here = next((key for key, _, first, tabs in NAV_SECTIONS
                  if tab == first or any(tab == ep for _, ep in tabs)), None)
-    # A section with its own tabs is the current *item* ("true"); the page itself is its current tab ("page").
+    # A section with its own tabs is the current *item* ("true"); the page itself is its current tab ("page"). A
+    # tab-less section is the current page only on its own page; on a page placed under it, it's the current item.
     sections = [{"key": key, "label": label, "endpoint": first,
-                 "current": ("true" if tabs else "page") if key == here else None}
+                 "current": ("true" if tabs or endpoint != first else "page") if key == here else None}
                 for key, label, first, tabs in NAV_SECTIONS]
     section = next((s for s in NAV_SECTIONS if s[0] == here), None)
     tabs = [{"label": label, "endpoint": ep, "current": ep == tab} for label, ep in (section[3] if section else ())]
