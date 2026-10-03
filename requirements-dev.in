@@ -1,0 +1,6 @@
+# Tools for developing and checking the project (tests, lint, type checks), on top of requirements.in.
+-r requirements.in
+pytest>=8
+ruff>=0.6
+mypy>=1.11
+types-requests>=2.32  # type information for requests

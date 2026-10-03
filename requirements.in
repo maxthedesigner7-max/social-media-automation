@@ -1,0 +1,16 @@
+# What the project needs, with the lowest versions it works with. Edit this file, not requirements.txt,
+# then regenerate the pinned lockfile (exact versions + hashes) - see README, "Updating dependencies".
+anthropic>=0.125
+Pillow>=12.3
+requests>=2.33
+python-dotenv>=1.2.2
+Flask>=3.1
+segno>=1.6  # draws the WhatsApp link's QR code
+arabic-reshaper>=3.0  # Arabic on posters: joins the letters (Pillow here has no Arabic shaping)
+python-bidi>=0.6  # Arabic on posters: right-to-left line order
+waitress>=3.0  # serves fb_webhook.py, the one part reachable from the internet
+
+# Transitive dependencies - floors set to the patched releases (pip-audit, 2026-09)
+urllib3>=2.7.0
+anyio>=4.14.2
+click>=8.3.3

@@ -86,9 +86,11 @@ posts to Instagram, right after the Facebook post succeeds - using the same
 ## 4. Test locally before posting anything
 
 ```bash
-# Automated tests (no network, no credentials, never touches your real queue)
+# The automated checks (no network, no credentials, never touches your real queue)
 .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest
+.venv/bin/python -m pytest          # the tests
+.venv/bin/ruff check .              # lint
+.venv/bin/python -m mypy            # type checks
 
 # Generate a sample poster only - no API calls at all, just verifies the design
 .venv/bin/python poster_generator.py
@@ -105,6 +107,22 @@ posts to Instagram, right after the Facebook post succeeds - using the same
 
 Open the PNG it saves under `output/posters/` and check it looks right before
 you ever let it post live.
+
+### The same checks on GitHub (CI)
+
+Once the project is on GitHub, every pull request (and `main` after each push) runs those three checks plus the WhatsApp helper's own tests (`.github/workflows/ci.yml`), on GitHub's machines, with the same poster fonts as the posting workflow. A red cross on a pull request means one of them failed: open it for the details. CI never posts, needs no keys and doesn't touch your queue; the posting bot's own commits skip it. Each run takes a few minutes of the private repository's free GitHub Actions allowance.
+
+### Updating dependencies
+
+`requirements.txt` and `requirements-dev.txt` are **lockfiles**: the exact version of every package, direct or not, each with its hashes, so every install (this Mac, GitHub's runners, a new computer) gets byte-for-byte the same code, and pip refuses a download that doesn't match. Don't edit them by hand. The packages the project actually asks for, with the lowest versions it works with, are in `requirements.in` and `requirements-dev.in`. To add a package or move to newer versions, edit the `.in` file if needed and regenerate both lockfiles with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv pip compile requirements.in --universal --python-version 3.10 --generate-hashes --upgrade -o requirements.txt
+uv pip compile requirements-dev.in --universal --python-version 3.10 --generate-hashes --upgrade -c requirements.txt -o requirements-dev.txt
+.venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest
+```
+
+(`--upgrade` takes the newest allowed versions; leave it out to only add what changed. `--universal` makes one file that works on macOS, Linux and Windows, from Python 3.10 up.) Commit the `.in` and `.txt` files together; CI tests the new versions on the pull request before they reach `main`.
 
 ## 5. Content queue
 
@@ -365,7 +383,7 @@ protects itself even there:
 - Every form carries a CSRF token and is checked against the request's Origin, so a web page you happen to visit can't click "Run live now" behind your back.
 - A strict Content-Security-Policy: scripts only from the dashboard itself (no inline script, nothing from other sites), and the page can't be framed.
 - Uploads are checked by content, not filename: real JPEG/PNG/WebP images, real MP4/MOV videos, size-limited (512 MB).
-- Debug mode is off (it would allow remote code execution). Set `DASHBOARD_DEBUG=1` only while developing the dashboard itself.
+- It is served by **Waitress**, a production web server, not Flask's development server. Debug mode is off (it would allow remote code execution): `DASHBOARD_DEBUG=1` switches to Flask's development server with its reloader and debugger, only while developing the dashboard itself.
 - The session secret is generated randomly on first start and kept in `.dashboard_secret` (gitignored) - or set `DASHBOARD_SECRET_KEY`.
 - Keys live in `.env`, which the setup check flags if other users on the computer can read it (`chmod 600 .env`). The dashboard and the setup check never show a key, only whether it is set.
 - The only part of this project meant to be reached from the internet is the separate Facebook webhook receiver (`fb_webhook.py`, see *Facebook lead capture*): one route, signed requests only, listens on `127.0.0.1`. Never point a tunnel or proxy at the dashboard itself. The WhatsApp helper is local-only as well.
