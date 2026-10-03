@@ -37,7 +37,7 @@ import whatsapp
 try:
     import fcntl
 except ImportError:  # not on Windows; the lock then simply doesn't exist
-    fcntl = None
+    fcntl = None  # type: ignore[assignment]
 
 CAPTION_LIMIT = 1000  # WhatsApp shortens an image caption past about 1,024 characters
 CONNECT_WAIT_SECONDS = 45
@@ -70,7 +70,7 @@ def sendable_posts(queue: list[dict], renders: dict) -> list[dict]:
 
 def _local_day(iso: str | None, fallback: datetime):
     try:
-        return datetime.fromisoformat(iso).astimezone().date()
+        return datetime.fromisoformat(iso or "").astimezone().date()
     except (TypeError, ValueError):
         return fallback.date()  # unreadable time: count it as today, the cautious way
 

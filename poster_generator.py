@@ -22,6 +22,7 @@ import zlib
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps, ImageStat
 
@@ -44,7 +45,7 @@ _DEJAVU = "/usr/share/fonts/truetype/dejavu"
 _MAC = "/System/Library/Fonts/Supplemental"
 _WIN = "C:/Windows/Fonts"
 
-_FONT_SEARCH = {
+_FONT_SEARCH: dict[str, dict[str, list]] = {   # a path, or (collection path, face names)
     "arial": {
         "bold": [f"{_MAC}/Arial Bold.ttf", f"{_WIN}/arialbd.ttf", f"{_LIBERATION}/LiberationSans-Bold.ttf",
                  f"{_LIBERATION2}/LiberationSans-Bold.ttf", f"{_DEJAVU}/DejaVuSans-Bold.ttf"],
@@ -145,7 +146,7 @@ DEFAULT_FONT = "arial"
 # accent: the brand-color element (eyebrow text, price badge, accent line,
 # "bold" template's fill). on_accent: text color used ON TOP of an
 # accent-filled badge - dark for light accents, white for saturated ones.
-THEMES = {
+THEMES: dict[str, dict[str, Any]] = {
     "orange": {
         "label": "Swiss Orange (default)",
         "accent": (255, 69, 0), "accent_dark": (230, 62, 0), "on_accent": (255, 255, 255),
@@ -287,11 +288,11 @@ DEFAULT_TEMPLATE = "glass"
 
 
 def theme_for(item: dict) -> dict:
-    return THEMES.get(item.get("theme"), THEMES[DEFAULT_THEME])
+    return THEMES.get(item.get("theme") or "", THEMES[DEFAULT_THEME])
 
 
 def fonts_for(item: dict) -> dict:
-    return FONT_PAIRS.get(item.get("font"), FONT_PAIRS[DEFAULT_FONT])
+    return FONT_PAIRS.get(item.get("font") or "", FONT_PAIRS[DEFAULT_FONT])
 
 
 @lru_cache(maxsize=256)
@@ -303,7 +304,11 @@ def _font(path: str, size: int) -> ImageFont.FreeTypeFont:
             return ImageFont.truetype(file, size, index=int(index) if index else 0)
         except OSError:
             pass
-    return ImageFont.load_default(size)
+    font = ImageFont.load_default(size)
+    if not isinstance(font, ImageFont.FreeTypeFont):     # a Pillow built without FreeType: text can't be measured
+        raise RuntimeError("This Pillow can't draw poster text (it was built without FreeType). "
+                           "Reinstall it: pip install -r requirements.txt")
+    return font
 
 
 def wrap_text(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, max_width: int) -> list[str]:
@@ -460,7 +465,7 @@ def diagonal_gradient(size: tuple[int, int], colors: list[tuple[int, int, int]])
     base.putpixel((1, 1), colors[2])
     base.putpixel((1, 0), colors[1])
     base.putpixel((0, 1), colors[1])
-    return base.resize(size, Image.BICUBIC)
+    return base.resize(size, Image.Resampling.BICUBIC)
 
 
 def soft_blur(image: Image.Image, radius: float) -> Image.Image:
@@ -469,8 +474,8 @@ def soft_blur(image: Image.Image, radius: float) -> Image.Image:
     if radius < 16:
         return image.filter(ImageFilter.GaussianBlur(radius))
     factor = 4 if radius >= 40 else 2
-    small = image.resize((image.width // factor, image.height // factor), Image.BILINEAR)
-    return small.filter(ImageFilter.GaussianBlur(radius / factor)).resize(image.size, Image.BICUBIC)
+    small = image.resize((image.width // factor, image.height // factor), Image.Resampling.BILINEAR)
+    return small.filter(ImageFilter.GaussianBlur(radius / factor)).resize(image.size, Image.Resampling.BICUBIC)
 
 
 # What lies behind a frosted panel swings from dark to bright, and one text colour can't be read against all of it. So
@@ -510,7 +515,8 @@ def readable_on_light(color: tuple[int, int, int]) -> tuple[int, int, int]:
     luminance = 0.299 * color[0] + 0.587 * color[1] + 0.114 * color[2]
     if luminance <= 140:
         return color
-    return tuple(int(c * 0.35) for c in color)
+    red, green, blue = color
+    return int(red * 0.35), int(green * 0.35), int(blue * 0.35)
 
 
 def panel_palette(canvas: Image.Image, box: tuple[int, int, int, int], theme: dict, light: bool | None = None) -> dict:
@@ -540,7 +546,7 @@ def glow_orbs(canvas: Image.Image, spots: list[tuple[tuple[int, int, int], tuple
 def cover_resize(img: Image.Image, target_w: int, target_h: int) -> Image.Image:
     scale = max(target_w / img.width, target_h / img.height)
     new_size = (round(img.width * scale), round(img.height * scale))
-    img = img.resize(new_size, Image.LANCZOS)
+    img = img.resize(new_size, Image.Resampling.LANCZOS)
     left = (img.width - target_w) // 2
     top = (img.height - target_h) // 2
     return img.crop((left, top, left + target_w, top + target_h))
@@ -549,7 +555,7 @@ def cover_resize(img: Image.Image, target_w: int, target_h: int) -> Image.Image:
 def paste_logo(canvas: Image.Image, box_left: int, box_top: int, box_w: int, box_h: int) -> None:
     logo = Image.open(config.LOGO_PATH).convert("RGBA")
     scale = min(box_w / logo.width, box_h / logo.height)
-    logo = logo.resize((round(logo.width * scale), round(logo.height * scale)), Image.LANCZOS)
+    logo = logo.resize((round(logo.width * scale), round(logo.height * scale)), Image.Resampling.LANCZOS)
     canvas.paste(logo, (box_left, box_top + (box_h - logo.height) // 2), logo)
 
 
@@ -957,7 +963,7 @@ def ensure_thumb(poster: Path) -> Path | None:
     thumb.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(poster) as img:
         small = img.convert("RGB")
-        small.thumbnail((THUMB_SIZE, THUMB_SIZE), Image.LANCZOS)
+        small.thumbnail((THUMB_SIZE, THUMB_SIZE), Image.Resampling.LANCZOS)
         small.save(thumb, "JPEG", quality=85, optimize=True)
     return thumb
 
@@ -990,7 +996,7 @@ LISTING_ROTATION = [
 # Ready-made looks: named (layout, colour theme, font) combinations for the poster editor's picker, chosen so each one
 # is legible and on-brand. The first of each list is the brand default. Arabic posters only get the ones whose layout
 # is right-to-left aware.
-TEXT_LOOKS = [
+TEXT_LOOKS: list[dict[str, Any]] = [
     {"key": "swiss-orange", "name": "Swiss Orange", "template": "glass", "theme": "orange", "font": "arial"},
     {"key": "desert-luxe", "name": "Desert Luxe", "template": "arch", "theme": "sand", "font": "optima"},
     {"key": "gulf-steps", "name": "Gulf Steps", "template": "steps", "theme": "teal", "font": "avenir"},
@@ -1026,7 +1032,7 @@ TEXT_LOOKS = [
     {"key": "photo-tint", "name": "Photo Tint", "template": "photo_tint", "theme": "cobalt", "font": "condensed",
      "photo": True},
 ]
-LISTING_LOOKS = [
+LISTING_LOOKS: list[dict[str, Any]] = [
     {"key": "swiss-orange", "name": "Swiss Orange", "template": "glass", "theme": "orange", "font": "arial"},
     {"key": "magazine-night", "name": "Magazine Night", "template": "magazine", "theme": "navy_gold",
      "font": "georgia"},
@@ -1046,7 +1052,7 @@ LISTING_LOOKS = [
 
 # Look packs: a set of ready-made looks with one mood, in an order that never puts the same layout next to itself
 # (going round the list and back to its start), so a feed in one pack still varies from post to post.
-LOOK_PACKS = [
+LOOK_PACKS: list[dict[str, Any]] = [
     {"key": "brand", "name": "Brand orange",
      "blurb": "One look for every post: Glass in Swiss Orange. Instantly recognisable.",
      "text": ["swiss-orange"], "listing": ["swiss-orange"]},
@@ -1235,10 +1241,10 @@ def describe(item: dict, copy: dict | None, language: str | None = None) -> dict
                  _spec_line(item).replace("  ·  ", ", "), *(item.get("highlights") or [])]
         return {"text": "Poster: " + " ".join(_sentence(f) for f in facts if str(f or "").strip()), "lang": "en"}
     if (language or language_for(item, copy)) == "ar" and str(copy.get("headline_ar") or "").strip():
-        parts = [ARABIC_EYEBROWS.get(item.get("type"), ARABIC_EYEBROWS["awareness"]), copy.get("headline_ar"),
+        parts = [ARABIC_EYEBROWS.get(item.get("type") or "", ARABIC_EYEBROWS["awareness"]), copy.get("headline_ar"),
                  copy.get("body_ar")]
         return {"text": " ".join(_sentence(p) for p in parts if str(p or "").strip()), "lang": "ar"}
-    parts = [EYEBROWS.get(item.get("type"), "Did You Know"), copy.get("headline"), copy.get("body")]
+    parts = [EYEBROWS.get(item.get("type") or "", "Did You Know"), copy.get("headline"), copy.get("body")]
     return {"text": "Poster: " + " ".join(_sentence(p) for p in parts if str(p or "").strip()), "lang": "en"}
 
 
@@ -1249,8 +1255,11 @@ def render_poster_image(item: dict, copy: dict, style: dict | None = None) -> Im
     style = style or style_for(item, language)
     theme, fonts, template = THEMES[style["theme"]], FONT_PAIRS[style["font"]], style["template"]
     eyebrow = EYEBROWS.get(item["type"], "Did You Know")
-    if language == "ar":
-        fonts = {**fonts, **arabic.font_paths()}
+    arabic_fonts = arabic.font_paths() if language == "ar" else None
+    if arabic_fonts is None:
+        language = "en"            # an English poster - or the Arabic font has gone since language_for looked
+    else:
+        fonts = {**fonts, **arabic_fonts}
         copy = {**copy, "headline": copy["headline_ar"], "body": copy.get("body_ar", "")}
         eyebrow = ARABIC_EYEBROWS.get(item["type"], ARABIC_EYEBROWS["awareness"])
     # The footer bar every layout shares reads these, so no layout needs to know about permits or direction.

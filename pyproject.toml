@@ -12,6 +12,17 @@ extend-exclude = [".venv"]
 select = ["E", "F", "W", "B", "UP"]
 ignore = ["UP017"]  # datetime.UTC alias is fine either way; keep timezone.utc for readability
 
+[tool.mypy]
+python_version = "3.10"
+files = ["."]
+exclude = ["^tests/", "^tools/", "^\\.venv/", "^wa_bridge/"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+[[tool.mypy.overrides]]
+module = ["waitress", "waitress.*", "segno", "arabic_reshaper", "bidi", "bidi.*"]
+ignore_missing_imports = true      # no type information published for these
+
 [tool.ruff.lint.per-file-ignores]
 "poster_designs.py" = ["E501"]  # dense drawing code with many coordinates
 "tests/*" = ["E501", "E701", "E702", "F403", "F405", "B011", "B017"]

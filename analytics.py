@@ -65,7 +65,7 @@ def local_time(value) -> datetime | None:
 
 
 def _title(item: dict, row: dict) -> str:
-    copy = item.get("copy_override") if isinstance(item.get("copy_override"), dict) else {}
+    copy = given if isinstance(given := item.get("copy_override"), dict) else {}
     text = copy.get("headline") or item.get("title") or item.get("topic")
     if not text:
         lines = str(row.get("caption") or "").strip().splitlines()
@@ -89,14 +89,16 @@ def posts(rows: list[dict], queue: list[dict], leads_list: list[dict], now: date
             continue
         item = items.get(row.get("id")) or {}
         likes, comments, shares = (_count(row.get(key)) for key in ("likes", "comments", "shares"))
-        measured = None not in (likes, comments, shares)
+        engagement = (likes + comments + shares
+                      if likes is not None and comments is not None and shares is not None else None)
+        measured = engagement is not None
         # The language the poster was really drawn in (logged since looks are recorded); before that, only a
         # language saved on the post itself is known.
         language = next((lang for lang in (row.get("poster_language"), item.get("poster_language"))
                          if lang in LANGUAGE_NAMES), None)
         kind = row.get("type") or item.get("type") or ""
         template = row.get("poster_template") or ""
-        counted = brought.get(row.get("id"), {"leads": 0, "won": 0})
+        counted = brought.get(row.get("id") or "", {"leads": 0, "won": 0})
         out.append({
             "id": row.get("id") or "", "type": kind, "at": when,
             "layout": f"{'listing' if kind == 'listing' else 'text'}:{template}" if template else None,
@@ -106,7 +108,7 @@ def posts(rows: list[dict], queue: list[dict], leads_list: list[dict], now: date
                          .replace("  ", " "),
             "poster": Path(row.get("poster_path") or "").name, "language": language,
             "measured": measured, "likes": likes, "comments": comments, "shares": shares,
-            "engagement": likes + comments + shares if measured else None,
+            "engagement": engagement,
             "settling": now - when < SETTLE, "leads": counted["leads"], "won": counted["won"],
         })
     return out

@@ -60,8 +60,9 @@ def test_ask_translates_api_errors(monkeypatch, error_cls, status, expected):
 
 def test_ask_handles_truncation_refusal_and_empty(monkeypatch):
     def reply(stop_reason, text="x"):
-        block = type("B", (), {"type": "text", "text": text})()
-        return lambda **kw: type("R", (), {"stop_reason": stop_reason, "content": [block]})()
+        block = anthropic.types.TextBlock(type="text", text=text)        # the SDK's own type, as the API returns
+        thinking = anthropic.types.ThinkingBlock(type="thinking", thinking="hmm", signature="sig")  # never quoted
+        return lambda **kw: type("R", (), {"stop_reason": stop_reason, "content": [thinking, block]})()
 
     cases = [("max_tokens", "{", "cut off"), ("refusal", "x", "declined"), ("end_turn", "  ", "empty")]
     for stop_reason, text, message in cases:

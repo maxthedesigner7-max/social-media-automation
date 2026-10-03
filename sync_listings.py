@@ -83,7 +83,7 @@ def _to_facts(unit: dict) -> dict | None:
 
 
 def _new_item(unit_id: str, item_id: str, facts: dict) -> dict:
-    item = {"id": item_id, "type": "listing", "status": "pending", "source": "pms", "pms_unit_id": unit_id}
+    item: dict = {"id": item_id, "type": "listing", "status": "pending", "source": "pms", "pms_unit_id": unit_id}
     item.update(_copy.deepcopy(facts))
     item["pms_facts"] = _copy.deepcopy(facts)  # what the PMS last said - see _refresh
     return item

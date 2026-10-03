@@ -322,7 +322,7 @@ def template_helpers():
 
     def asset(path: str) -> str:
         try:
-            version = int((Path(app.static_folder) / path).stat().st_mtime)
+            version = int((Path(app.static_folder or "") / path).stat().st_mtime)
         except OSError:
             version = 0
         return url_for("static", filename=path, v=version)
@@ -386,7 +386,7 @@ NAV_PLACES = {
 
 def section_nav(endpoint: str | None) -> dict:
     """The top tabs and the current section's tabs, each marked current or not, for the page at `endpoint`."""
-    tab = NAV_PLACES.get(endpoint, endpoint)
+    tab = NAV_PLACES.get(endpoint or "", endpoint)
     here = next((key for key, _, first, tabs in NAV_SECTIONS
                  if tab == first or any(tab == ep for _, ep in tabs)), None)
     # A section with its own tabs is the current *item* ("true"); the page itself is its current tab ("page"). A

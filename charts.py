@@ -7,6 +7,7 @@ counts start at zero on purpose: a bar or line that starts halfway up the axis e
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 
 MAX_DOT_POINTS = 45   # more points than this and the dots turn into noise
 
@@ -52,7 +53,7 @@ def sparkline(values: list[float | None], width: int = 96, height: int = 28, pad
     return {"points": points, "area": area, "end": coords[-1], "width": width, "height": height}
 
 
-def _frame(points: list[tuple[str, float | None]], width: int, height: int, left: int, right: int, top: int,
+def _frame(points: Sequence[tuple[str, float | None]], width: int, height: int, left: int, right: int, top: int,
            bottom: int, x_labels: int) -> dict:
     vmax = max((v for _, v in points if v is not None), default=0)
     ticks = nice_ticks(vmax)

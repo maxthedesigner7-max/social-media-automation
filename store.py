@@ -39,7 +39,7 @@ import config
 try:
     import fcntl
 except ImportError:  # Windows: in-process lock only
-    fcntl = None
+    fcntl = None  # type: ignore[assignment]
 
 VALID_TYPES = ("tip", "awareness", "listing", "promotion", "video")
 USER_STATUSES = ("draft", "pending", "posted")          # what a person may set by hand

@@ -180,7 +180,7 @@ def get_page_name() -> str:
     """The name of the Page the token belongs to. Read-only; the setup check uses it to prove the token works and
     matches FB_PAGE_ID."""
     config.require_env("FB_PAGE_ID", "FB_PAGE_ACCESS_TOKEN")
-    body = _graph("GET", config.FB_PAGE_ID, action="look up the Page", retry=True, timeout=20,
+    body = _graph("GET", f"{config.FB_PAGE_ID}", action="look up the Page", retry=True, timeout=20,
                   params={"fields": "name"})
     return str(body.get("name") or "")
 
@@ -193,7 +193,7 @@ def get_instagram_account_id() -> str:
     see README.md.
     """
     config.require_env("FB_PAGE_ID", "FB_PAGE_ACCESS_TOKEN")
-    body = _graph("GET", config.FB_PAGE_ID, action="find the linked Instagram account", retry=True,
+    body = _graph("GET", f"{config.FB_PAGE_ID}", action="find the linked Instagram account", retry=True,
                   timeout=30, params={"fields": "instagram_business_account"})
     ig_account = body.get("instagram_business_account")
     if not ig_account:
@@ -209,7 +209,7 @@ def _to_jpeg(image_path: Path, folder: Path, shape: tuple[int, int] | None = Non
         picture = ImageOps.exif_transpose(img).convert("RGB")
     if shape:
         width, height = shape
-        picture = ImageOps.fit(picture, (IG_WIDTH, round(IG_WIDTH * height / width)), Image.LANCZOS)
+        picture = ImageOps.fit(picture, (IG_WIDTH, round(IG_WIDTH * height / width)), Image.Resampling.LANCZOS)
     jpeg_path = folder / f"{len(list(folder.iterdir())):02d}-{image_path.stem}.jpg"
     picture.save(jpeg_path, "JPEG", quality=92, optimize=True)
     return jpeg_path

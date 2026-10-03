@@ -140,7 +140,7 @@ def icon_layer(name: str, size: int, color, stroke: float = 7.0) -> Image.Image:
     rgb = tuple(color)[:3]
     layer = Image.new("RGBA", (big, big), rgb + (0,))          # clear, but already in the icon's colour: shrinking
     _ICONS.get(name, _house)(ImageDraw.Draw(layer), big / 100, rgb + (255,), stroke)   # can't leave dark fringes
-    return layer.resize((size, size), Image.BOX)              # a plain average: exact colour, no ringing at the edges
+    return layer.resize((size, size), Image.Resampling.BOX)    # a plain average: exact colour, no ringing at the edges
 
 
 # ---------------------------------------------------------------------------- skyline

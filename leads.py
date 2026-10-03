@@ -522,7 +522,8 @@ def by_source(leads: list[dict]) -> list[dict]:
     """[{"key", "label", "total", "won"}] for every source that has leads, biggest first."""
     counts: dict[str, dict] = {}
     for lead in leads:
-        key = lead.get("source") if lead.get("source") in SOURCES else "other"
+        source = lead.get("source")
+        key = source if isinstance(source, str) and source in SOURCES else "other"
         row = counts.setdefault(key, {"key": key, "label": SOURCES[key], "total": 0, "won": 0})
         row["total"] += 1
         row["won"] += lead.get("stage") == "won"

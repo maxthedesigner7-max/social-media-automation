@@ -436,7 +436,7 @@ def render_listing_ribbon(item, copy, theme, fonts):
     text = Image.new("RGBA", (420, 60), (0, 0, 0, 0))
     tdraw = ImageDraw.Draw(text)
     draw_tracked(tdraw, 210 - tracked_width(tdraw, label, label_font, 3) / 2, 10, label, label_font, on, 3)
-    turned = text.rotate(45, expand=True, resample=Image.BICUBIC)
+    turned = text.rotate(45, expand=True, resample=Image.Resampling.BICUBIC)
     canvas.paste(turned, (140 - turned.width // 2, 140 - turned.height // 2), turned)
     draw = ImageDraw.Draw(canvas)
 

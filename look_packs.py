@@ -34,7 +34,7 @@ def kind_of(item: dict) -> str:
 
 
 def title_of(item: dict) -> str:
-    copy = item.get("copy_override") if isinstance(item.get("copy_override"), dict) else {}
+    copy = given if isinstance(given := item.get("copy_override"), dict) else {}
     return str(copy.get("headline") or item.get("title") or item.get("topic") or item.get("id") or "Untitled post")
 
 
@@ -93,6 +93,7 @@ def apply(pack: dict, picks: dict[str, str]) -> dict:
     gone out, has no text, or the look isn't in the pack for it) is skipped and counted, never guessed at."""
     picks = dict(list(picks.items())[:MAX_RESTYLE])
     applied: list[str] = []
+    restyled: list[dict] = []
     before: dict[str, dict] = {}
     skipped = 0
     with store.transaction() as queue:
@@ -110,8 +111,8 @@ def apply(pack: dict, picks: dict[str, str]) -> dict:
             for field in STYLE_FIELDS:
                 item[field] = look[field]
             applied.append(item_id)
-        needing_approval = sum(1 for item_id in applied
-                               if approvals.state(store.find_item(queue, item_id)) == "changed")
+            restyled.append(item)
+        needing_approval = sum(1 for item in restyled if approvals.state(item) == "changed")
     if applied:
         store.atomic_write(config.PACK_UNDO_PATH, json.dumps(
             {"at": datetime.now().astimezone().isoformat(timespec="minutes"), "pack": pack["key"], "items": before},

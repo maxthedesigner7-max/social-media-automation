@@ -48,7 +48,7 @@ def ask(system: str, user: str, *, max_tokens: int = 4096) -> str:
         raise RuntimeError("Claude's reply was cut off before it finished (max_tokens reached).")
     if response.stop_reason == "refusal":
         raise RuntimeError("Claude declined to write this content.")
-    text = "".join(b.text for b in response.content if getattr(b, "type", None) == "text")
+    text = "".join(b.text for b in response.content if isinstance(b, anthropic.types.TextBlock))
     if not text.strip():
         raise RuntimeError("Claude returned an empty response.")
     return text

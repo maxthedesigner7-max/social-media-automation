@@ -17,10 +17,11 @@ Tips, awareness posts and videos are not property ads and are never affected.
 from __future__ import annotations
 
 import re
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone, tzinfo
 
 import store
 
+_UAE: tzinfo
 try:
     from zoneinfo import ZoneInfo
     _UAE = ZoneInfo("Asia/Dubai")

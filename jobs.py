@@ -159,11 +159,12 @@ def submit(kind: str, work: Work, *, label: str, lane: str, key: str | None = No
         _finished_events[job_id] = threading.Event()
         _trim()
         _save()
+        queued = copy.deepcopy(_jobs[job_id])
     if INLINE:
         _execute(job_id, work)
     else:
         _lane(lane).submit(_execute, job_id, work)
-    return get(job_id), True
+    return get(job_id) or queued, True
 
 
 def _execute(job_id: str, work: Work) -> None:

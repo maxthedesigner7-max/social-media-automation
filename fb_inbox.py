@@ -121,7 +121,7 @@ def _comment(value: dict, page: str) -> dict | None:
     """A new comment (not an edit, a removal or the Page's own reply)."""
     if value.get("item") != "comment" or value.get("verb") != "add":
         return None
-    sender = value.get("from") if isinstance(value.get("from"), dict) else {}
+    sender = given if isinstance(given := value.get("from"), dict) else {}
     from_id, comment_id = str(sender.get("id") or ""), str(value.get("comment_id") or "")
     if not comment_id or from_id == page:
         return None
@@ -141,7 +141,7 @@ def _lead_form(value: dict) -> dict | None:
 def _message(event: dict, page: str) -> dict | None:
     """A Messenger message from a person (not the Page's own, and not a delivery or read receipt)."""
     message = event.get("message")
-    sender = event.get("sender") if isinstance(event.get("sender"), dict) else {}
+    sender = given if isinstance(given := event.get("sender"), dict) else {}
     if not isinstance(message, dict) or message.get("is_echo"):
         return None
     from_id, mid = str(sender.get("id") or ""), str(message.get("mid") or "")

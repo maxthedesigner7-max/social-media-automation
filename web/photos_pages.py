@@ -101,7 +101,7 @@ def _thumb(name: str):
     if not target.is_file():
         with Image.open(path) as img:
             picture = ImageOps.exif_transpose(img).convert("RGB")
-        picture.thumbnail((THUMB, THUMB), Image.LANCZOS)
+        picture.thumbnail((THUMB, THUMB), Image.Resampling.LANCZOS)
         target.parent.mkdir(parents=True, exist_ok=True)
         picture.save(target, "JPEG", quality=84)
         look_previews.prune(target.parent)

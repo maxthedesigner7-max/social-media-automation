@@ -213,9 +213,9 @@ def _schedule_sentences(held: dict) -> list[str]:
     sentences = []
     if waiting:
         noun = "post is" if len(waiting) == 1 else "posts are"
-        soonest = min(waiting, key=schedule.at)
+        soonest = min((when for i in waiting if (when := schedule.at(i)) is not None), default=None)
         sentences.append(f"{len(waiting)} pending {noun} scheduled for later "
-                         f"(next: {schedule.label(schedule.at(soonest))}, UAE time).")
+                         f"(next: {schedule.label(soonest)}, UAE time).")
     if missed:
         many = len(missed) != 1
         sentences.append(f"{len(missed)} scheduled post{'s' if many else ''} missed {'their' if many else 'its'} time "
@@ -314,7 +314,10 @@ def post_item_now(item_id: str, dry_run: bool = False, log: Log = print) -> dict
     target = store.find_item(store.load_queue(), item_id)
     if target is not None and target.get("status") == "pending":
         _require_credentials(target)        # before the claim, as in run()
-    return _post_claimed(store.claim(item_id), log)
+    claimed = store.claim(item_id)
+    if claimed is None:
+        raise store.QueueError(f"{item_id} is no longer pending.")
+    return _post_claimed(claimed, log)
 
 
 def summarize(lines: list[str], dry_run: bool) -> str:

@@ -18,10 +18,11 @@ takes effect at once and nothing can go out early.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, tzinfo
 
 import store
 
+UAE: tzinfo
 try:
     from zoneinfo import ZoneInfo
     UAE = ZoneInfo("Asia/Dubai")
@@ -207,6 +208,8 @@ def days(queue: list[dict]) -> list[dict]:
     groups: list[dict] = []
     for item in upcoming(queue):
         when = at(item)
+        if when is None:
+            continue
         if not groups or groups[-1]["date"] != when.date():
             groups.append({"date": when.date(), "label": day_label(when), "posts": []})
         groups[-1]["posts"].append(item)

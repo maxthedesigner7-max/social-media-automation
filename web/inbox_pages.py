@@ -27,7 +27,7 @@ def _inbox_view(item: dict, titles: dict, lead_by_id: dict, queue: dict | None =
     """An inbox item plus the display-only fields (underscore-prefixed) the template uses."""
     ext = str(item.get("ext_id") or "")
     post_id = item.get("post_item") or ""
-    fields = item.get("fields") if isinstance(item.get("fields"), dict) else {}
+    fields = given if isinstance(given := item.get("fields"), dict) else {}
     post = (queue or {}).get(post_id)
     name = item.get("from_name") or fields.get("full_name") or ""
     try:

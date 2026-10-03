@@ -111,7 +111,7 @@ def _best(query_words: list[str], fields: list) -> str:
 
 
 def _post(item: dict, query_words: list[str], type_labels: dict) -> dict | None:
-    copy = item.get("copy_override") if isinstance(item.get("copy_override"), dict) else {}
+    copy = given if isinstance(given := item.get("copy_override"), dict) else {}
     title = str(item.get("title") or item.get("topic") or item.get("id") or "")
     fields = [title, item.get("topic"), copy.get("headline"), copy.get("body"), copy.get("caption"),
               copy.get("caption_ar"), copy.get("headline_ar"), item.get("location"), item.get("price"),
@@ -139,7 +139,7 @@ def _lead(lead: dict, query_words: list[str], labels: dict) -> dict | None:
 
 
 def _inbox(item: dict, query_words: list[str], kinds: dict) -> dict | None:
-    answers = item.get("fields") if isinstance(item.get("fields"), dict) else {}
+    answers = given if isinstance(given := item.get("fields"), dict) else {}
     phones = tuple(v for k, v in answers.items() if "phone" in str(k))
     fields = [item.get("from_name"), item.get("text"), *(v for k, v in answers.items() if "phone" not in str(k)),
               kinds.get(item.get("kind"), "")]

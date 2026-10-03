@@ -112,7 +112,7 @@ def _title(item: dict) -> str:
 
 def _arabic_posts(queue: list[dict]) -> int:
     def has_arabic(item: dict) -> bool:
-        copy = item.get("copy_override") if isinstance(item.get("copy_override"), dict) else {}
+        copy = given if isinstance(given := item.get("copy_override"), dict) else {}
         return any(copy.get(k) for k in ("caption_ar", "headline_ar", "body_ar"))
     return sum(1 for i in queue if has_arabic(i))
 
@@ -191,7 +191,7 @@ def _saved_test(key: str, title: str, needs: bool, needs_text: str) -> dict:
         return _check(key, "posting", title, "unknown", needs_text)
     saved = last_connection_test()
     found = saved["results"].get(key) if saved else None
-    if not found:
+    if not saved or not found:
         return _check(key, "posting", title, "unknown", "Not tested yet.",
                       "Choose Test connections at the top of this page.")
     when = f" (tested {saved['ago']})" if saved.get("ago") else ""
@@ -539,8 +539,8 @@ def run_all() -> list[dict]:
 
 
 def grouped(rows: list[dict]) -> list[dict]:
-    found = [{"key": key, "label": label, "rows": [r for r in rows if r["group"] == key]} for key, label in GROUPS
-             if any(r["group"] == key for r in rows)]
+    found: list[dict] = [{"key": key, "label": label, "rows": [r for r in rows if r["group"] == key]}
+                         for key, label in GROUPS if any(r["group"] == key for r in rows)]
     for group in found:
         group["done"] = sum(1 for r in group["rows"] if r["state"] == "done")
         group["total"] = len(group["rows"])

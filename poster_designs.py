@@ -351,7 +351,7 @@ def render_listing_frame(item, copy, theme, fonts):
         cdraw.text((pad, ty), line, font=title_font, fill=(28, 29, 33))
         ty += pitch
 
-    tilt = card.rotate(3.2, expand=True, resample=Image.BICUBIC)
+    tilt = card.rotate(3.2, expand=True, resample=Image.Resampling.BICUBIC)
     x = (W - tilt.width) // 2
     y = 104
     shadow_layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
