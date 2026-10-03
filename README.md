@@ -466,13 +466,15 @@ Add a line (adjust the path and time; this runs at 11:00 and 16:00 local time):
 2. In the repo's Settings → Secrets and variables → Actions, add `ANTHROPIC_API_KEY`, `FB_PAGE_ID`, `FB_PAGE_ACCESS_TOKEN` as secrets.
 3. That's it — it'll run on the cron schedule in the workflow file, and you can also trigger it manually from the Actions tab to test.
 
+**The workflow is live as soon as the repository is on GitHub, secrets or not.** Until the three secrets are added, every scheduled run stops at once with "Missing required environment variable(s): FB_PAGE_ID, FB_PAGE_ACCESS_TOKEN": nothing is claimed, posted or changed, but GitHub marks the run failed and emails you about it twice a day. Add the secrets when you are ready to go live, or switch it off until then: Actions tab, *Social Auto-Poster*, the **...** menu, **Disable workflow** (and **Enable workflow** later).
+
 The workflow never runs two jobs at once, times out after 15 minutes, installs the poster fonts, and commits the queue/log back even when the posting step fails (so the failure is recorded). Optional `PMS_API_URL` / `PMS_API_KEY` secrets enable listing sync, but only work if your PMS is reachable from the internet — a PMS running on `localhost` isn't.
 
 The workflow runs at 11:00 and 16:00 Gulf time, so a scheduled post goes out at the first of those after its time. Running it every 15 minutes for exact timing means about 96 runs a day, which would use up the free GitHub Actions minutes on a private repo (roughly 2,000 a month on the free plan); the Mac cron line above (or a small always-on machine) is the cheaper way to keep scheduled posts on time.
 
-**Don't just add a `*/15` line to the workflow's `schedule:`.** Its one run step is `python run_cycle.py`, so every trigger would run a *normal* cycle and post an ordinary queued item every 15 minutes. If you want it anyway, the step has to pass the flag for that trigger only, for example `run: python run_cycle.py ${{ github.event.schedule == '*/15 * * * *' && '--scheduled-only' || '' }}` (not tried here, since nothing has been pushed).
+**Don't just add a `*/15` line to the workflow's `schedule:`.** Its one run step is `python run_cycle.py`, so every trigger would run a *normal* cycle and post an ordinary queued item every 15 minutes. If you want it anyway, the step has to pass the flag for that trigger only, for example `run: python run_cycle.py ${{ github.event.schedule == '*/15 * * * *' && '--scheduled-only' || '' }}` (not tried here).
 
-Nothing has been pushed to GitHub — this is ready whenever you want to turn it on.
+This repository is already on GitHub (privately) with the workflow active; see the note above about the secrets.
 
 ## 8. If a post shouldn't have gone out
 
