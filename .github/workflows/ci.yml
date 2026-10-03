@@ -1,0 +1,73 @@
+name: CI
+
+# Checks every pull request, and main after each push: lint, type checks, the test suite and the WhatsApp helper's
+# tests. Nothing here posts, needs a key or touches the real queue - the tests run on a throwaway copy of the project
+# with the network switched off (tests/conftest.py). The posting bot's own commits say [skip ci], so they don't
+# start a run.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# A newer push to the same branch makes the older run pointless: cancel it.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python (lint, types, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"        # what the posting workflow runs on
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      # The same poster fonts the posting workflow installs, so the drawing tests see what production draws with.
+      - name: Install poster fonts
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-liberation fonts-dejavu-core
+
+      # Exact versions with hashes (requirements-dev.txt is generated from requirements-dev.in).
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Type check
+        run: python -m mypy
+
+      - name: Tests
+        run: python -m pytest
+
+  whatsapp-helper:
+    name: WhatsApp helper (Node tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: wa_bridge
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"            # the oldest the helper supports (package.json "engines")
+          cache: npm
+          cache-dependency-path: wa_bridge/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts    # as the README says: exact versions, no install scripts
+
+      - name: Tests
+        run: npm test
