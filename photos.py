@@ -45,7 +45,7 @@ _LAPLACIAN = ImageFilter.Kernel((3, 3), [0, 1, 0, 1, -4, 1, 0, 1, 0], scale=1, o
 
 def _small_gray(image: Image.Image, longest: int = 800) -> Image.Image:
     gray = ImageOps.grayscale(image)
-    gray.thumbnail((longest, longest), Image.BILINEAR)
+    gray.thumbnail((longest, longest), Image.Resampling.BILINEAR)
     return gray
 
 
@@ -76,7 +76,7 @@ def analyze(image: Image.Image, full_size: tuple[int, int] | None = None) -> dic
     real size when `image` is a smaller copy of it (so the size checks judge the real photo)."""
     width, height = full_size or image.size
     small = image.convert("RGB")
-    small.thumbnail((600, 600), Image.BILINEAR)
+    small.thumbnail((600, 600), Image.Resampling.BILINEAR)
     gray_stat = ImageStat.Stat(ImageOps.grayscale(small))
     brightness, contrast = gray_stat.mean[0], gray_stat.stddev[0]
     saturation = ImageStat.Stat(small.convert("HSV")).mean[1] / 255
@@ -180,10 +180,10 @@ def _focus(image: Image.Image, target_ratio: float) -> tuple[float, float]:
     energy = _energy(gray)
     if width / height > target_ratio:                        # too wide: the crop slides left and right
         span, window = gray.width, max(1, round(gray.height * target_ratio))
-        profile = list(energy.resize((span, 1), Image.BOX).tobytes())
+        profile = list(energy.resize((span, 1), Image.Resampling.BOX).tobytes())
     else:                                                    # too tall: it slides up and down
         span, window = gray.height, max(1, round(gray.width / target_ratio))
-        profile = list(energy.resize((1, span), Image.BOX).tobytes())
+        profile = list(energy.resize((1, span), Image.Resampling.BOX).tobytes())
     window = min(window, span)
     if window >= span:
         return 0.5, 0.5
@@ -208,13 +208,13 @@ def smart_fit(image: Image.Image, width: int, height: int) -> Image.Image:
     - the whole photo over a soft, darkened copy of itself."""
     image = image.convert("RGB")
     if kept_share(image.size, (width, height)) < BLUR_FILL_BELOW:
-        backdrop = ImageOps.fit(image, (width, height), Image.BILINEAR)
+        backdrop = ImageOps.fit(image, (width, height), Image.Resampling.BILINEAR)
         backdrop = backdrop.filter(ImageFilter.GaussianBlur(max(width, height) / 32))
         backdrop = ImageEnhance.Brightness(backdrop).enhance(0.62)
-        fitted = ImageOps.contain(image, (width, height), Image.LANCZOS)
+        fitted = ImageOps.contain(image, (width, height), Image.Resampling.LANCZOS)
         backdrop.paste(fitted, ((width - fitted.width) // 2, (height - fitted.height) // 2))
         return backdrop
-    return ImageOps.fit(image, (width, height), Image.LANCZOS, centering=_focus(image, width / height))
+    return ImageOps.fit(image, (width, height), Image.Resampling.LANCZOS, centering=_focus(image, width / height))
 
 
 def prepare(image: Image.Image, width: int, height: int, improve: bool = True) -> Image.Image:
@@ -262,7 +262,7 @@ def clean_upload(data: bytes) -> tuple[bytes, tuple[int, int]]:
         else:
             picture = picture.convert("RGB")
     if max(picture.size) > MAX_SIDE:
-        picture.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
+        picture.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
     out = io.BytesIO()
     picture.save(out, "JPEG", quality=JPEG_QUALITY, optimize=True)         # no exif= argument: nothing is carried over
     return out.getvalue(), picture.size

@@ -40,9 +40,9 @@ def _post_choices() -> list[dict]:
     except store.QueueError:
         return []
     order = {"posted": 0, "pending": 1, "draft": 2}
-    rows = sorted((i for i in queue if i.get("id")), key=lambda i: order.get(i.get("status"), 3))
+    rows = sorted((i for i in queue if i.get("id")), key=lambda i: order.get(i.get("status") or "", 3))
     return [{"id": i["id"], "title": str(i.get("title") or i.get("topic") or i["id"])[:80],
-             "status": STATUS_LABELS.get(i.get("status"), "")} for i in rows][:300]
+             "status": STATUS_LABELS.get(i.get("status") or "", "")} for i in rows][:300]
 
 
 def _lead_view(lead: dict, titles: dict, on) -> dict:
@@ -54,8 +54,8 @@ def _lead_view(lead: dict, titles: dict, on) -> dict:
     post_id = lead.get("post_id") or ""
     return {
         **lead, "stage": stage, "_stage_label": leads.STAGES[stage],
-        "_source_label": leads.SOURCES.get(lead.get("source"), "Other"),
-        "_interest_label": leads.INTERESTS.get(lead.get("interest"), ""),
+        "_source_label": leads.SOURCES.get(lead.get("source") or "", "Other"),
+        "_interest_label": leads.INTERESTS.get(lead.get("interest") or "", ""),
         "_language_label": leads.LANGUAGES.get(lead.get("language") or "", ""),
         "_post_title": titles.get(post_id, f"{post_id} (removed)") if post_id else "",
         "_follow_state": state, "_follow_text": text,

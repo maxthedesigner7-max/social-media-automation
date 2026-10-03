@@ -92,7 +92,7 @@ def describe(record: dict) -> dict:
             "summary": record.get("summary") or (message.splitlines()[0] if message else ""),
             "total": record.get("dropped", 0) + len(record.get("lines") or []),
             "created": _when(record.get("created_at", "")), "took": _took(record),
-            "notice_icon": NOTICE_ICON.get(record.get("level"), "info"),
+            "notice_icon": NOTICE_ICON.get(record.get("level") or "", "info"),
             "state_text": "is waiting its turn" if record["status"] == "queued" else "is running"}
 
 

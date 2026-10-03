@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import math
 from datetime import date, datetime, time, timedelta
+from typing import Any
 
 import analytics
 import content_generator
@@ -111,7 +112,7 @@ def _day_word(when: datetime, now: datetime) -> str:
 
 
 def _title(item: dict) -> str:
-    copy = item.get("copy_override") if isinstance(item.get("copy_override"), dict) else {}
+    copy = given if isinstance(given := item.get("copy_override"), dict) else {}
     return str(copy.get("headline") or item.get("title") or item.get("topic") or item.get("id") or "Untitled post")[:80]
 
 
@@ -146,13 +147,13 @@ def summary(queue: list[dict], now: datetime, slots: list[tuple[int, int]] | Non
     reasons = {"permit": 0, "approval": 0, "schedule": 0}
     for entry in parts["held"]:
         reasons[entry["reason"]] += 1
-    waiting = [i for i in parts["scheduled"] if schedule.state(i) == "waiting"]
-    soonest = min(waiting, key=schedule.at) if waiting else None
+    soonest = min((when for i in parts["scheduled"]
+                   if schedule.state(i) == "waiting" and (when := schedule.at(i)) is not None), default=None)
     return {
         "pending": len(parts["pending"]), "ready": len(ready), "runway_days": math.ceil(len(ready) / len(slots)),
         "held": len(parts["held"]), "held_by": reasons, "needs_poster": len(needs),
         "scheduled": len(parts["scheduled"]),
-        "next_scheduled": schedule.label(schedule.at(soonest)) if soonest else None,
+        "next_scheduled": schedule.label(soonest) if soonest else None,
         "failed": sum(1 for i in queue if i.get("status") == "failed"),
         "next_run": f"{_day_word(following, now)} at {following:%H:%M}", "next_run_in": _in(following, now),
         "slots": [f"{h:02d}:{m:02d}" for h, m in slots], "assumed": assumed, "per_day": len(slots),
@@ -169,7 +170,7 @@ def project(queue: list[dict], now: datetime, slots: list[tuple[int, int]] | Non
     today = now.date()
     start = today - timedelta(days=today.weekday())
     span = weeks * 7
-    days = [{"date": start + timedelta(days=i), "num": (start + timedelta(days=i)).day,
+    days: list[dict[str, Any]] = [{"date": start + timedelta(days=i), "num": (start + timedelta(days=i)).day,
              "weekday": f"{start + timedelta(days=i):%a}", "month": f"{start + timedelta(days=i):%b}",
              "long": f"{start + timedelta(days=i):%A} {(start + timedelta(days=i)).day} {start + timedelta(days=i):%B}",
              "today": start + timedelta(days=i) == today, "past": start + timedelta(days=i) < today, "posts": [],
@@ -179,7 +180,7 @@ def project(queue: list[dict], now: datetime, slots: list[tuple[int, int]] | Non
 
     def chip(item: dict, when: datetime, kind: str) -> dict:
         return {"id": item.get("id"), "title": _title(item), "type": item.get("type") or "", "kind": kind,
-                "time": f"{when:%H:%M}", "poster": renders.get(item.get("id")), "at": when}
+                "time": f"{when:%H:%M}", "poster": renders.get(item.get("id") or ""), "at": when}
 
     for item in queue:
         if item.get("status") == "posted" and (when := analytics.local_time(item.get("posted_at"))):
@@ -187,7 +188,10 @@ def project(queue: list[dict], now: datetime, slots: list[tuple[int, int]] | Non
                 by_date[when.date()]["posts"].append(chip(item, when, "posted"))
     parts = _classify(queue)
     for item in parts["scheduled"]:
-        when = max(schedule.at(item), now)
+        due = schedule.at(item)
+        if due is None:
+            continue
+        when = max(due, now)
         if when.date() in by_date:
             by_date[when.date()]["posts"].append(chip(item, when, "scheduled"))
     queue_order = list(parts["plain"])

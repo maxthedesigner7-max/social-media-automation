@@ -156,10 +156,13 @@ def _bridge_dir():
     return config.BASE_DIR / "wa_bridge"
 
 
+NO_NODE = "Node.js isn't installed on this computer (the WhatsApp link needs it)."
+
+
 def install_problem() -> str | None:
     """Why the helper can't be started (None if it can)."""
     if not shutil.which("node"):
-        return "Node.js isn't installed on this computer (the WhatsApp link needs it)."
+        return NO_NODE
     if not (_bridge_dir() / "node_modules").is_dir():
         return "The WhatsApp helper isn't installed yet. In a terminal: cd wa_bridge && npm ci --ignore-scripts"
     return None
@@ -172,6 +175,9 @@ def start() -> str:
     problem = install_problem()
     if problem:
         raise BridgeError(problem)
+    node = shutil.which("node")
+    if node is None:                                       # gone since the check above
+        raise BridgeError(NO_NODE)
     port = urlparse(_base_url()).port
     token()  # the helper reads the secret from this file on start
     # A minimal environment on purpose: the helper runs third-party code, so it must not see your API keys.
@@ -189,7 +195,7 @@ def start() -> str:
     os.chmod(log_path, 0o600)                              # a log made before this may still be readable by others
     with os.fdopen(fd, "ab") as log:
         subprocess.Popen(
-            [shutil.which("node"), "bridge.mjs"], cwd=_bridge_dir(), env=env,
+            [node, "bridge.mjs"], cwd=_bridge_dir(), env=env,
             stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True,
         )
     return "started"

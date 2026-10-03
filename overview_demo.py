@@ -1,9 +1,9 @@
-"""Sample data for previewing the Overview: about 190 days of posting, leads moving through the pipeline, and a few
-Facebook inbox items, so the charts, trends and lists can be judged before there is any real history.
+"""Sample data for previewing overview.build (the numbers on Home): about 190 days of posting, leads moving through the
+pipeline, and a few Facebook inbox items, so the trends and lists can be judged before there is any real history.
 
 It is built in memory and never written anywhere: nothing touches the queue, the log, the leads or the inbox. It is
 deterministic (the same day gives the same sample), its people are invented, and it gives no lead a phone number, so
-no WhatsApp button in the preview can ever point at a real person. The page says "sample data" wherever it is used.
+nothing made from it can ever point at a real person.
 """
 from __future__ import annotations
 
@@ -211,9 +211,5 @@ def sample_inputs(now: datetime, days: int, real_queue: list[dict], renders: dic
     poster_names = sorted({name for name in renders.values() if poster_exists(name)})
     posted, rows = _posts(rng, now, poster_names)
     pending = _pending(rng, now, real_queue)
-    shown = dict(renders)
-    shown.update({row["id"]: row["poster_path"] for row in rows if row["poster_path"]})
-    return overview.Inputs(
-        now=now, days=days, queue=posted + pending, log_rows=rows, leads=_leads(rng, now, rows),
-        inbox=_inbox(rng, now), setup=setup, renders=shown, poster_exists=lambda name: name in shown.values()
-        or poster_exists(name), sample=True)
+    return overview.Inputs(now=now, days=days, queue=posted + pending, log_rows=rows, leads=_leads(rng, now, rows),
+                           inbox=_inbox(rng, now), setup=setup)

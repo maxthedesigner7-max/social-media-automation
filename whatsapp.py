@@ -57,8 +57,8 @@ def _read() -> dict:
         raise WhatsAppError(f"{config.WHATSAPP_PATH.name} is not valid JSON: expected an object at the top level.")
     groups = [g for g in data.get("groups", []) if isinstance(g, dict) and store.ID_PATTERN.match(str(g.get("id", "")))]
     sent = [s for s in data.get("sent", []) if isinstance(s, dict) and s.get("item_id") and s.get("group_id")]
-    auto = data.get("auto") if isinstance(data.get("auto"), dict) else {}
-    alerts = data.get("alerts") if isinstance(data.get("alerts"), dict) else {}
+    auto = given if isinstance(given := data.get("auto"), dict) else {}
+    alerts = given if isinstance(given := data.get("alerts"), dict) else {}
     return {"groups": groups, "sent": sent, "auto": auto, "alerts": alerts}
 
 
@@ -245,7 +245,7 @@ def sent_for_item(sent: list[dict], item_id: str) -> dict[str, str]:
 def auto_settings(data: dict | None = None) -> dict:
     """The saved settings over the safe defaults (a hand-edited or damaged value falls back to the default)."""
     saved = (data if data is not None else _read()).get("auto") or {}
-    out = dict(AUTO_DEFAULTS)
+    out: dict = dict(AUTO_DEFAULTS)
     out["enabled"] = saved.get("enabled") is True
     for key, (low, high) in AUTO_LIMITS.items():
         value = saved.get(key)
@@ -256,7 +256,7 @@ def auto_settings(data: dict | None = None) -> dict:
     if out["pause_min"] > out["pause_max"]:
         out["pause_min"], out["pause_max"] = AUTO_DEFAULTS["pause_min"], AUTO_DEFAULTS["pause_max"]
     out["note"] = str(saved.get("note") or "")
-    out["last_run"] = saved.get("last_run") if isinstance(saved.get("last_run"), dict) else None
+    out["last_run"] = given if isinstance(given := saved.get("last_run"), dict) else None
     return out
 
 
@@ -315,7 +315,7 @@ def alert_settings(data: dict | None = None) -> dict:
     saved = data.get("alerts") or {}
     chosen = saved.get("group_id")
     group = next((g for g in data["groups"] if g["id"] == chosen and g.get("jid")), None) if chosen else None
-    last = saved.get("last") if isinstance(saved.get("last"), dict) else None
+    last = given if isinstance(given := saved.get("last"), dict) else None
     return {"group": group, "missing": bool(chosen) and group is None, "last": last}
 
 

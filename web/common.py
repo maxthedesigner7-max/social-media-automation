@@ -306,7 +306,7 @@ def _decorate(item: dict, renders: dict, next_id: str | None) -> dict:
     """Add the display-only fields (underscore-prefixed) the templates use."""
     item.setdefault("status", "draft")
     item["_title"] = str(item.get("title") or item.get("topic") or item.get("id") or "Untitled post")
-    item["_type_label"] = TYPE_LABELS.get(item.get("type"), str(item.get("type") or "Post"))
+    item["_type_label"] = TYPE_LABELS.get(item.get("type") or "", str(item.get("type") or "Post"))
     item["_status_label"] = STATUS_LABELS.get(item["status"], item["status"])
     item["_next_up"] = item.get("id") == next_id
     item["_stuck"] = store.is_stuck(item)

@@ -156,7 +156,10 @@ def approve(item_id: str) -> dict:
         if why == "not in the queue":
             raise store.QueueError(f"{item_id} not found in the queue.")
         raise ApprovalError(why)
-    return store.find_item(store.load_queue(), item_id)
+    item = store.find_item(store.load_queue(), item_id)
+    if item is None:                               # deleted in the moment since: the same answer as above
+        raise store.QueueError(f"{item_id} not found in the queue.")
+    return item
 
 
 def revoke_many(item_ids: list[str]) -> list[str]:

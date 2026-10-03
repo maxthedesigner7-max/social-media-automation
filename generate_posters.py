@@ -82,6 +82,8 @@ def run(limit: int | None = None, ids: list[str] | None = None, log: Log = print
         item_id = item["id"]
         try:
             copy = content_generator.generate_copy(item) if kind == "copy" else content_generator.usable_override(item)
+            if copy is None:
+                raise ValueError("its saved text is no longer usable - open Design and check it")
             poster_generator.generate_poster(item, copy)
             if kind == "copy":
                 # Save the copy AND the look it was drawn in, so what was reviewed is exactly what posts even if

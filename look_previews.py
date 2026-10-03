@@ -99,7 +99,7 @@ def look_thumbnail(item: dict, copy: dict, template: str, theme: str, font: str,
     if not target.is_file():
         probe = {**item, "template": template, "theme": theme, "font": font, "poster_language": language}
         image = pg.render_poster_image(probe, copy)
-        image.thumbnail((THUMB, THUMB), Image.LANCZOS)
+        image.thumbnail((THUMB, THUMB), Image.Resampling.LANCZOS)
         _save(image, target)
     return target
 
