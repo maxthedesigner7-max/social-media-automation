@@ -248,7 +248,7 @@ QUEUE_VIEWS = (("grid", "Grid", "layout"), ("list", "List", "file"))   # the cal
 STATUS_ORDER = {"posting": 0, "failed": 1, "pending": 2, "draft": 3, "posted": 4}
 PAGE_SIZE = 24
 HISTORY_PAGE_SIZE = 25
-GENERATE_BATCH = 10  # posters made per click - each one is a Claude request and the page waits for all of them
+GENERATE_BATCH = 10  # posters made per click (a background job) - each one is a Claude request, so it is capped
 
 
 def load_last_run() -> dict | None:

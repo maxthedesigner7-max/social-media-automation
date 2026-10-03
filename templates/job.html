@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}{{ job.label }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ job.label }}</h1>
+  <span class="badge {{ job.badge }}">{{ icon(job.glyph) }}{{ job.status_label }}</span>
+  <span class="spacer"></span>
+  <a class="btn" href="{{ url_for('jobs_page') }}">{{ icon('chevron-left') }}All activity</a>
+</div>
+
+<section class="panel job-panel"{% if job.active %} data-job="{{ url_for('job_status', job_id=job.id) }}" data-job-follow="0" data-job-since="{{ job.total }}"{% endif %} aria-labelledby="job-h">
+  <h2 id="job-h" class="sr-only">What happened</h2>
+  <dl class="job-meta">
+    <div><dt>Started</dt><dd class="mono">{{ job.created }}</dd></div>
+    <div><dt>Took</dt><dd data-job-took>{{ job.took or '–' }}</dd></div>
+  </dl>
+
+  {% if job.active %}
+  <p class="job-running">{{ icon('loader') }}<span><span role="status" data-job-state>{{ job.label }} {{ job.state_text }}.</span> This page updates by itself.</span></p>
+  {% if job.queued %}
+  <form method="post" action="{{ url_for('job_cancel', job_id=job.id) }}" class="inline">
+    {{ csrf_input() }}<input type="hidden" name="next" value="job">
+    <button type="submit" class="btn btn-sm">{{ icon('x') }}Cancel this job</button>
+  </form>
+  {% endif %}
+  {% else %}
+  <div class="notice notice-{{ job.level or 'info' }}">
+    {{ icon(job.notice_icon) }}
+    <div class="notice-body"{{ text_attrs(job.message) }}>{{ job.message }}</div>
+  </div>
+  {% if job.redirect %}<p><a class="btn btn-primary" href="{{ job.redirect }}">{{ icon('chevron-right') }}Continue</a></p>{% endif %}
+  {% endif %}
+
+  <h3 class="job-log-h" id="log-h">Progress</h3>
+  {% if job.lines or job.active %}
+  {% if job.dropped %}<p class="muted">The first {{ job.dropped }} lines are no longer kept.</p>{% endif %}
+  <pre class="job-log" tabindex="0" role="log" aria-live="off" aria-labelledby="log-h" data-job-log>{{ job.lines|join('\n') }}</pre>
+  {% else %}
+  <p class="muted">This job didn't report any progress.</p>
+  {% endif %}
+</section>
+{% endblock %}

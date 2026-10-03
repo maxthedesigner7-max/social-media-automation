@@ -273,6 +273,25 @@ form.inline { display: inline; margin: 0; }
 .notice-error { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
 .notice-info { background: var(--info-bg); color: var(--info); border-color: var(--info); }
 .notice ul { margin: .35rem 0 0; padding-left: 1.2rem; }
+.notice-link { flex: none; align-self: center; font-size: .875rem; font-weight: 600; color: inherit; }
+
+/* ---------- background jobs: the note while one runs, a job's own page, the Activity list ---------- */
+.notice-job { align-items: center; }
+.notice-job > .icon, .job-running > .icon { margin-top: 0; animation: spin 1.1s linear infinite; }
+.job-text { flex: 1; min-width: 0; }
+.job-last { display: block; font-size: .8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.job-meta { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: 0 0 1rem; }
+.job-meta dt { font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); }
+.job-meta dd { margin: .15rem 0 0; }
+.job-running { display: flex; gap: .5rem; align-items: center; margin: 0 0 .75rem; }
+.job-log-h { font-size: 1rem; font-weight: 700; margin: 1.25rem 0 .5rem; }
+.job-log {
+  margin: 0; padding: .9rem 1rem; max-height: 28rem; overflow: auto; background: var(--sunken); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius); font: .8125rem/1.55 var(--mono);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.job-cancel { margin-left: .5rem; }
+.job-note { margin-top: .75rem; font-size: .875rem; }
 
 /* ---------- badges ---------- */
 .badge {

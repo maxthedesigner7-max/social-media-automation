@@ -7,6 +7,7 @@ import approvals
 import arabic
 import config
 import content_generator
+import jobs
 import look_previews
 import permits
 import photo_library
@@ -17,6 +18,7 @@ import store
 
 from web.core import app
 from web.common import _all_items, _fail, _get_item, _waiting_for_approval, compute_status
+from web.job_pages import CHECKS, start_job
 
 
 def _settings(part: str) -> str:
@@ -251,19 +253,22 @@ def setup_page():
                            tested=saved["ago"] if saved else "", can_test=can_test)
 
 
-@app.route("/setup/test", methods=["POST"])
-def setup_test():
+def _test_connections(log: jobs.Log) -> jobs.Outcome:
+    """Runs as a background job: no request (flash, session, url_for) here."""
     results = setup_check.run_connection_tests()["results"]
     bad = sum(1 for r in results.values() if r["state"] != "done")
+    tested = f"Tested {len(results)} connection{'' if len(results) == 1 else 's'}"
     if not results:
-        flash("Nothing to test yet: add ANTHROPIC_API_KEY or the Facebook settings to .env first.", "error")
-    elif bad:
-        flash(f"Tested {len(results)} connection{'' if len(results) == 1 else 's'}: {bad} "
-              f"{'needs' if bad == 1 else 'need'} attention (see below).", "error")
-    else:
-        flash(f"Tested {len(results)} connection{'' if len(results) == 1 else 's'}: all fine. Nothing was posted.",
-              "success")
-    return redirect(url_for("setup_page"))
+        return jobs.Outcome("Nothing to test yet: add ANTHROPIC_API_KEY or the Facebook settings to .env first.",
+                            "error")
+    if bad:
+        return jobs.Outcome(f"{tested}: {bad} {'needs' if bad == 1 else 'need'} attention (see below).", "error")
+    return jobs.Outcome(f"{tested}: all fine. Nothing was posted.")
+
+
+@app.route("/setup/test", methods=["POST"])
+def setup_test():
+    return start_job("test_connections", _test_connections, label="Connection test", lane=CHECKS, back="setup_page")
 
 
 @app.route("/setup/tick/<key>", methods=["POST"])

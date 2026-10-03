@@ -24,16 +24,16 @@ def endpoint_of(path: str) -> str | None:
 
 def test_every_page_is_audited_or_said_not_to_be_a_page():
     get_endpoints = {r.endpoint for r in dashboard_app.app.url_map.iter_rules() if "GET" in r.methods}
-    audited = {endpoint_of(p) for p in tool.audit_pages("tip-1", "l0000000a")} - {None}
+    audited = {endpoint_of(p) for p in tool.audit_pages("tip-1", "l0000000a", "0123456789abcdef")} - {None}
     assert get_endpoints - audited - set(tool.NOT_PAGES) == set(), "a new page needs adding to the audit"
     assert set(tool.NOT_PAGES) <= get_endpoints, "NOT_PAGES names a page that no longer exists"
 
 
 def test_every_audited_page_loads_with_the_sample_data(queue_file):
     queue_file.write([])
-    post_id, lead_id = tool.seed()
+    post_id, lead_id, job_id = tool.seed()
     client = dashboard_app.app.test_client()
-    for path in tool.audit_pages(post_id, lead_id):
+    for path in tool.audit_pages(post_id, lead_id, job_id):
         expected = 404 if path == "/no-such-page" else 200
         assert client.get(path).status_code == expected, path
 

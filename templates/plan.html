@@ -134,6 +134,7 @@
         {{ run_action('run_undo', 'Undo last post', 'undo', 'btn-danger', 'Delete the most recent post from Facebook (and its Instagram copy)? This can\'t be undone.', 'Delete post', 'home') }}
         {% if status.pms %}{{ run_action('run_sync_listings', 'Sync listings now', 'refresh', '', next='home') }}{% endif %}
       </div>
+      <p class="plan-more"><a href="{{ url_for('jobs_page') }}">See all activity</a>: everything run from here, with its full log.</p>
     </section>
   </div>
 </div>

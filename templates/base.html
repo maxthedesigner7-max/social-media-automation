@@ -11,7 +11,7 @@
 <script src="{{ asset('js/theme.js') }}"></script>
 <script src="{{ asset('js/app.js') }}" defer></script>
 </head>
-<body class="d-planner">
+<body class="d-planner"{% if request.method == 'POST' %} data-from-post{% endif %}>
 <a class="skip" href="#main">Skip to main content</a>
 {% include "_sprite.html" %}
 <header class="ptop">
@@ -49,13 +49,34 @@
 
 <div class="app">
   <main id="main" class="page" tabindex="-1">
-    {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}
+    {% set jobs_going = jobs_running|rejectattr('id', 'equalto', page_job_id)|list %}
+    {% with messages = get_flashed_messages(with_categories=true) %}{% if messages or jobs_finished or jobs_going %}
     <div class="notices">
+      {# Background jobs this browser started that have finished: their result, shown once (web/job_pages.py). #}
+      {% for job in jobs_finished %}
+      <div class="notice notice-{{ job.level or 'info' }}" role="{{ 'alert' if job.level == 'error' else 'status' }}" tabindex="-1" data-notice>
+        {{ icon(job.notice_icon) }}
+        <div class="notice-body">{{ job.message }}</div>
+        <a class="notice-link" href="{{ url_for('job_page', job_id=job.id) }}">Details<span class="sr-only"> of {{ job.label }}</span></a>
+        <button type="button" class="icon-btn" data-dismiss aria-label="Dismiss this message">{{ icon('x') }}</button>
+      </div>
+      {% endfor %}
       {% for category, message in messages %}
       <div class="notice notice-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}" tabindex="-1" data-notice>
         {{ icon('alert' if category == 'error' else 'check-circle') }}
         <div class="notice-body">{{ message }}</div>
         <button type="button" class="icon-btn" data-dismiss aria-label="Dismiss this message">{{ icon('x') }}</button>
+      </div>
+      {% endfor %}
+      {# ...and the ones still going: app.js polls each one, and reloads the page (or says so) once it is done. #}
+      {% for job in jobs_going %}
+      <div class="notice notice-info notice-job" data-job="{{ url_for('job_status', job_id=job.id) }}">
+        {{ icon('loader') }}
+        <div class="job-text">
+          <strong>{{ job.label }}</strong> <span role="status" data-job-state>{{ job.state_text }}</span>
+          <span class="job-last" data-job-last{{ text_attrs(job.last) }}>{{ job.last }}</span>
+        </div>
+        <a class="notice-link" href="{{ url_for('job_page', job_id=job.id) }}">Details<span class="sr-only"> of {{ job.label }}</span></a>
       </div>
       {% endfor %}
     </div>

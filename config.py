@@ -40,6 +40,7 @@ METRICS_PATH = BASE_DIR / "logs" / "metrics_refreshed.json"  # when engagement w
 PACK_UNDO_PATH = BASE_DIR / "logs" / "pack_undo.json"  # the looks posts had before the last "restyle with a pack"
 SETUP_CHECK_PATH = BASE_DIR / "logs" / "setup_check.json"  # the last "Test connections" result (never holds a secret)
 PMS_SYNC_PATH = BASE_DIR / "logs" / "pms_sync.json"  # how the last PMS listing sync went (never holds a secret)
+JOBS_PATH = BASE_DIR / "logs" / "jobs.json"  # recent background jobs started from the dashboard (secrets redacted)
 SETTINGS_PATH = BASE_DIR / "content" / "settings.json"  # choices made in the dashboard (poster style mode, ...)
 WHATSAPP_PATH = BASE_DIR / "content" / "whatsapp.json"  # WhatsApp groups (git-ignored: invite links)
 LEADS_PATH = BASE_DIR / "content" / "leads.json"  # the marketing CRM (git-ignored: personal details)

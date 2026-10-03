@@ -14,6 +14,7 @@ logs/metrics_refreshed.json
 logs/setup_check.json
 logs/pms_sync.json
 logs/pack_undo.json
+logs/jobs.json
 logs/cron.log
 logs/cron-scheduled.log
 logs/dashboard.log
