@@ -88,6 +88,7 @@ posts to Instagram, right after the Facebook post succeeds - using the same
 ```bash
 # The automated checks (no network, no credentials, never touches your real queue)
 .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m playwright install chromium   # once: the browser the browser tests drive (about 150 MB)
 .venv/bin/python -m pytest          # the tests
 .venv/bin/ruff check .              # lint
 .venv/bin/python -m mypy            # type checks
@@ -108,9 +109,19 @@ posts to Instagram, right after the Facebook post succeeds - using the same
 Open the PNG it saves under `output/posters/` and check it looks right before
 you ever let it post live.
 
+### The browser tests
+
+Most tests check what the dashboard sends; `tests/browser/` checks what it does once a real browser runs it. Each test starts the dashboard (Waitress, on a throwaway copy of the project like every other test) and drives Chromium through [Playwright](https://playwright.dev/python/):
+
+- Every page opens with no script error, nothing refused by the Content-Security-Policy and no missing file; on a laptop the header fits one row with every tab in full, and on a phone, in dark mode, no page scrolls sideways.
+- The Queue: choosing a post opens it beside the list without reloading, and Back returns; search, bulk actions and the confirmation before deleting; the New post dialog shows only the fields for the chosen type; with JavaScript off, it all still works as plain pages.
+- A slow button (Dry run) comes straight back and the result appears once the background job is done; the light/dark switch is remembered; the keyboard shortcuts.
+
+Without Chromium these tests are skipped with a note, so the rest still runs; `pytest -m browser` runs only them, `pytest -m "not browser"` everything else. To use a Chrome you already have, set `E2E_CHROMIUM=/path/to/chrome`.
+
 ### The same checks on GitHub (CI)
 
-Once the project is on GitHub, every pull request (and `main` after each push) runs those three checks plus the WhatsApp helper's own tests (`.github/workflows/ci.yml`), on GitHub's machines, with the same poster fonts as the posting workflow. A red cross on a pull request means one of them failed: open it for the details. CI never posts, needs no keys and doesn't touch your queue; the posting bot's own commits skip it. Each run takes a few minutes of the private repository's free GitHub Actions allowance.
+Once the project is on GitHub, every pull request (and `main` after each push) runs those three checks (the browser tests included: CI installs Chromium and fails if they can't run) plus the WhatsApp helper's own tests (`.github/workflows/ci.yml`), on GitHub's machines, with the same poster fonts as the posting workflow. A red cross on a pull request means one of them failed: open it for the details. CI never posts, needs no keys and doesn't touch your queue; the posting bot's own commits skip it. Each run takes a few minutes of the private repository's free GitHub Actions allowance.
 
 ### Updating dependencies
 
@@ -372,7 +383,7 @@ The dashboard aims for WCAG 2.2 AA and is checked by automated tests (`tests/tes
 .venv/bin/python tools/axe_audit.py --axe /path/to/node_modules/axe-core/axe.min.js
 ```
 
-then open http://127.0.0.1:5098/__audit. axe-core isn't part of the project: `npm install axe-core` in any folder gives you the file (or set `AXE_CORE` to its path). The last run (2026-09-24, 168 page checks) found no problems. What axe can't decide on its own - mostly text partly scrolled out of view, like the tab row on a phone - is listed for you to look at by eye. A test (`tests/test_axe_audit_tool.py`) makes sure every new page is added to the audit. Automated checks still don't replace a screen reader: try the main tasks with VoiceOver (Cmd+F5) now and then.
+then open http://127.0.0.1:5098/__audit. axe-core isn't part of the project: `npm install axe-core` in any folder gives you the file (or set `AXE_CORE` to its path). The last run (2026-10-07, axe-core 4.14, 198 page checks) found one problem: the Facebook inbox's buttons gave screen readers reworded names ("Add Layla as a lead" for a button that says "Add as lead"), which voice control can't match to what is on screen. That is fixed, and `tests/test_accessibility.py` now checks every button and link on every page for it. What axe can't decide on its own - mostly text partly scrolled out of view, like the tab row on a phone - is listed for you to look at by eye. A test (`tests/test_axe_audit_tool.py`) makes sure every new page is added to the audit. Automated checks still don't replace a screen reader: try the main tasks with VoiceOver (Cmd+F5) now and then.
 
 ### Dashboard security
 
@@ -381,7 +392,7 @@ protects itself even there:
 
 - It listens on `127.0.0.1` only and answers only to `localhost`/`127.0.0.1`/`[::1]` Host headers (defeats DNS-rebinding).
 - Every form carries a CSRF token and is checked against the request's Origin, so a web page you happen to visit can't click "Run live now" behind your back.
-- A strict Content-Security-Policy: scripts only from the dashboard itself (no inline script, nothing from other sites), and the page can't be framed.
+- A strict Content-Security-Policy: scripts and styles only from the dashboard's own files (no inline script, no `style=""` or `<style>`, nothing from other sites), and the page can't be framed. So markup slipped into a page can neither run code nor restyle it, for instance to hide a warning.
 - Uploads are checked by content, not filename: real JPEG/PNG/WebP images, real MP4/MOV videos, size-limited (512 MB).
 - It is served by **Waitress**, a production web server, not Flask's development server. Debug mode is off (it would allow remote code execution): `DASHBOARD_DEBUG=1` switches to Flask's development server with its reloader and debugger, only while developing the dashboard itself.
 - The session secret is generated randomly on first start and kept in `.dashboard_secret` (gitignored) - or set `DASHBOARD_SECRET_KEY`.
@@ -405,7 +416,9 @@ login off again (unsetting both) goes back to no prompt at all.
 
 ### Changing how it looks
 
-The styling is in `static/css/studio.css` (shared components; the colours are CSS variables at the top, in light, dark and high-contrast sets) and `static/css/planner.css`, loaded after it, which adds the header with its tabs and the Home page and gives the shared components their final look. Page markup is in `templates/`. After changing a colour, run the tests - they fail if a text colour drops below WCAG AA contrast. Copies of earlier templates are in `.design-backup/` (not in git); delete that folder once you no longer need them.
+The styling is in `static/css/studio.css` (shared components; the colours are CSS variables at the top, in light, dark and high-contrast sets) and `static/css/planner.css`, loaded after it, which adds the header with its tabs and the Home page and gives the shared components their final look. Page markup is in `templates/`. After changing a colour, run the tests - they fail if a text colour drops below WCAG AA contrast.
+
+Templates never use `style="..."`: the Content-Security-Policy (see *Dashboard security*) would ignore it. For a one-off margin or alignment there are small utility classes in `studio.css`, on one spacing scale (`mt-1` to `mt-8`, `mb-3`, `justify-between`, `measure` for a readable line length, ...); something whose size or colour comes from the data, like a chart bar or a theme's colour sample, is drawn as SVG (`bar()` and `swatch()` in `templates/_macros.html`). The tests fail if a template has a style attribute, and the browser tests if any page breaks the policy. Copies of earlier templates are in `.design-backup/` (not in git); delete that folder once you no longer need them.
 
 ### Setup check (what is left to do)
 

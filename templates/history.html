@@ -10,7 +10,7 @@
   <a class="btn" href="{{ url_for('history_export') }}" download>{{ icon('download') }}Export CSV</a>
 </div>
 
-<div class="tiles" style="margin-top:0;margin-bottom:1.25rem">
+<div class="tiles mt-0 mb-5">
   <div class="tile"><span class="num">{{ totals.posts }}</span><span class="lbl">Live posts</span></div>
   <div class="tile"><span class="num">{{ totals.likes }}</span><span class="lbl">Likes</span></div>
   <div class="tile"><span class="num">{{ totals.comments }}</span><span class="lbl">Comments</span></div>
@@ -39,7 +39,7 @@
         <td class="cap-cell">
           <strong class="mono">{{ row.id }}</strong> <span class="badge">{{ row.type }}</span>
           {% if row._removed %}<span class="badge badge-failed">{{ icon('trash') }}Removed</span>{% endif %}
-          <div class="muted" style="margin-top:.25rem"{{ text_attrs(row.caption) }}>{{ (row.caption or '')[:140] }}{% if (row.caption or '')|length > 140 %}…{% endif %}</div>
+          <div class="muted mt-1"{{ text_attrs(row.caption) }}>{{ (row.caption or '')[:140] }}{% if (row.caption or '')|length > 140 %}…{% endif %}</div>
         </td>
         <td class="mono">{{ row.timestamp_utc[:16]|replace('T', ' ') }}</td>
         <td class="num">{{ row.likes or '–' }}</td>

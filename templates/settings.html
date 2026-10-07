@@ -65,14 +65,14 @@
       <div class="pills">{{ choice('instant', 'on', 'Update instantly') }}{{ choice('instant', 'off', 'Only when I press the button') }}</div>
     </fieldset>
 
-    <div style="padding-top:1rem"><button type="button" class="btn" data-reset-prefs>{{ icon('undo') }}Reset to defaults</button></div>
+    <div class="pt-4"><button type="button" class="btn" data-reset-prefs>{{ icon('undo') }}Reset to defaults</button></div>
   </section>
   {% endif %}
 
   {% if part == "posting" %}
   <section class="panel" id="poster-styles" aria-labelledby="poster-styles-heading">
     <h2 id="poster-styles-heading">Poster styles</h2>
-    <p class="muted" style="margin-bottom:.75rem">There are {{ counts.layouts }} layouts, {{ counts.themes }} colour themes and {{ counts.fonts }} fonts. A style you pick for a post in the poster editor always wins. For posts where you haven't picked one:</p>
+    <p class="muted mb-3">There are {{ counts.layouts }} layouts, {{ counts.themes }} colour themes and {{ counts.fonts }} fonts. A style you pick for a post in the poster editor always wins. For posts where you haven't picked one:</p>
     <form method="post" action="{{ url_for('settings_poster_style') }}" class="stack">
       {{ csrf_input() }}
       <fieldset>
@@ -92,14 +92,14 @@
         <a class="btn" href="{{ url_for('styles_page') }}">{{ icon('layout') }}Browse all styles</a>
       </div>
     </form>
-    <p class="hint" style="margin-top:.75rem">"Vary the look" picks from a curated set, the same one every time for a given post, so the preview is exactly what gets posted.</p>
+    <p class="hint mt-3">"Vary the look" picks from a curated set, the same one every time for a given post, so the preview is exactly what gets posted.</p>
   </section>
   {% endif %}
 
   {% if part == "posting" %}
   <section class="panel" id="poster-photos" aria-labelledby="poster-photos-heading">
     <h2 id="poster-photos-heading">Poster photos</h2>
-    <p class="muted" style="margin-bottom:.75rem">Photos on listing posters, and the photos behind the Photo layouts, can be improved each time a poster is drawn: brightness, colour and sharpness are adjusted only as much as the photo needs, and a photo is cropped to keep its most detailed part. Your stored photos are never changed, so switching this off gives you the plain photo straight back. A poster with a photo needs approving again if you change this.</p>
+    <p class="muted mb-3">Photos on listing posters, and the photos behind the Photo layouts, can be improved each time a poster is drawn: brightness, colour and sharpness are adjusted only as much as the photo needs, and a photo is cropped to keep its most detailed part. Your stored photos are never changed, so switching this off gives you the plain photo straight back. A poster with a photo needs approving again if you change this.</p>
     <form method="post" action="{{ url_for('settings_photo_enhance') }}" class="stack">
       {{ csrf_input() }}
       <fieldset>
@@ -121,7 +121,7 @@
   {% if part == "posting" %}
   <section class="panel" id="approval" aria-labelledby="approval-heading">
     <h2 id="approval-heading">Approval before posting</h2>
-    <p class="muted" style="margin-bottom:.75rem">By default posts go out on their own and you review them afterwards. Switch approval on and a pending post waits until you approve it. An approval covers exactly what you looked at (the text, the poster's design and language, the facts, photos and permit): change any of it and the post needs approving again. A post needs its saved text and poster before it can be approved, so there is something real to look at. <em>Post now</em> is your own decision and doesn't need a separate approval. The rule also holds back the WhatsApp automation.</p>
+    <p class="muted mb-3">By default posts go out on their own and you review them afterwards. Switch approval on and a pending post waits until you approve it. An approval covers exactly what you looked at (the text, the poster's design and language, the facts, photos and permit): change any of it and the post needs approving again. A post needs its saved text and poster before it can be approved, so there is something real to look at. <em>Post now</em> is your own decision and doesn't need a separate approval. The rule also holds back the WhatsApp automation.</p>
     <form method="post" action="{{ url_for('settings_approval') }}" class="stack">
       {{ csrf_input() }}
       <fieldset>
@@ -134,15 +134,15 @@
       </fieldset>
       <div class="actions"><button type="submit" class="btn btn-ink">{{ icon('check') }}Save</button></div>
     </form>
-    <p class="hint" style="margin-top:.75rem">Turning approval on doesn't approve anything for you. Posts already in the queue wait for you like any other. If a scheduled run finds only unapproved posts it posts nothing and says so.</p>
+    <p class="hint mt-3">Turning approval on doesn't approve anything for you. Posts already in the queue wait for you like any other. If a scheduled run finds only unapproved posts it posts nothing and says so.</p>
   </section>
   {% endif %}
 
   {% if part == "posting" %}
   <section class="panel" id="poster-language" aria-labelledby="poster-language-heading">
     <h2 id="poster-language-heading">Poster language</h2>
-    <p class="muted" style="margin-bottom:.75rem">Captions already come in English and Arabic. Posters can too: an Arabic poster is the same design with an Arabic headline and supporting line, right-aligned. Arabic posters cover tips, awareness posts and promotions (listings stay English), use the Glass, Classic and Bold layouts, and need an Arabic headline on the post (Claude writes one with the copy; you can edit it in the poster editor). A post without one stays English. For posts without a language chosen in the poster editor:</p>
-    {% if not arabic_ready %}<div class="notice notice-error" role="alert" style="margin-bottom:.75rem">{{ icon('alert') }}<div class="notice-body">No font with Arabic letters was found on this computer, so posters stay English.</div></div>{% endif %}
+    <p class="muted mb-3">Captions already come in English and Arabic. Posters can too: an Arabic poster is the same design with an Arabic headline and supporting line, right-aligned. Arabic posters cover tips, awareness posts and promotions (listings stay English), use the Glass, Classic and Bold layouts, and need an Arabic headline on the post (Claude writes one with the copy; you can edit it in the poster editor). A post without one stays English. For posts without a language chosen in the poster editor:</p>
+    {% if not arabic_ready %}<div class="notice notice-error mb-3" role="alert">{{ icon('alert') }}<div class="notice-body">No font with Arabic letters was found on this computer, so posters stay English.</div></div>{% endif %}
     <form method="post" action="{{ url_for('settings_poster_language') }}" class="stack">
       {{ csrf_input() }}
       <fieldset>
@@ -155,14 +155,14 @@
       </fieldset>
       <div class="actions"><button type="submit" class="btn btn-ink">{{ icon('check') }}Save</button></div>
     </form>
-    <p class="hint" style="margin-top:.75rem">"Mix" alternates by post, the same way every time for a given post, so what you preview is what posts. Changing this leaves posts you have already reviewed as they are.</p>
+    <p class="hint mt-3">"Mix" alternates by post, the same way every time for a given post, so what you preview is what posts. Changing this leaves posts you have already reviewed as they are.</p>
   </section>
   {% endif %}
 
   {% if part == "posting" %}
   <section class="panel" id="permits" aria-labelledby="permits-heading">
     <h2 id="permits-heading">Property ad permits</h2>
-    <p class="muted" style="margin-bottom:.75rem">Ajman has an advertising permit for real estate professionals (<a href="https://www.ajman.ae/en/servicecatalog/services/3221" target="_blank" rel="noopener noreferrer">Department of Digital Ajman<span class="sr-only"> (opens in a new tab)</span></a>: valid for 3 months, applied for through UAE Pass). It covers listings and promotions; tips and awareness posts are never affected. What should happen to a listing or promotion that has no valid permit? Which posts need one, and whether the number must be printed on the ad, is for you to confirm with Ajman.</p>
+    <p class="muted mb-3">Ajman has an advertising permit for real estate professionals (<a href="https://www.ajman.ae/en/servicecatalog/services/3221" target="_blank" rel="noopener noreferrer">Department of Digital Ajman<span class="sr-only"> (opens in a new tab)</span></a>: valid for 3 months, applied for through UAE Pass). It covers listings and promotions; tips and awareness posts are never affected. What should happen to a listing or promotion that has no valid permit? Which posts need one, and whether the number must be printed on the ad, is for you to confirm with Ajman.</p>
     <form method="post" action="{{ url_for('settings_permits') }}" class="stack">
       {{ csrf_input() }}
       <fieldset>
@@ -175,14 +175,14 @@
       </fieldset>
       <fieldset>
         <legend class="label">Print the permit number on the poster and in the caption</legend>
-        <div class="pills" style="margin-top:.35rem">
+        <div class="pills mt-1">
           <label class="pill"><input type="radio" name="print" value="yes"{% if permit_print %} checked{% endif %}><span>Yes, when there is one</span></label>
           <label class="pill"><input type="radio" name="print" value="no"{% if not permit_print %} checked{% endif %}><span>No, keep it for my records</span></label>
         </div>
       </fieldset>
       <div class="actions"><button type="submit" class="btn btn-ink">{{ icon('check') }}Save</button></div>
     </form>
-    <p class="hint" style="margin-top:.75rem">The permit is checked when a post is picked to go out, not just when you save it, so one that expires in between is held back. Expiry is judged in UAE time.</p>
+    <p class="hint mt-3">The permit is checked when a post is picked to go out, not just when you save it, so one that expires in between is held back. Expiry is judged in UAE time.</p>
   </section>
   {% endif %}
 
@@ -196,7 +196,7 @@
       <dt>Website</dt><dd>{{ cfg.WEBSITE }}</dd>
       <dt>WhatsApp</dt><dd>{{ cfg.WHATSAPP_LINK }}</dd>
     </dl>
-    <p class="hint" style="margin-top:.75rem">These come from <span class="mono">config.py</span>.</p>
+    <p class="hint mt-3">These come from <span class="mono">config.py</span>.</p>
   </section>
   {% endif %}
 
@@ -209,7 +209,7 @@
       <dt>Posters</dt><dd class="mono">output/posters/</dd>
       <dt>Retries</dt><dd>A post that fails {{ cfg.MAX_ATTEMPTS }} times is parked as failed.</dd>
     </dl>
-    <div style="margin-top:1rem"><a class="btn" href="{{ url_for('history_export') }}" download>{{ icon('download') }}Export the posting log (CSV)</a></div>
+    <div class="mt-4"><a class="btn" href="{{ url_for('history_export') }}" download>{{ icon('download') }}Export the posting log (CSV)</a></div>
   </section>
   {% endif %}
 </div>

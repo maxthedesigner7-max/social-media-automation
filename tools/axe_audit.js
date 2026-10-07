@@ -1,6 +1,7 @@
 /* The accessibility audit page (tools/axe_audit.py serves it at /__audit). Each dashboard page is loaded into a
    hidden frame at a given width, put in a theme, and checked by axe-core; the findings are listed at the end.
-   Transitions are switched off in the frame first: otherwise a colour caught halfway through changing theme is
+   Transitions are switched off in the frame first, with the dashboard's own "reduce motion" setting (a <style> added
+   here would be refused by the Content-Security-Policy): otherwise a colour caught halfway through changing theme is
    reported as a contrast failure that no one would ever see. */
 (function () {
   'use strict';
@@ -31,9 +32,7 @@
   function audit(page, variant) {
     return load(page, variant.width).then(function (frame) {
       var doc = frame.contentDocument;
-      var still = doc.createElement('style');
-      still.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}';
-      doc.head.appendChild(still);
+      doc.documentElement.setAttribute('data-motion', 'reduce');
       Object.keys(variant.attrs).forEach(function (k) { doc.documentElement.setAttribute('data-' + k, variant.attrs[k]); });
       return new Promise(function (resolve) {
         var s = doc.createElement('script');

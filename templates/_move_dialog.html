@@ -4,9 +4,9 @@
         data-move-url="{{ url_for('queue_move', item_id='__ID__') }}" data-back-url="{{ url_for('queue_unschedule', item_id='__ID__') }}">
   <form method="post" class="dlg-body" data-move-form>
     {{ csrf_input() }}<input type="hidden" name="next" value="{{ move_next }}"><input type="hidden" name="via" value="dialog" data-move-via>
-    <h2 id="move-title" style="font-size:1.25rem;font-weight:700">Move a post</h2>
+    <h2 id="move-title" class="dialog-title">Move a post</h2>
     <p class="muted" dir="auto" data-move-post></p>
-    <div class="row" style="align-items:flex-end">
+    <div class="row items-end">
       <div class="field"><label for="move-date">Day</label><input id="move-date" type="date" name="date" min="{{ today_iso }}" required></div>
       <div class="field"><label for="move-time">Time (UAE)</label><input id="move-time" type="time" name="time" step="300" required></div>
     </div>

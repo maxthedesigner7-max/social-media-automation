@@ -7,18 +7,18 @@
   <h1>{{ pack.name }}</h1>
   <span class="badge">Look pack</span>
 </div>
-<p class="lead" style="max-width:46rem">{{ pack.blurb }}</p>
+<p class="lead measure">{{ pack.blurb }}</p>
 
 <section class="panel" aria-labelledby="pack-looks-heading">
   <h2 id="pack-looks-heading">The looks in this pack</h2>
-  <p class="hint" style="margin:.35rem 0 .75rem">Shown on sample text. Posts go through them in this order, so two posts next to each other never look alike.</p>
+  <p class="hint mt-1 mb-3">Shown on sample text. Posts go through them in this order, so two posts next to each other never look alike.</p>
   <h3 class="label">Tips, awareness posts and offers ({{ text_looks|length }})</h3>
   <div class="looks pack-looks">
     {% for look in text_looks %}
     <div class="look"><div class="look-card"><img src="{{ url_for('style_preview', kind='text', template=look.template, theme=look.theme, font=look.font) }}" alt="" loading="lazy" width="640" height="640"><span class="look-name">{{ look.name }}</span></div></div>
     {% endfor %}
   </div>
-  <h3 class="label" style="margin-top:1rem">Property listings ({{ listing_looks|length }})</h3>
+  <h3 class="label mt-4">Property listings ({{ listing_looks|length }})</h3>
   <div class="looks pack-looks">
     {% for look in listing_looks %}
     <div class="look"><div class="look-card"><img src="{{ url_for('style_preview', kind='listing', template=look.template, theme=look.theme, font=look.font) }}" alt="" loading="lazy" width="640" height="640"><span class="look-name">{{ look.name }}</span></div></div>
@@ -28,7 +28,7 @@
 
 <section class="panel" aria-labelledby="pack-new-heading">
   <h2 id="pack-new-heading">For new posts</h2>
-  <p class="muted" style="margin:.35rem 0 .75rem">Posts that are made from now on, and any post without a look of its own, are drawn in one of these looks: the same one every time for a given post, so the preview is exactly what gets posted. Posts that already have a look keep it.</p>
+  <p class="muted mt-1 mb-3">Posts that are made from now on, and any post without a look of its own, are drawn in one of these looks: the same one every time for a given post, so the preview is exactly what gets posted. Posts that already have a look keep it.</p>
   {% if use.pack == pack.key %}
   <p><span class="badge badge-info">{{ icon('check') }}In use for new posts</span></p>
   {% else %}
@@ -42,7 +42,7 @@
 <section class="panel" aria-labelledby="pack-queue-heading">
   <h2 id="pack-queue-heading">Restyle the posts in your queue</h2>
   {% if rows %}
-  <p class="muted" style="margin:.35rem 0 .75rem">This is the look each post would get, one after another in queue order. Nothing changes until you press the button, and only the layout, colour and font are touched: never the words, photos or times. Untick a post to leave it as it is.</p>
+  <p class="muted mt-1 mb-3">This is the look each post would get, one after another in queue order. Nothing changes until you press the button, and only the layout, colour and font are touched: never the words, photos or times. Untick a post to leave it as it is.</p>
   {% if approval_on %}<p class="notice notice-info" role="note">{{ icon('info') }}<span class="notice-body">Approval is switched on, so a post you had approved needs approving again after it is restyled.</span></p>{% endif %}
   <form method="post" action="{{ url_for('pack_apply', key=pack.key) }}" class="stack">
     {{ csrf_input() }}
@@ -63,10 +63,10 @@
     <div><button type="submit" class="btn btn-primary">{{ icon('layout') }}Restyle the ticked posts</button></div>
   </form>
   {% else %}
-  <p class="muted" style="margin-top:.5rem">No pending post has saved text and a poster to restyle yet.</p>
+  <p class="muted mt-2">No pending post has saved text and a poster to restyle yet.</p>
   {% endif %}
   {% if no_text %}
-  <p class="hint" style="margin-top:.75rem">{{ no_text }} pending post{{ '' if no_text == 1 else 's' }} {{ 'has' if no_text == 1 else 'have' }} no saved text yet, so there is nothing to draw. {{ 'It' if no_text == 1 else 'They' }} will be drawn in a look from the pack you use for new posts.</p>
+  <p class="hint mt-3">{{ no_text }} pending post{{ '' if no_text == 1 else 's' }} {{ 'has' if no_text == 1 else 'have' }} no saved text yet, so there is nothing to draw. {{ 'It' if no_text == 1 else 'They' }} will be drawn in a look from the pack you use for new posts.</p>
   {% endif %}
   {% if rows|length > max_restyle %}<p class="hint">Only the first {{ max_restyle }} are restyled at a time.</p>{% endif %}
 </section>
@@ -74,7 +74,7 @@
 {% if last %}
 <section class="panel" aria-labelledby="pack-undo-heading">
   <h2 id="pack-undo-heading">Changed your mind?</h2>
-  <p class="muted" style="margin:.35rem 0 .75rem">On {{ last.at }} you restyled {{ last.count }} post{{ '' if last.count == 1 else 's' }} with the {{ last.pack }} pack. You can put their earlier looks back.</p>
+  <p class="muted mt-1 mb-3">On {{ last.at }} you restyled {{ last.count }} post{{ '' if last.count == 1 else 's' }} with the {{ last.pack }} pack. You can put their earlier looks back.</p>
   <form method="post" action="{{ url_for('pack_restore', key=pack.key) }}">
     {{ csrf_input() }}
     <button type="submit" class="btn">{{ icon('undo') }}Put the earlier looks back</button>

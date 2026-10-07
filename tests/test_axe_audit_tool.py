@@ -62,7 +62,7 @@ def test_axe_is_looked_for_where_it_is_said_to_be(tmp_path, monkeypatch):
     assert tool.find_axe(None) == axe
 
 
-@pytest.mark.parametrize("hook", ["transition:none!important", "'dark'", "375", "result.incomplete",
+@pytest.mark.parametrize("hook", ["'data-motion', 'reduce'", "'dark'", "375", "result.incomplete",
                                   "Items to look at by eye"])
 def test_the_audit_script_turns_off_transitions_and_checks_every_variant(hook):
     assert hook in (TOOL_PATH.parent / "axe_audit.js").read_text()

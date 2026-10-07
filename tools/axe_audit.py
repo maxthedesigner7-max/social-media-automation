@@ -153,9 +153,10 @@ def add_audit_routes(app, axe: Path, pages: list[str]) -> None:
     @app.route("/__audit")
     def audit_page():
         return Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Accessibility audit</title>'
-                        '<link rel="stylesheet" href="/static/css/studio.css"></head><body style="padding:1.5rem">'
-                        '<main id="main"><h1>Accessibility audit (axe-core)</h1><p id="progress" role="status">'
-                        'Starting...</p><div id="report"></div></main><script src="/__audit.js"></script></body>'
+                        '<link rel="stylesheet" href="/static/css/studio.css"></head>'
+                        '<body><main id="main" class="page"><h1>Accessibility audit (axe-core)</h1>'
+                        '<p id="progress" role="status">Starting...</p>'
+                        '<div id="report"></div></main><script src="/__audit.js"></script></body>'
                         '</html>', mimetype="text/html")
 
 

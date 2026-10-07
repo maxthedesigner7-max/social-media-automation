@@ -17,12 +17,12 @@
 
     <fieldset>
       <legend class="label">What kind of post is it?</legend>
-      <div class="pills" style="margin-top:.35rem">
+      <div class="pills mt-1">
         {% for key, label in type_labels.items() %}
         <label class="pill"><input type="radio" name="type" value="{{ key }}" data-type-radio{% if add_values.get('type', 'tip') == key %} checked{% endif %}><span>{{ label }}</span></label>
         {% endfor %}
       </div>
-      <p class="hint" style="margin-top:.5rem">Tips and awareness posts go straight into the queue. Listings and promotions start as drafts so you can check every fact first.</p>
+      <p class="hint mt-2">Tips and awareness posts go straight into the queue. Listings and promotions start as drafts so you can check every fact first.</p>
     </fieldset>
 
     <div class="grid-2" data-type-group="tip awareness">

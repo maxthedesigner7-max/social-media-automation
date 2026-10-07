@@ -7,7 +7,7 @@
   <p class="lead">Post your posters into your WhatsApp groups automatically. To share one yourself, choose it in the Queue and press WhatsApp.</p>
 </div>
 
-<section class="kpis" style="margin-top:0;margin-bottom:1.25rem" aria-label="Key numbers">
+<section class="kpis" aria-label="Key numbers">
   <div class="kpi">
     <span class="kpi-label">{{ icon('check-circle' if link.state == 'connected' else 'alert') }}Linked</span>
     <span class="kpi-main"><span class="kpi-value">{{ 'Yes' if link.state == 'connected' else 'No' }}</span></span>
@@ -32,7 +32,7 @@
 
 <section class="panel" id="link" aria-labelledby="wa-link-h"{% if poll %} data-wa-live="{{ url_for('whatsapp_link_status') }}"{% endif %} data-state="{{ link.state }}">
   <h2 id="wa-link-h">1. Link your WhatsApp number</h2>
-  <div class="row" style="margin:.6rem 0 .85rem">
+  <div class="row mt-2 mb-3">
     <span class="badge {{ 'badge-posted' if link.state == 'connected' else ('badge-failed' if link.state == 'error' else '') }}">{{ link_label }}</span>
     {% if link.me %}<span>Linked as <span class="mono">+{{ link.me }}</span></span>{% endif %}
   </div>
@@ -58,7 +58,7 @@
   {% elif link.state in ('connecting', 'disconnected') %}
   <p class="muted" role="status">Getting ready&hellip; this page updates by itself.</p>
   {% else %}
-  {% if link.error %}<p class="muted" style="margin-bottom:.75rem">{{ link.error }}</p>{% endif %}
+  {% if link.error %}<p class="muted mb-3">{{ link.error }}</p>{% endif %}
   {% if install_problem %}
   <div class="notice notice-info">{{ icon('info') }}<div class="notice-body">{{ install_problem }}</div></div>
   {% else %}
@@ -71,16 +71,16 @@
 </section>
 
 {% if link.state != 'off' %}
-<section class="panel" id="auto" aria-labelledby="wa-auto-h" style="margin-top:1rem">
+<section class="panel mt-4" id="auto" aria-labelledby="wa-auto-h">
   <h2 id="wa-auto-h">2. Automatic sending</h2>
-  <div class="row" style="margin:.6rem 0 .85rem">
+  <div class="row mt-2 mb-3">
     <span class="badge {{ 'badge-posted' if auto.enabled else 'badge-draft' }}">{{ 'On' if auto.enabled else 'Off' }}</span>
     <span>{{ auto_groups }} group{{ '' if auto_groups == 1 else 's' }} chosen</span>
   </div>
   {% if auto.note and not auto.enabled %}
-  <div class="notice notice-error" role="alert" style="margin-bottom:.85rem">{{ icon('alert') }}<div class="notice-body">Paused: {{ auto.note }}</div></div>
+  <div class="notice notice-error mb-3" role="alert">{{ icon('alert') }}<div class="notice-body">Paused: {{ auto.note }}</div></div>
   {% endif %}
-  <div class="notice notice-info" style="margin-bottom:.85rem">{{ icon('info') }}<div class="notice-body">Automatic sending breaks WhatsApp's terms of service, so the linked number can be banned. Posts go only to the groups you choose: at most {{ auto.per_day }} per group per day, between {{ auto.hour_from }}:00 and {{ auto.hour_to }}:00, one at a time with pauses. It stops at the first sign of trouble.</div></div>
+  <div class="notice notice-info mb-3">{{ icon('info') }}<div class="notice-body">Automatic sending breaks WhatsApp's terms of service, so the linked number can be banned. Posts go only to the groups you choose: at most {{ auto.per_day }} per group per day, between {{ auto.hour_from }}:00 and {{ auto.hour_to }}:00, one at a time with pauses. It stops at the first sign of trouble.</div></div>
   <div class="row">
     {% if auto.enabled %}
     <form method="post" action="{{ url_for('whatsapp_auto_switch') }}" class="inline">
@@ -103,11 +103,11 @@
     </form>
   </div>
 
-  <form method="post" action="{{ url_for('whatsapp_auto_settings') }}" style="margin-top:1.1rem">
+  <form method="post" action="{{ url_for('whatsapp_auto_settings') }}" class="mt-4">
     {{ csrf_input() }}
     <fieldset>
       <legend class="label">Limits</legend>
-      <div class="grid-2" style="margin-top:.5rem">
+      <div class="grid-2 mt-2">
         <div class="field"><label for="wa-per-day">Posts per group per day</label><input id="wa-per-day" type="number" name="per_day" value="{{ auto.per_day }}" min="{{ limits.per_day[0] }}" max="{{ limits.per_day[1] }}" required></div>
         <div class="field"><label for="wa-from">Send from (hour, 0 to 23)</label><input id="wa-from" type="number" name="hour_from" value="{{ auto.hour_from }}" min="{{ limits.hour_from[0] }}" max="{{ limits.hour_from[1] }}" required></div>
         <div class="field"><label for="wa-to">Send until (hour, 1 to 24)</label><input id="wa-to" type="number" name="hour_to" value="{{ auto.hour_to }}" min="{{ limits.hour_to[0] }}" max="{{ limits.hour_to[1] }}" required></div>
@@ -115,24 +115,24 @@
         <div class="field"><label for="wa-pmax">Longest pause between groups (seconds)</label><input id="wa-pmax" type="number" name="pause_max" value="{{ auto.pause_max }}" min="{{ limits.pause_max[0] }}" max="{{ limits.pause_max[1] }}" required></div>
       </div>
     </fieldset>
-    <div class="row" style="margin-top:.85rem"><button type="submit" class="btn">{{ icon('check') }}Save limits</button></div>
+    <div class="row mt-3"><button type="submit" class="btn">{{ icon('check') }}Save limits</button></div>
   </form>
   {% if auto.last_run %}
-  <p class="hint" style="margin-top:.85rem">Last run {{ auto.last_run.relative }}: {{ auto.last_run.message }}</p>
+  <p class="hint mt-3">Last run {{ auto.last_run.relative }}: {{ auto.last_run.message }}</p>
   {% endif %}
-  <p class="hint" style="margin-top:.5rem">To run it on a schedule, add <span class="mono">whatsapp_auto.py --run</span> to cron (see the README). Each run sends at most one post per group.</p>
+  <p class="hint mt-2">To run it on a schedule, add <span class="mono">whatsapp_auto.py --run</span> to cron (see the README). Each run sends at most one post per group.</p>
 </section>
 
-<section class="panel" id="alerts" aria-labelledby="wa-alerts-h" style="margin-top:1rem">
+<section class="panel mt-4" id="alerts" aria-labelledby="wa-alerts-h">
   <h2 id="wa-alerts-h">Failure alerts</h2>
-  <p class="muted" style="margin:.4rem 0 .85rem">When a scheduled posting run fails, the linked number posts one message about it in the group you choose, so a problem gets noticed even when nobody is at this Mac. The same problem is reported at most once a day. Use a small group, such as you and your staff: the linked number never messages a person directly.</p>
+  <p class="muted mt-2 mb-3">When a scheduled posting run fails, the linked number posts one message about it in the group you choose, so a problem gets noticed even when nobody is at this Mac. The same problem is reported at most once a day. Use a small group, such as you and your staff: the linked number never messages a person directly.</p>
   {% if alert.missing %}
-  <div class="notice notice-error" role="alert" style="margin-bottom:.85rem">{{ icon('alert') }}<div class="notice-body">The group chosen for alerts is no longer in your list, so alerts are off. Choose another one.</div></div>
+  <div class="notice notice-error mb-3" role="alert">{{ icon('alert') }}<div class="notice-body">The group chosen for alerts is no longer in your list, so alerts are off. Choose another one.</div></div>
   {% endif %}
   {% if alert_choices %}
-  <form method="post" action="{{ url_for('whatsapp_alert_group') }}" class="row" style="align-items:flex-end">
+  <form method="post" action="{{ url_for('whatsapp_alert_group') }}" class="row items-end">
     {{ csrf_input() }}
-    <div class="field" style="min-width:16rem">
+    <div class="field min-w-16">
       <label for="wa-alert-group">Send failure alerts to</label>
       <select id="wa-alert-group" name="group_id">
         <option value=""{% if not alert.group %} selected{% endif %}>No alerts</option>
@@ -142,7 +142,7 @@
     <button type="submit" class="btn">{{ icon('check') }}Save</button>
   </form>
   {% if alert.group %}
-  <form method="post" action="{{ url_for('whatsapp_alert_test') }}" class="inline" style="margin-top:.85rem">
+  <form method="post" action="{{ url_for('whatsapp_alert_test') }}" class="inline mt-3">
     {{ csrf_input() }}
     <button type="submit" class="btn"{{ busy_attrs('whatsapp_alert_test') }} data-confirm="Post a test message in &quot;{{ alert.group.name }}&quot; now? Everyone in the group will see it." data-confirm-label="Send test">{{ icon('send') }}Send a test alert</button>
   </form>
@@ -151,7 +151,7 @@
   <p>First link WhatsApp and choose groups from the linked number (1. Link your WhatsApp number, Choose groups): only those groups can receive alerts.</p>
   {% endif %}
   {% if alert.last %}
-  <p class="hint" style="margin-top:.85rem">Last alert {{ alert.last.relative }}: {{ {'sent': 'sent', 'unclear': 'may have been sent', 'failed': 'could not be sent'}.get(alert.last.status, alert.last.status) }}. {{ alert.last.detail }}</p>
+  <p class="hint mt-3">Last alert {{ alert.last.relative }}: {{ {'sent': 'sent', 'unclear': 'may have been sent', 'failed': 'could not be sent'}.get(alert.last.status, alert.last.status) }}. {{ alert.last.detail }}</p>
   {% endif %}
 </section>
 {% endif %}
@@ -213,8 +213,8 @@
 
   <section class="panel" id="group-form" aria-labelledby="group-form-h">
     <h2 id="group-form-h">{{ 'Edit group' if editing else 'Add a group' }}</h2>
-    {% if error %}<div class="notice notice-error" role="alert" style="margin:.5rem 0 .75rem">{{ icon('alert') }}<div class="notice-body">{{ error }}</div></div>{% endif %}
-    <form method="post" action="{{ url_for('whatsapp_edit_group', group_id=editing.id) if editing else url_for('whatsapp_add_group') }}" class="design-form" style="margin-top:.75rem">
+    {% if error %}<div class="notice notice-error mt-2 mb-3" role="alert">{{ icon('alert') }}<div class="notice-body">{{ error }}</div></div>{% endif %}
+    <form method="post" action="{{ url_for('whatsapp_edit_group', group_id=editing.id) if editing else url_for('whatsapp_add_group') }}" class="design-form mt-3">
       {{ csrf_input() }}
       <div class="field">
         <label for="wa-name">Group name</label>

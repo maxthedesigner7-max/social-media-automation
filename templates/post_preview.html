@@ -29,7 +29,7 @@
 <div class="notice notice-info">{{ icon('info') }}<div class="notice-body">
   <strong>There is nothing to preview yet:</strong> this post has no saved text.
   {% if item.status == 'pending' %}Claude can write it and draw the poster now (one request; nothing is posted), or you can write it yourself in the poster editor.
-  <form method="post" action="{{ url_for('queue_preview', item_id=item.id) }}" style="margin-top:.75rem">
+  <form method="post" action="{{ url_for('queue_preview', item_id=item.id) }}" class="mt-3">
     {{ csrf_input() }}<button type="submit" class="btn btn-primary"{{ busy_attrs('queue_preview') }}>{{ icon('zap') }}Write the text and draw the poster</button>
   </form>
   {% else %}Write it in the poster editor, or set the post to pending and Claude can write it for you.{% endif %}
@@ -102,7 +102,7 @@
       </div>
       <div class="pv-text pv-ig-text" data-fold="more"><strong class="pv-user">{{ page_name }}</strong> {{ caption_lines(ig, 'ig') }}</div>
     </article>
-    {% if instagram_tested is none %}<p class="hint" style="margin-top:.5rem">Instagram hasn't been tested yet: see Settings, Channels.</p>{% endif %}
+    {% if instagram_tested is none %}<p class="hint mt-2">Instagram hasn't been tested yet: see Settings, Channels.</p>{% endif %}
     {% endif %}
   </section>
 

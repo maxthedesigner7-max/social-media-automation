@@ -15,7 +15,7 @@
 
   <div>
     <h2 id="inspector-heading"{{ text_attrs(it._title) }}>{{ it._title }}</h2>
-    <div class="badges" style="margin-top:.5rem">
+    <div class="badges mt-2">
       {{ status_badge(it) }}<span class="badge">{{ it._type_label }}</span>
       {% if it._next_up %}<span class="badge badge-info">{{ icon('arrow-up') }}Next up</span>{% endif %}
       {% if it.source == 'pms' %}<span class="badge badge-info">{{ icon('building') }}From the PMS</span>{% endif %}
@@ -52,18 +52,18 @@ It will be retried after the other pending posts.</div></div>
 
   {% if it._caption %}
   <div>
-    <div class="row" style="justify-content:space-between;margin-bottom:.35rem">
+    <div class="row justify-between mb-1">
       <span class="section-label">Saved caption</span>
       <button type="button" class="btn btn-sm" data-copy="caption-text">{{ icon('copy') }}Copy<span class="sr-only"> the caption</span></button>
     </div>
     <div class="caption-box" id="caption-text" tabindex="0" role="region" aria-label="Saved caption text"{{ text_attrs(it._caption) }}>{{ it._caption }}</div>
     {% if it._caption_ar %}
-    <div class="row" style="justify-content:space-between;margin:.75rem 0 .35rem">
+    <div class="row justify-between mt-3 mb-1">
       <span class="section-label">Arabic caption</span>
       <button type="button" class="btn btn-sm" data-copy="caption-ar-text">{{ icon('copy') }}Copy<span class="sr-only"> the Arabic caption</span></button>
     </div>
     <div class="caption-box" id="caption-ar-text" tabindex="0" role="region" aria-label="Saved Arabic caption text" dir="rtl" lang="ar">{{ it._caption_ar }}</div>
-    <p class="hint" style="margin-top:.35rem">Both go out together: the English caption first, then the Arabic one.</p>
+    <p class="hint mt-1">Both go out together: the English caption first, then the Arabic one.</p>
     {% endif %}
     <p class="sr-only" role="status" data-copy-status></p>
   </div>
@@ -72,14 +72,14 @@ It will be retried after the other pending posts.</div></div>
   {% if inspector_preview and performance %}
   <div>
     <span class="section-label">Performance</span>
-    <p style="margin-top:.35rem">{% if performance.measured %}<strong>{{ performance.engagement }}</strong> total · {% endif %}{{ numbers(performance) }}</p>
+    <p class="mt-1">{% if performance.measured %}<strong>{{ performance.engagement }}</strong> total · {% endif %}{{ numbers(performance) }}</p>
   </div>
   {% endif %}
 
   {% if inspector_preview and wa_shares %}
   <div>
     <span class="section-label">Shared on WhatsApp</span>
-    <ol class="timeline" style="margin-top:.35rem">
+    <ol class="timeline mt-1">
       {% for g in wa_shares %}
       <li><span class="badge">{{ 'Auto' if g.via == 'auto' else 'By hand' }}</span><span class="tl-text"{{ text_attrs(g.name) }}>{{ g.name }}</span><span class="muted tl-when">{{ g._ago }}</span></li>
       {% endfor %}
@@ -105,7 +105,7 @@ It will be retried after the other pending posts.</div></div>
 
   <details class="more" open>
     <summary>Edit details</summary>
-    <form method="post" action="{{ url_for('queue_edit', item_id=it.id) }}" enctype="multipart/form-data" class="stack" style="margin-top:.75rem">
+    <form method="post" action="{{ url_for('queue_edit', item_id=it.id) }}" enctype="multipart/form-data" class="stack mt-3">
       {{ csrf_input() }}
       {% if it.type in ['tip', 'awareness'] %}
       <div class="field"><label for="e-topic">Topic</label><input id="e-topic" type="text" name="topic" value="{{ it.topic or '' }}" required autocomplete="off"></div>
@@ -120,8 +120,8 @@ It will be retried after the other pending posts.</div></div>
       <div class="field"><label for="e-highlights">Highlights</label><input id="e-highlights" type="text" name="highlights" value="{{ (it.highlights or [])|join(', ') }}" aria-describedby="e-highlights-hint" autocomplete="off"><span class="hint" id="e-highlights-hint">Separate with commas.</span></div>
       <div class="field">
         <label for="e-photos">Photos{% if it._gallery|length > 1 %} ({{ it._gallery|length }} - posts as a carousel){% endif %}</label>
-        {% if it._photo_exists %}<img src="{{ url_for('photo_file', filename=it.photo.split('/')[-1]) }}" alt="Current cover photo" width="72" height="72" style="width:4.5rem;height:4.5rem;object-fit:cover;border-radius:10px">{% endif %}
-        {% if it._gallery %}<div class="row">{% for g in it._gallery %}<img src="{{ url_for('photo_file', filename=g.split('/')[-1]) }}" alt="Photo {{ loop.index }} of {{ it._gallery|length }}" width="72" height="72" style="width:4.5rem;height:4.5rem;object-fit:cover;border-radius:10px">{% endfor %}</div>{% endif %}
+        {% if it._photo_exists %}<img src="{{ url_for('photo_file', filename=it.photo.split('/')[-1]) }}" alt="Current cover photo" width="72" height="72" class="photo-thumb">{% endif %}
+        {% if it._gallery %}<div class="row">{% for g in it._gallery %}<img src="{{ url_for('photo_file', filename=g.split('/')[-1]) }}" alt="Photo {{ loop.index }} of {{ it._gallery|length }}" width="72" height="72" class="photo-thumb">{% endfor %}</div>{% endif %}
         <input id="e-photos" type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="e-photos-hint">
         <span class="hint" id="e-photos-hint">The first photo is the poster background; choosing new photos replaces the current set.</span>
       </div>
@@ -137,7 +137,7 @@ It will be retried after the other pending posts.</div></div>
         <div class="field"><label for="e-permit">Ad permit number</label><input id="e-permit" type="text" name="permit_number" value="{{ it.permit_number or '' }}" maxlength="40" autocomplete="off" aria-describedby="e-permit-hint"></div>
         <div class="field"><label for="e-permit-expires">Permit valid until</label><input id="e-permit-expires" type="date" name="permit_expires" value="{{ it.permit_expires or '' }}"></div>
       </div>
-      <span class="hint" id="e-permit-hint" style="margin-top:-.5rem">Property ads need an advertising permit. It is checked again when the post goes out, so an expired one is held back.</span>
+      <span class="hint mt-n2" id="e-permit-hint">Property ads need an advertising permit. It is checked again when the post goes out, so an expired one is held back.</span>
       {% endif %}
       {% if it.status in ['draft', 'pending'] %}
       <div class="field">

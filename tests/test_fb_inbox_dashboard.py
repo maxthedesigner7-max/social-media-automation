@@ -271,7 +271,7 @@ def test_dismiss_all_new_comments_leaves_the_rest(client):
 def test_the_buttons_name_the_person_for_a_screen_reader(client):
     arrive(comment())
     html = page(client)
-    assert 'aria-label="Add Ahmed Ali as a lead"' in html and 'aria-label="Dismiss Ahmed Ali"' in html
+    assert 'aria-label="Add as lead: Ahmed Ali"' in html and 'aria-label="Dismiss Ahmed Ali"' in html
 
 
 def test_an_item_that_has_gone_is_reported_not_a_crash(client):

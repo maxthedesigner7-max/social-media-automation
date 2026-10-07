@@ -51,7 +51,7 @@
       </ol>
       <div class="plan-runway">
         <div class="plan-runway-text"><strong>{{ p.runway_days }} day{{ '' if p.runway_days == 1 else 's' }}</strong><span>of posts ready{% if p.runway_until %}, until {{ p.runway_until }}{% endif %}</span></div>
-        <span class="plan-bar" role="img" aria-label="{{ p.runway_days }} of 14 days"><i style="width:{{ p.runway_pct }}%"></i></span>
+        <svg class="plan-bar" role="img" aria-label="{{ p.runway_days }} of 14 days"><rect width="{{ p.runway_pct }}%" height="100%" rx="6"></rect></svg>
         <a class="btn" href="{{ url_for('queue_page', new=1) }}">{{ icon('plus') }}Add posts</a>
       </div>
       {% if p.held %}

@@ -226,6 +226,19 @@ def test_queue_page_offers_the_button_only_when_there_is_work(client, queue_file
     assert "need a poster" not in client.get("/queue").get_data(as_text=True)
 
 
+def test_the_explanation_reads_as_sentences_whether_or_not_claude_has_text_to_write(client, queue_file):
+    """It once read "...before they go out. and what you see is..." when every post already had its text."""
+    import html
+    queue_file.write([tip("a"), tip("b", copy_override={"headline": "H", "caption": "C"})])
+    with_text = html.unescape(client.get("/queue").get_data(as_text=True))
+    assert ("before they go out: what you see is exactly what will be posted. Each one asks Claude to write the "
+            "headline and caption (about 1 request in all). Up to") in with_text
+    queue_file.write([tip("b", copy_override={"headline": "H", "caption": "C"})])
+    without = html.unescape(client.get("/queue").get_data(as_text=True))
+    assert "before they go out: what you see is exactly what will be posted. Up to" in without
+    assert ". and" not in without
+
+
 def test_button_makes_a_batch_and_reports_what_is_left(client, queue_file, fake_claude, monkeypatch):
     monkeypatch.setattr(dashboard_app.queue_pages, "GENERATE_BATCH", 2)
     queue_file.write([tip("a"), tip("b"), tip("c")])

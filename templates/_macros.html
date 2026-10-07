@@ -2,6 +2,17 @@
 <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"></use></svg>
 {%- endmacro %}
 
+{# A bar `pct` (0-100) full, for the charts made of rows (Performance, Leads). It is drawn in SVG, whose sizes are
+   attributes, because the Content-Security-Policy forbids inline styles (web/core.py). #}
+{% macro bar(pct, class='bar-track') -%}
+<svg class="{{ class }}" aria-hidden="true" focusable="false"><rect class="bar-fill" width="{{ pct }}%" height="100%" rx="6"></rect></svg>
+{%- endmacro %}
+
+{# A colour sample: `rgb` is a theme's "(r, g, b)". SVG for the same reason as bar(). #}
+{% macro swatch(rgb) -%}
+<svg class="swatch" aria-hidden="true" focusable="false"><circle cx="50%" cy="50%" r="50%" fill="rgb{{ rgb }}"></circle></svg>
+{%- endmacro %}
+
 {% macro status_badge(item) -%}
 {% set glyph = {'pending': 'clock', 'draft': 'file', 'posted': 'check', 'posting': 'loader', 'failed': 'alert'}.get(item.status, 'info') -%}
 <span class="badge badge-{{ item.status }}">{{ icon(glyph) }}{{ item._status_label }}</span>

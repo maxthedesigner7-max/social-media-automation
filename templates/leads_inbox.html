@@ -18,12 +18,12 @@
 </div>
 
 {% if missing %}
-<div class="notice notice-info" role="note" style="margin-bottom:1.25rem">{{ icon('info') }}<div class="notice-body"><strong>Not connected yet.</strong> To receive Facebook activity here, add {{ missing|join(' and ') }} to <code>.env</code>, start the receiver (<code>python fb_webhook.py</code>) and connect it in your Meta app. The steps are in the README, "Facebook lead capture". Until then this stays empty. Meta only sends real customers' activity once your app has passed App Review; in the meantime, download your lead-form leads from Meta and bring them in with <a href="{{ url_for('leads_import') }}">Import</a>, which reads Meta's file as it comes.</div></div>
+<div class="notice notice-info mb-5" role="note">{{ icon('info') }}<div class="notice-body"><strong>Not connected yet.</strong> To receive Facebook activity here, add {{ missing|join(' and ') }} to <code>.env</code>, start the receiver (<code>python fb_webhook.py</code>) and connect it in your Meta app. The steps are in the README, "Facebook lead capture". Until then this stays empty. Meta only sends real customers' activity once your app has passed App Review; in the meantime, download your lead-form leads from Meta and bring them in with <a href="{{ url_for('leads_import') }}">Import</a>, which reads Meta's file as it comes.</div></div>
 {% else %}
-<p class="muted" style="margin-bottom:1.25rem">{% if last_delivery %}Facebook last sent something {{ last_delivery }}.{% else %}The receiver is configured, but Facebook hasn't sent anything yet.{% endif %}{% if token_missing %} Lead-form answers and the names of people who message you also need {{ token_missing|join(' and ') }} in <code>.env</code>.{% endif %}</p>
+<p class="muted mb-5">{% if last_delivery %}Facebook last sent something {{ last_delivery }}.{% else %}The receiver is configured, but Facebook hasn't sent anything yet.{% endif %}{% if token_missing %} Lead-form answers and the names of people who message you also need {{ token_missing|join(' and ') }} in <code>.env</code>.{% endif %}</p>
 {% endif %}
 
-<div class="row" style="margin-bottom:1rem;gap:.75rem 1.25rem">
+<div class="row mb-4 gap-y-3 gap-x-5">
   <nav class="segs" aria-label="Show">
     {% for key, label in tabs %}
     <a href="{{ url_for('leads_inbox', status=(key if key != 'new' else None), kind=(kind or None)) }}"{% if status == key %} aria-current="true"{% endif %}>{{ label }} <span>{{ counts[key] }}</span></a>
@@ -67,26 +67,26 @@
         <summary>{{ icon('message') }}Quick reply<span class="sr-only"> to {{ c._name }}</span></summary>
         {{ quick_replies(c.id, c._replies, c._reply_phone, c._reply_language, '', c._fb_url) }}
       </details>
-      {% if c._fb_url %}<p style="margin:0"><a href="{{ c._fb_url }}" target="_blank" rel="noopener noreferrer">View on Facebook<span class="sr-only"> (comment by {{ c._name }}, opens in a new tab)</span> {{ icon('external') }}</a></p>{% endif %}
+      {% if c._fb_url %}<p class="m-0"><a href="{{ c._fb_url }}" target="_blank" rel="noopener noreferrer">View on Facebook<span class="sr-only"> (comment by {{ c._name }}, opens in a new tab)</span> {{ icon('external') }}</a></p>{% endif %}
     </div>
     <div class="inbox-actions">
       {% if c.status == 'new' %}
         {% if c.kind == 'leadform' and c.needs_details %}
-        {{ act('inbox_fetch', c, 'Fetch answers', 'refresh', 'btn-primary', 'Fetch the answers for this lead form') }}
+        {{ act('inbox_fetch', c, 'Fetch answers', 'refresh', 'btn-primary', 'Fetch answers for this lead form') }}
         {% else %}
-        {{ act('inbox_add', c, 'Add as lead', 'plus', 'btn-primary', 'Add ' ~ c._name ~ ' as a lead') }}
+        {{ act('inbox_add', c, 'Add as lead', 'plus', 'btn-primary', 'Add as lead: ' ~ c._name) }}
         {% endif %}
         {{ act('inbox_dismiss', c, 'Dismiss', 'x', '', 'Dismiss ' ~ c._name) }}
       {% elif c.status == 'added' %}
         {% if c._lead %}<a class="btn btn-sm" href="{{ url_for('lead_detail', lead_id=c._lead.id) }}">{{ icon('users') }}Open lead<span class="sr-only"> {{ c._lead.name }}</span></a>{% else %}<span class="muted">The lead was deleted.</span>{% endif %}
       {% else %}
-        {{ act('inbox_reopen', c, 'Put back', 'undo', '', 'Put ' ~ c._name ~ ' back among the new items') }}
+        {{ act('inbox_reopen', c, 'Put back', 'undo', '', 'Put back ' ~ c._name ~ ' among the new items') }}
       {% endif %}
     </div>
   </li>
   {% endfor %}
 </ul>
-{% if total_shown > limit %}<p class="muted" style="margin-top:.75rem">Showing the newest {{ limit }} of {{ total_shown }}. Older ones appear as you handle these.</p>{% endif %}
+{% if total_shown > limit %}<p class="muted mt-3">Showing the newest {{ limit }} of {{ total_shown }}. Older ones appear as you handle these.</p>{% endif %}
 {% else %}
 <div class="empty-state">
   {{ icon('message') }}

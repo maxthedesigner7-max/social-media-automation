@@ -37,23 +37,23 @@
 {% include "_queue_strip.html" %}
 
 {% if schedule_missed %}
-<div class="notice notice-error" role="status" style="margin-bottom:1.25rem">{{ icon('calendar') }}<div class="notice-body"><strong>{{ schedule_missed }} scheduled post{{ ' missed its time' if schedule_missed == 1 else 's missed their time' }}</strong> and {{ 'was' if schedule_missed == 1 else 'were' }} not posted late. Set a new time or remove the schedule; <a href="{{ url_for('schedule_page') }}">open the Calendar</a>.</div></div>
+<div class="notice notice-error mb-5" role="status">{{ icon('calendar') }}<div class="notice-body"><strong>{{ schedule_missed }} scheduled post{{ ' missed its time' if schedule_missed == 1 else 's missed their time' }}</strong> and {{ 'was' if schedule_missed == 1 else 'were' }} not posted late. Set a new time or remove the schedule; <a href="{{ url_for('schedule_page') }}">open the Calendar</a>.</div></div>
 {% endif %}
 
 {% if approval_waiting %}
-<div class="notice notice-info" role="status" style="margin-bottom:1.25rem">{{ icon('clock') }}<div class="notice-body"><strong>{{ approval_waiting }} pending post{{ ' is' if approval_waiting == 1 else 's are' }} waiting for your approval</strong> and will not go out until {{ 'it is' if approval_waiting == 1 else 'they are' }} approved. Open {{ 'it' if approval_waiting == 1 else 'each one' }}, look at the poster and text, then choose Approve; or select several and use Approve in the bar above the posters. {% if approval_only %}<a class="q-nav" href="{{ qurl(approval=None) }}">Show all posts</a>{% else %}<a class="q-nav" href="{{ qurl(approval='waiting', status=None, page=None) }}">Show {{ 'it' if approval_waiting == 1 else 'them' }}</a>{% endif %}</div></div>
+<div class="notice notice-info mb-5" role="status">{{ icon('clock') }}<div class="notice-body"><strong>{{ approval_waiting }} pending post{{ ' is' if approval_waiting == 1 else 's are' }} waiting for your approval</strong> and will not go out until {{ 'it is' if approval_waiting == 1 else 'they are' }} approved. Open {{ 'it' if approval_waiting == 1 else 'each one' }}, look at the poster and text, then choose Approve; or select several and use Approve in the bar above the posters. {% if approval_only %}<a class="q-nav" href="{{ qurl(approval=None) }}">Show all posts</a>{% else %}<a class="q-nav" href="{{ qurl(approval='waiting', status=None, page=None) }}">Show {{ 'it' if approval_waiting == 1 else 'them' }}</a>{% endif %}</div></div>
 {% endif %}
 
 {% if permit_blocked %}
-<div class="notice notice-error" role="status" style="margin-bottom:1.25rem">{{ icon('alert') }}<div class="notice-body"><strong>{{ permit_blocked }} pending property ad{{ ' is' if permit_blocked == 1 else 's are' }} waiting for a valid ad permit</strong> and will be skipped until {{ 'it has' if permit_blocked == 1 else 'they have' }} one. Open {{ 'it' if permit_blocked == 1 else 'each one' }}, then add the permit number and expiry date under Edit details. {% if waiting_only %}<a class="q-nav" href="{{ qurl(permit=None) }}">Show all posts</a>{% else %}<a class="q-nav" href="{{ qurl(permit='blocked', status=None, page=None) }}">Show {{ 'it' if permit_blocked == 1 else 'them' }}</a>{% endif %}</div></div>
+<div class="notice notice-error mb-5" role="status">{{ icon('alert') }}<div class="notice-body"><strong>{{ permit_blocked }} pending property ad{{ ' is' if permit_blocked == 1 else 's are' }} waiting for a valid ad permit</strong> and will be skipped until {{ 'it has' if permit_blocked == 1 else 'they have' }} one. Open {{ 'it' if permit_blocked == 1 else 'each one' }}, then add the permit number and expiry date under Edit details. {% if waiting_only %}<a class="q-nav" href="{{ qurl(permit=None) }}">Show all posts</a>{% else %}<a class="q-nav" href="{{ qurl(permit='blocked', status=None, page=None) }}">Show {{ 'it' if permit_blocked == 1 else 'them' }}</a>{% endif %}</div></div>
 {% endif %}
 
 {% if poster_work.total %}
-<section class="panel" aria-labelledby="gen-heading" style="margin-bottom:1.25rem">
-  <div class="row" style="justify-content:space-between;gap:1rem">
-    <div style="flex:1;min-width:16rem">
+<section class="panel mb-5" aria-labelledby="gen-heading">
+  <div class="row justify-between gap-4">
+    <div class="grow min-w-16">
       <h2 id="gen-heading">{{ poster_work.total }} pending post{{ ' needs' if poster_work.total == 1 else 's need' }} a poster</h2>
-      <p class="muted">Make them now so you can review them before they go out.{% if poster_work.needs_copy %} Each one asks Claude to write the headline and caption (about {{ poster_work.needs_copy }} request{{ '' if poster_work.needs_copy == 1 else 's' }} in all){% endif %} and what you see is exactly what will be posted. Up to {{ generate_batch }} at a time.</p>
+      <p class="muted">Make them now so you can review them before they go out: what you see is exactly what will be posted.{% if poster_work.needs_copy %} Each one asks Claude to write the headline and caption (about {{ poster_work.needs_copy }} request{{ '' if poster_work.needs_copy == 1 else 's' }} in all).{% endif %} Up to {{ generate_batch }} at a time.</p>
     </div>
     <form method="post" action="{{ url_for('queue_generate_posters') }}" class="inline">
       {{ csrf_input() }}<input type="hidden" name="next" value="queue">

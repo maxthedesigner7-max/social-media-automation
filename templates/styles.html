@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon %}
+{% from "_macros.html" import icon, swatch %}
 {% block title %}Poster styles{% endblock %}
 
 {% block content %}
@@ -11,12 +11,12 @@
   </p>
 </div>
 
-<div class="panel" style="margin-bottom:1.25rem">
+<div class="panel mb-5">
   <form method="get" action="{{ url_for('styles_page') }}" class="stack">
     {% if item %}<input type="hidden" name="post" value="{{ item.id }}">{% endif %}
     <fieldset>
       <legend class="label">Show layouts for</legend>
-      <div class="pills" style="margin-top:.35rem">
+      <div class="pills mt-1">
         <label class="pill"><input type="radio" name="kind" value="text"{% if kind == 'text' %} checked{% endif %}{% if item %} disabled{% endif %}><span>Tips, awareness and promotions</span></label>
         <label class="pill"><input type="radio" name="kind" value="listing"{% if kind == 'listing' %} checked{% endif %}{% if item %} disabled{% endif %}><span>Property listings</span></label>
       </div>
@@ -24,15 +24,15 @@
     </fieldset>
     <fieldset>
       <legend class="label">Colour theme</legend>
-      <div class="pills" style="margin-top:.35rem">
+      <div class="pills mt-1">
         {% for key, t in themes.items() %}
-        <label class="pill"><input type="radio" name="theme" value="{{ key }}"{% if theme == key %} checked{% endif %}><span><span class="swatch" style="background: rgb{{ t.accent }}"></span>{{ t.label.split(' (')[0] }}</span></label>
+        <label class="pill"><input type="radio" name="theme" value="{{ key }}"{% if theme == key %} checked{% endif %}><span>{{ swatch(t.accent) }}{{ t.label.split(' (')[0] }}</span></label>
         {% endfor %}
       </div>
     </fieldset>
     <fieldset>
       <legend class="label">Font</legend>
-      <div class="pills" style="margin-top:.35rem">
+      <div class="pills mt-1">
         {% for key, f in fonts.items() %}
         <label class="pill"><input type="radio" name="font" value="{{ key }}"{% if font == key %} checked{% endif %}><span>{{ f.label.split(' (')[0] }}</span></label>
         {% endfor %}
@@ -78,7 +78,7 @@
   {% endfor %}
 </ul>
 
-<p class="hint" style="margin-top:1.25rem">
+<p class="hint mt-5">
   Sample pictures in listing previews are illustrations, never used for real posts. Posts without a saved style get a look picked automatically from a curated set - change that in <a href="{{ url_for('settings_page') }}#poster-styles">Settings</a>.
 </p>
 {% endblock %}

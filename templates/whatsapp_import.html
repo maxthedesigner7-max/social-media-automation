@@ -27,11 +27,11 @@
       {% endfor %}
     </ul>
   </fieldset>
-  <div class="row" style="margin-top:1rem">
+  <div class="row mt-4">
     <button type="submit" class="btn btn-ink">{{ icon('check') }}Save</button>
     <a class="btn" href="{{ url_for('whatsapp_page') }}#groups">Cancel</a>
   </div>
-  <p class="hint" style="margin-top:.75rem">Automatic sending stays off until you switch it on. Unticking a group turns it off for that group; nothing changes in WhatsApp. Up to {{ max_groups }} groups can be kept.</p>
+  <p class="hint mt-3">Automatic sending stays off until you switch it on. Unticking a group turns it off for that group; nothing changes in WhatsApp. Up to {{ max_groups }} groups can be kept.</p>
 </form>
 {% else %}
 <div class="empty-state">

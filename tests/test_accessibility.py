@@ -1,6 +1,7 @@
 """Automated accessibility checks: page structure (landmarks, headings, labels, names, ids) on every
 page, and WCAG 2.2 AA colour contrast computed from the actual tokens in static/css/studio.css.
 These catch regressions, not everything - keyboard and screen-reader testing still matter."""
+import html as htmllib
 import re
 import threading
 from html.parser import HTMLParser
@@ -588,6 +589,27 @@ def test_no_inline_scripts_or_event_handlers(pages):
         assert page.inline_scripts == 0, path
         assert not re.search(r"\son[a-z]+\s*=", html), f"{path}: inline event handler"
         assert "javascript:" not in html, path
+
+
+def test_no_inline_styles_either(pages):
+    """The policy forbids those too (style-src 'self'), so a style="" would be silently ignored."""
+    for path, html in pages.items():
+        assert not re.search(r"<[a-zA-Z][^>]*\sstyle\s*=", html), f"{path}: style attribute"
+        assert "<style" not in html, f"{path}: <style> block"
+
+
+def test_a_control_named_for_screen_readers_still_says_the_words_it_shows(pages):
+    """WCAG 2.5.3, label in name: someone using voice control says what they see ("click Add as lead"), so a button's
+    or link's aria-label must contain its visible words, in order, not reword them."""
+    named = re.compile(r'<(button|a)\b[^>]*\saria-label="([^"]*)"[^>]*>(.*?)</\1>', re.S)
+    mismatched = set()
+    for path, html in pages.items():
+        for _, label, inner in named.findall(html):
+            shown = re.sub(r'<span class="sr-only">.*?</span>', "", inner, flags=re.S)
+            shown = " ".join(htmllib.unescape(re.sub(r"<[^>]+>", " ", shown)).split())
+            if shown.lower() not in htmllib.unescape(label).lower():
+                mismatched.add(f"{path.split()[0].split('?')[0]}: shows {shown!r}, named {htmllib.unescape(label)!r}")
+    assert not mismatched, "\n".join(sorted(mismatched))
 
 
 def test_every_dialog_has_an_accessible_name(pages):

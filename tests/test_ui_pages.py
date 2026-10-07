@@ -1,5 +1,6 @@
 import html as htmllib
 import re
+from pathlib import Path
 
 import pytest
 from PIL import Image
@@ -336,6 +337,21 @@ def test_content_security_policy_forbids_inline_and_remote_script(client):
     script_src = re.search(r"script-src ([^;]+)", csp).group(1)
     assert script_src == "'self'" and "default-src 'self'" in csp and "frame-ancestors 'none'" in csp
     assert "http" not in csp                                              # nothing loads from other sites
+
+
+def test_content_security_policy_forbids_inline_styles_too(client):
+    """Styles come only from the dashboard's own stylesheets: no style="" attribute or <style> block is applied, so
+    injected markup can't restyle a page (e.g. to hide a warning or dress up a fake button)."""
+    csp = client.get("/queue").headers["Content-Security-Policy"]
+    assert re.search(r"style-src ([^;]+)", csp).group(1) == "'self'"
+
+
+def test_no_template_has_a_style_attribute_or_block():
+    """The policy above would silently drop them; the utility classes in studio.css cover one-off spacing."""
+    for path in Path(dashboard_app.__file__).parent.joinpath("templates").glob("*.html"):
+        html = path.read_text(encoding="utf-8")
+        assert not re.search(r"<[a-zA-Z][^>]*\sstyle\s*=", html), f"{path.name}: style attribute"
+        assert "<style" not in html, f"{path.name}: <style> block"
 
 
 def test_static_assets_are_served_with_a_cache_busting_version(client):

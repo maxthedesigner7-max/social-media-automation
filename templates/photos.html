@@ -6,11 +6,11 @@
   <h1>Photos</h1>
   <span class="badge">{{ cards|length }} in your library</span>
 </div>
-<p class="lead" style="max-width:46rem">Your own photos of buildings, interiors and streets. Text posts put them behind the words in the Photo layouts ({{ photo_layouts|join(', ') }}). Add a few and the Photo looks appear in the poster editor. Posts pick one automatically, or you choose the photo for each post.</p>
+<p class="lead measure">Your own photos of buildings, interiors and streets. Text posts put them behind the words in the Photo layouts ({{ photo_layouts|join(', ') }}). Add a few and the Photo looks appear in the poster editor. Posts pick one automatically, or you choose the photo for each post.</p>
 
 <section class="panel" aria-labelledby="photos-add-heading">
   <h2 id="photos-add-heading">Add photos</h2>
-  <form method="post" action="{{ url_for('photos_upload') }}" enctype="multipart/form-data" class="stack" style="margin-top:.75rem">
+  <form method="post" action="{{ url_for('photos_upload') }}" enctype="multipart/form-data" class="stack mt-3">
     {{ csrf_input() }}
     <div class="field">
       <label for="photos-input">Photos (JPEG, PNG or WebP; up to {{ per_upload }} at a time)</label>
@@ -19,11 +19,11 @@
     </div>
     <div><button type="submit" class="btn btn-primary">{{ icon('plus') }}Add to the library</button></div>
   </form>
-  <p class="hint" style="margin-top:.75rem">{% if mode == "off" %}Photos are used exactly as they are when a poster is drawn.{% else %}Photos are improved a little (brightness, colour, sharpness) and cropped to their most detailed part when a poster is drawn.{% endif %} Change this in <a href="{{ url_for('settings_page') }}#poster-photos">Settings, Posting rules</a>.</p>
+  <p class="hint mt-3">{% if mode == "off" %}Photos are used exactly as they are when a poster is drawn.{% else %}Photos are improved a little (brightness, colour, sharpness) and cropped to their most detailed part when a poster is drawn.{% endif %} Change this in <a href="{{ url_for('settings_page') }}#poster-photos">Settings, Posting rules</a>.</p>
 </section>
 
 {% if cards %}
-<section aria-labelledby="photos-grid-heading" style="margin-top:1.25rem">
+<section aria-labelledby="photos-grid-heading" class="mt-5">
   <h2 id="photos-grid-heading" class="sr-only">Your photos</h2>
   <ul class="photo-grid">
     {% for card in cards %}
@@ -48,7 +48,7 @@
   </ul>
 </section>
 {% else %}
-<div class="empty-state" style="margin-top:1.25rem">
+<div class="empty-state mt-5">
   {{ icon('image') }}
   <h2>No photos yet</h2>
   <p>Add a few photos above. Until then the Photo layouts use the theme's colours, and the Photo looks stay hidden so nothing is assigned a photo it doesn't have.</p>

@@ -2,6 +2,7 @@
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q"
+markers = ["browser: drives the real dashboard in Chromium (tests/browser)"]
 
 [tool.ruff]
 line-length = 120

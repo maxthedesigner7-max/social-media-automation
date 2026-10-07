@@ -2,9 +2,9 @@
 {% from "_macros.html" import icon %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-<div class="empty-state" style="margin-top:2rem">
+<div class="empty-state mt-8">
   {{ icon('alert') }}
-  <h1 style="font-size:1.5rem;font-weight:700">{{ title }}</h1>
+  <h1 class="error-title">{{ title }}</h1>
   <p>{{ message }}</p>
   <a class="btn btn-ink" href="{{ url_for('index') }}">Back to the dashboard</a>
 </div>

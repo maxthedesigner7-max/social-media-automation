@@ -1,9 +1,9 @@
 name: CI
 
-# Checks every pull request, and main after each push: lint, type checks, the test suite and the WhatsApp helper's
-# tests. Nothing here posts, needs a key or touches the real queue - the tests run on a throwaway copy of the project
-# with the network switched off (tests/conftest.py). The posting bot's own commits say [skip ci], so they don't
-# start a run.
+# Checks every pull request, and main after each push: lint, type checks, the test suite (with the browser tests, in
+# Chromium) and the WhatsApp helper's tests. Nothing here posts, needs a key or touches the real queue - the tests run
+# on a throwaway copy of the project with the network switched off (tests/conftest.py). The posting bot's own commits
+# say [skip ci], so they don't start a run.
 
 on:
   pull_request:
@@ -41,6 +41,10 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements-dev.txt
 
+      # The browser the browser tests drive (tests/browser), with the system libraries it needs.
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+
       - name: Lint
         run: ruff check .
 
@@ -49,6 +53,8 @@ jobs:
 
       - name: Tests
         run: python -m pytest
+        env:
+          E2E_REQUIRED: "1"             # the browser tests must run here: a missing browser fails instead of skipping
 
   whatsapp-helper:
     name: WhatsApp helper (Node tests)

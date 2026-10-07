@@ -13,7 +13,7 @@
   </form>
 </div>
 
-<section class="kpis" style="margin-top:0;margin-bottom:1.25rem" aria-label="Key numbers">
+<section class="kpis" aria-label="Key numbers">
   <div class="kpi">
     <span class="kpi-label">{{ icon('check-circle' if summary.ready else 'alert') }}Ready to post</span>
     <span class="kpi-main"><span class="kpi-value">{{ 'Yes' if summary.ready else 'Not yet' }}</span></span>
@@ -37,14 +37,14 @@
 </section>
 
 {% if summary.ready %}
-<div class="notice notice-success" role="status" style="margin-bottom:1.25rem">{{ icon('check-circle') }}<div class="notice-body"><strong>The essentials are in place.</strong> A post can go out when the posting job runs.{% if summary.todo or summary.attention %} A few other things below still want a look.{% endif %}</div></div>
+<div class="notice notice-success mb-5" role="status">{{ icon('check-circle') }}<div class="notice-body"><strong>The essentials are in place.</strong> A post can go out when the posting job runs.{% if summary.todo or summary.attention %} A few other things below still want a look.{% endif %}</div></div>
 {% else %}
-<div class="notice notice-info" role="status" style="margin-bottom:1.25rem">{{ icon('info') }}<div class="notice-body"><strong>Not ready to post yet.</strong> Still to sort out: {{ summary.blocking|join('; ') }}.</div></div>
+<div class="notice notice-info mb-5" role="status">{{ icon('info') }}<div class="notice-body"><strong>Not ready to post yet.</strong> Still to sort out: {{ summary.blocking|join('; ') }}.</div></div>
 {% endif %}
-<p class="hint" id="test-hint" style="margin:-.5rem 0 1.25rem">Test connections asks Facebook and Claude one read-only question each (which Page is this token for, is this key accepted). Nothing is posted, no text is written and nothing is changed.{% if tested %} Last tested {{ tested }}.{% endif %}{% if not can_test %} Add a key to <code class="mono">.env</code> first.{% endif %}</p>
+<p class="hint mt-n2 mb-5" id="test-hint">Test connections asks Facebook and Claude one read-only question each (which Page is this token for, is this key accepted). Nothing is posted, no text is written and nothing is changed.{% if tested %} Last tested {{ tested }}.{% endif %}{% if not can_test %} Add a key to <code class="mono">.env</code> first.{% endif %}</p>
 
 {% for group in groups %}
-<section class="panel" aria-labelledby="group-{{ group.key }}" style="margin-bottom:1rem">
+<section class="panel mb-4" aria-labelledby="group-{{ group.key }}">
   <h2 id="group-{{ group.key }}">{{ group.label }} <span class="badge{% if group.done == group.total %} badge-posted{% endif %}">{{ group.done }}/{{ group.total }}</span></h2>
   <ul class="checklist setup-list">
     {% for r in group.rows %}
@@ -57,7 +57,7 @@
         {% if r.manual %}
         <form method="post" action="{{ url_for('setup_tick', key=r.manual) }}" class="inline">
           {{ csrf_input() }}<input type="hidden" name="done" value="{{ '0' if r.state == 'done' else '1' }}">
-          <button type="submit" class="btn btn-sm" aria-label="{{ 'Mark as not done yet: ' if r.state == 'done' else 'Mark as done: ' }}{{ r.title }}">{{ icon('undo' if r.state == 'done' else 'check') }}{{ 'Undo' if r.state == 'done' else 'Mark as done' }}</button>
+          <button type="submit" class="btn btn-sm" aria-label="{{ 'Undo, mark as not done yet: ' if r.state == 'done' else 'Mark as done: ' }}{{ r.title }}">{{ icon('undo' if r.state == 'done' else 'check') }}{{ 'Undo' if r.state == 'done' else 'Mark as done' }}</button>
         </form>
         {% endif %}
       </span>

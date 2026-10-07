@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon %}
+{% from "_macros.html" import icon, swatch %}
 {% block title %}Design: {{ item._title }}{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -11,10 +11,10 @@
 
 <div class="design">
   <div class="preview">
-    <figure style="margin:0">
+    <figure class="m-0">
       {% if poster_filename %}
       <img src="{{ url_for('poster_file', filename=poster_filename) }}" alt="{{ poster_alt.text or 'Poster: ' ~ item._title }}"{% if poster_alt.lang == 'ar' %} lang="ar"{% endif %} width="1080" height="1080">
-      <figcaption class="hint" style="margin-top:.5rem">This is exactly what will be posted.</figcaption>
+      <figcaption class="hint mt-2">This is exactly what will be posted.</figcaption>
       {% else %}
       <div class="empty-state" role="img" aria-label="No poster yet"><h2>No poster yet</h2><p>Write a headline below and choose Update poster.</p></div>
       {% endif %}
@@ -25,32 +25,32 @@
     {{ csrf_input() }}
 
     <section class="panel" aria-labelledby="look-heading">
-      <div class="row" style="justify-content:space-between">
+      <div class="row justify-between">
         <h2 id="look-heading">Look and feel</h2>
         <a class="btn btn-sm" href="{{ url_for('styles_page', post=item.id) }}">{{ icon('layout') }}Browse all styles</a>
       </div>
-      <p class="hint" style="margin:.35rem 0 .75rem">Changing layout, colour or font re-draws the poster straight away. You can switch this off in <a href="{{ url_for('settings_display') }}">Settings, Brand &amp; display</a>.</p>
+      <p class="hint mt-1 mb-3">Changing layout, colour or font re-draws the poster straight away. You can switch this off in <a href="{{ url_for('settings_display') }}">Settings, Brand &amp; display</a>.</p>
       <div class="stack"{% if can_preview %} data-look-base="{{ url_for('queue_look_thumbnail', item_id=item.id, template='__t__', theme='__h__', font='__f__') }}"{% endif %}>
         {% if can_choose_language %}
         <fieldset>
           <legend class="label">Poster language</legend>
-          <div class="pills" style="margin-top:.35rem">
+          <div class="pills mt-1">
             {% for key, label in poster_languages.items() %}
             <label class="pill"><input type="radio" name="poster_language" value="{{ key }}" data-instant{% if language_choice == key %} checked{% endif %}><span>{{ label }}</span></label>
             {% endfor %}
           </div>
-          {% if arabic_note %}<p class="hint" style="margin-top:.5rem" role="status">This poster is drawn in English for now: {{ arabic_note }} Add the Arabic headline below, then choose Update poster.</p>
-          {% elif language == 'ar' %}<p class="hint" style="margin-top:.5rem">Arabic posters use the Glass, Classic and Bold layouts, and Arial for the text.</p>{% endif %}
+          {% if arabic_note %}<p class="hint mt-2" role="status">This poster is drawn in English for now: {{ arabic_note }} Add the Arabic headline below, then choose Update poster.</p>
+          {% elif language == 'ar' %}<p class="hint mt-2">Arabic posters use the Glass, Classic and Bold layouts, and Arial for the text.</p>{% endif %}
         </fieldset>
         {% endif %}
 
         {% if can_preview and looks %}
         <div role="group" aria-labelledby="ready-heading">
-          <div class="row" style="justify-content:space-between">
-            <p class="label" id="ready-heading" style="margin:0">Ready-made looks</p>
+          <div class="row justify-between">
+            <p class="label m-0" id="ready-heading">Ready-made looks</p>
             <button type="button" class="btn btn-sm" data-surprise hidden>{{ icon('zap') }}Surprise me</button>
           </div>
-          <p class="hint" style="margin:.25rem 0 .6rem">Each picture is this post in that look. One click sets the layout, colour and font together, and keeps any text you have typed.</p>
+          <p class="hint mt-1 mb-2">Each picture is this post in that look. One click sets the layout, colour and font together, and keeps any text you have typed.</p>
           <div class="looks" data-looks-ready>
             {% for look in looks %}
             <button type="submit" class="look-pick{% if look.current %} is-current{% endif %}" name="look" value="{{ look.key }}" data-look-pick>
@@ -64,7 +64,7 @@
 
         <fieldset>
           <legend class="label">Layout</legend>
-          <div class="{{ 'looks' if can_preview else 'pills' }}" style="margin-top:.35rem">
+          <div class="{{ 'looks' if can_preview else 'pills' }} mt-1">
             {% for key, label in layout_options.items() %}
             {% if can_preview %}
             <label class="look"><input type="radio" name="template" value="{{ key }}" data-instant{% if style.template == key %} checked{% endif %}><span class="look-card"><img src="{{ url_for('queue_look_thumbnail', item_id=item.id, template=key, theme=style.theme, font=style.font) }}" alt="" loading="lazy" width="360" height="360" data-look-kind="template" data-look-value="{{ key }}"><span class="look-name">{{ label.split(' (')[0] }}</span></span></label>
@@ -79,30 +79,30 @@
           <legend class="label">Background photo</legend>
           {% if uses_photo_layout %}
           {% if library_names %}
-          <div class="looks looks-small" style="margin-top:.35rem">
+          <div class="looks looks-small mt-1">
             <label class="look"><input type="radio" name="background_photo" value="" data-instant{% if not background_choice %} checked{% endif %}><span class="look-card"><span class="look-tile">Automatic</span><span class="look-name">Picked for this post</span></span></label>
             <label class="look"><input type="radio" name="background_photo" value="none" data-instant{% if background_choice == 'none' %} checked{% endif %}><span class="look-card"><span class="look-tile">None</span><span class="look-name">Colours only</span></span></label>
             {% for name in library_names %}
             <label class="look"><input type="radio" name="background_photo" value="{{ name }}" data-instant{% if background_choice == name %} checked{% endif %}><span class="look-card"><img src="{{ url_for('library_thumb', name=name) }}" alt="" loading="lazy" width="480" height="360"><span class="look-name">{{ name.rsplit('-', 1)[0].replace('-', ' ') }}</span></span></label>
             {% endfor %}
           </div>
-          {% if background_notes %}<ul class="photo-notes" style="margin-top:.5rem">{% for note in background_notes %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}
+          {% if background_notes %}<ul class="photo-notes mt-2">{% for note in background_notes %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}
           {% else %}
-          <p class="hint" style="margin-top:.35rem">Your photo library is empty, so this poster uses the theme's colours. <a href="{{ url_for('photos_page') }}">Add photos</a> to put one behind the words.</p>
+          <p class="hint mt-1">Your photo library is empty, so this poster uses the theme's colours. <a href="{{ url_for('photos_page') }}">Add photos</a> to put one behind the words.</p>
           {% endif %}
           {% else %}
-          <p class="hint" style="margin-top:.35rem">The Photo layouts (Photo story, Photo tint, Photo frost, Photo split) put a photo from <a href="{{ url_for('photos_page') }}">your library</a> behind the words. Choose one above to pick the photo.</p>
+          <p class="hint mt-1">The Photo layouts (Photo story, Photo tint, Photo frost, Photo split) put a photo from <a href="{{ url_for('photos_page') }}">your library</a> behind the words. Choose one above to pick the photo.</p>
           {% endif %}
         </fieldset>
         {% endif %}
         <fieldset>
           <legend class="label">Colour theme</legend>
-          <div class="{{ 'looks looks-small' if can_preview else 'pills' }}" style="margin-top:.35rem">
+          <div class="{{ 'looks looks-small' if can_preview else 'pills' }} mt-1">
             {% for key, t in themes.items() %}
             {% if can_preview %}
-            <label class="look"><input type="radio" name="theme" value="{{ key }}" data-instant{% if style.theme == key %} checked{% endif %}><span class="look-card"><img src="{{ url_for('queue_look_thumbnail', item_id=item.id, template=style.template, theme=key, font=style.font) }}" alt="" loading="lazy" width="360" height="360" data-look-kind="theme" data-look-value="{{ key }}"><span class="look-name"><span class="swatch" style="background: rgb{{ t.accent }}"></span>{{ t.label.split(' (')[0] }}</span></span></label>
+            <label class="look"><input type="radio" name="theme" value="{{ key }}" data-instant{% if style.theme == key %} checked{% endif %}><span class="look-card"><img src="{{ url_for('queue_look_thumbnail', item_id=item.id, template=style.template, theme=key, font=style.font) }}" alt="" loading="lazy" width="360" height="360" data-look-kind="theme" data-look-value="{{ key }}"><span class="look-name">{{ swatch(t.accent) }}{{ t.label.split(' (')[0] }}</span></span></label>
             {% else %}
-            <label class="pill"><input type="radio" name="theme" value="{{ key }}" data-instant{% if style.theme == key %} checked{% endif %}><span><span class="swatch" style="background: rgb{{ t.accent }}"></span>{{ t.label.split(' (')[0] }}</span></label>
+            <label class="pill"><input type="radio" name="theme" value="{{ key }}" data-instant{% if style.theme == key %} checked{% endif %}><span>{{ swatch(t.accent) }}{{ t.label.split(' (')[0] }}</span></label>
             {% endif %}
             {% endfor %}
           </div>
@@ -112,7 +112,7 @@
         {% else %}
         <fieldset>
           <legend class="label">Font</legend>
-          <div class="{{ 'looks looks-wide' if can_preview else 'pills' }}" style="margin-top:.35rem">
+          <div class="{{ 'looks looks-wide' if can_preview else 'pills' }} mt-1">
             {% for key, f in fonts.items() %}
             {% if can_preview %}
             <label class="look"><input type="radio" name="font" value="{{ key }}" data-instant{% if style.font == key %} checked{% endif %}><span class="look-card"><img src="{{ url_for('queue_font_sample', item_id=item.id, font=key) }}" alt="" loading="lazy" width="{{ font_sample[0] }}" height="{{ font_sample[1] }}"><span class="look-name">{{ f.label.split(' (')[0] }}</span></span></label>
@@ -129,11 +129,11 @@
     {% if item.type == 'listing' and listing_photos %}
     <section class="panel" aria-labelledby="photo-check-heading">
       <h2 id="photo-check-heading">Photo check</h2>
-      <p class="hint" style="margin:.35rem 0 .75rem">How each of this listing's photos looks to the poster. They are improved and cropped when the poster is drawn (see Settings, Posting rules), never changed on disk. A weak photo is worth retaking.</p>
+      <p class="hint mt-1 mb-3">How each of this listing's photos looks to the poster. They are improved and cropped when the poster is drawn (see Settings, Posting rules), never changed on disk. A weak photo is worth retaking.</p>
       <ul class="photo-grid">
         {% for p in listing_photos %}
         <li class="photo-card">
-          {% if p.missing %}<div class="look-tile" role="img" aria-label="Missing file">Missing file</div>{% else %}<img src="{{ p.url }}" alt="" loading="lazy" width="480" height="360" style="display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:8px">{% endif %}
+          {% if p.missing %}<div class="look-tile" role="img" aria-label="Missing file">Missing file</div>{% else %}<img src="{{ p.url }}" alt="" loading="lazy" width="480" height="360" class="photo-cover">{% endif %}
           <div class="photo-meta"><span class="badge {{ {'good': 'badge-posted', 'ok': 'badge-info', 'weak': 'badge-failed'}.get(p.report.verdict if p.report else 'ok', 'badge-info') }}">Photo {{ p.number }}{% if p.number == 1 %} (cover){% endif %}: {{ {'good': 'good', 'ok': 'usable', 'weak': 'weak'}.get(p.report.verdict if p.report else 'ok', 'usable') }}</span>{% if p.report %}<span class="photo-size">{{ p.report.width }} × {{ p.report.height }}</span>{% endif %}</div>
           {% if p.notes %}<ul class="photo-notes">{% for note in p.notes %}<li>{{ note }}</li>{% endfor %}</ul>{% else %}<p class="photo-notes">Sharp, well lit and big enough.</p>{% endif %}
         </li>
@@ -144,7 +144,7 @@
 
     <section class="panel" aria-labelledby="text-heading">
       <h2 id="text-heading">Text</h2>
-      <div class="stack" style="margin-top:.75rem">
+      <div class="stack mt-3">
         <div class="field">
           <label for="f-headline">Headline (on the poster)</label>
           <input id="f-headline" type="text" name="headline" value="{{ copy.headline or '' }}" autocomplete="off">

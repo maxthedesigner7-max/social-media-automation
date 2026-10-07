@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon %}
+{% from "_macros.html" import icon, bar %}
 {% block title %}Leads{% endblock %}
 
 {% macro lead_card(l) %}
@@ -34,11 +34,11 @@
 </div>
 
 {% if inbox_new %}
-<div class="notice notice-info" role="status" style="margin-bottom:1.25rem">{{ icon('message') }}<div class="notice-body"><strong>{{ inbox_new }} new from Facebook</strong> (comments, messages or lead forms) {{ 'is' if inbox_new == 1 else 'are' }} waiting for you to look at. <a href="{{ url_for('leads_inbox') }}">Open the Facebook inbox</a>.</div></div>
+<div class="notice notice-info mb-5" role="status">{{ icon('message') }}<div class="notice-body"><strong>{{ inbox_new }} new from Facebook</strong> (comments, messages or lead forms) {{ 'is' if inbox_new == 1 else 'are' }} waiting for you to look at. <a href="{{ url_for('leads_inbox') }}">Open the Facebook inbox</a>.</div></div>
 {% endif %}
 
 {% if total_leads %}
-<section class="kpis" style="margin-top:0;margin-bottom:1.25rem" aria-label="Key numbers">
+<section class="kpis" aria-label="Key numbers">
   <a class="kpi" href="{{ url_for('leads_page', filter='attention') }}">
     <span class="kpi-label">{{ icon('alert') }}To handle</span>
     <span class="kpi-main"><span class="kpi-value">{{ stats.attention }}</span></span>
@@ -71,7 +71,7 @@
   </span>
 </section>
 
-<nav class="segs" aria-label="Lead views" style="margin-bottom:1rem;display:inline-flex">
+<nav class="segs mb-4 inline-flex" aria-label="Lead views">
   <a href="{{ url_for('leads_page') }}"{% if view == 'board' %} aria-current="true"{% endif %}>Board</a>
   <a href="{{ url_for('leads_page', view='list') }}"{% if view == 'list' and not filtered %} aria-current="true"{% endif %}>All leads<span>{{ total_leads }}</span></a>
   <a href="{{ url_for('leads_page', filter='attention') }}"{% if kind == 'attention' %} aria-current="true"{% endif %}>To handle<span>{{ stats.attention }}</span></a>
@@ -175,7 +175,7 @@
       {% for r in sources %}
       <li class="bar-row">
         <a href="{{ url_for('leads_page', source=r.key) }}">{{ r.label }}</a>
-        <span class="bar-track" aria-hidden="true"><span class="bar-fill" style="width:{{ r.pct }}%"></span></span>
+        {{ bar(r.pct) }}
         <span class="bar-num">{{ r.total }}{% if r.won %} <span class="muted">({{ r.won }} won)</span>{% endif %}</span>
       </li>
       {% endfor %}
@@ -204,7 +204,7 @@
   {{ icon('users') }}
   <h2>No leads yet</h2>
   <p>A lead is anyone who enquires: a message on Facebook or WhatsApp, a call, a portal enquiry. Log them here to track who has been answered, who needs a follow-up, and which posts bring people in.</p>
-  <div class="row" style="justify-content:center">
+  <div class="row justify-center">
     <a class="btn btn-ink" href="{{ url_for('lead_new') }}">{{ icon('plus') }}Add your first lead</a>
     <a class="btn" href="{{ url_for('leads_import') }}">{{ icon('file') }}Import a CSV</a>
   </div>

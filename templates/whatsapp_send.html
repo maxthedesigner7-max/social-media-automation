@@ -11,13 +11,13 @@
 
 {% if not ready %}
 <div class="notice notice-info">{{ icon('info') }}<div class="notice-body">{% if item.type == 'video' %}Videos can't be shared from here yet.{% else %}This post needs a saved poster and caption before it can be shared. Make its poster first, then come back.{% endif %}</div></div>
-<div class="row" style="margin-top:1rem">
+<div class="row mt-4">
   <a class="btn btn-ink" href="{{ url_for('queue_page', item=item.id) }}">{{ icon('image') }}Open in queue</a>
   {% if item.type != 'video' %}<a class="btn" href="{{ url_for('queue_design', item_id=item.id) }}">{{ icon('sliders') }}Design</a>{% endif %}
 </div>
 {% else %}
 {% if item._permit %}
-<div class="notice notice-{{ 'error' if item._permit.level == 'danger' else 'info' }}" style="margin-bottom:1rem">{{ icon('alert') }}<div class="notice-body">{{ item._permit.message }} Automatic sending skips ads without a valid permit; sharing by hand is your call.</div></div>
+<div class="notice notice-{{ 'error' if item._permit.level == 'danger' else 'info' }} mb-4">{{ icon('alert') }}<div class="notice-body">{{ item._permit.message }} Automatic sending skips ads without a valid permit; sharing by hand is your call.</div></div>
 {% endif %}
 <div class="wa-send">
   <section class="panel wa-poster" aria-labelledby="wa-poster-h">
@@ -34,11 +34,11 @@
   <div class="stack">
     <section class="panel" aria-labelledby="wa-caption-h">
       <h2 id="wa-caption-h">2. The caption</h2>
-      <p class="muted" style="margin-bottom:.75rem">Paste it under the poster. Each group gets the language you set for it.</p>
+      <p class="muted mb-3">Paste it under the poster. Each group gets the language you set for it.</p>
       <div class="stack">
         {% for key, text in captions.items() %}
         <div class="field">
-          <div class="row" style="justify-content:space-between">
+          <div class="row justify-between">
             <label for="cap-{{ key }}">{{ languages[key] }} caption</label>
             <button type="button" class="btn btn-sm" data-copy="cap-{{ key }}">{{ icon('copy') }}Copy<span class="sr-only"> {{ languages[key] }} caption</span></button>
           </div>
@@ -51,11 +51,11 @@
     <section class="panel" aria-labelledby="wa-groups-h">
       <h2 id="wa-groups-h">3. Your groups</h2>
       {% if groups %}
-      <p class="muted" style="margin-bottom:.75rem">Open each group, paste the poster and caption, press Send in WhatsApp, then tick it off here.</p>
+      <p class="muted mb-3">Open each group, paste the poster and caption, press Send in WhatsApp, then tick it off here.</p>
       <ul class="wa-groups">
         {% for g in groups %}
         <li class="wa-group{% if g._sent_at %} is-sent{% endif %}" id="g-{{ g.id }}">
-          <div class="row" style="justify-content:space-between">
+          <div class="row justify-between">
             <h3{{ text_attrs(g.name) }}>{{ g.name }}</h3>
             <div class="badges">
               <span class="badge">{{ g._language }}</span>
